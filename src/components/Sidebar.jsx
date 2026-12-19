@@ -1,7 +1,36 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
+import { clearUserSession } from '../lib/sessionStore';
 import './Sidebar.css';
 
-export default function Sidebar({ showTrash = false, trashEnabled = false, onTrashClick = null, showBack = false, onBackClick = null }) {
+export default function Sidebar({
+  showTrash = false,
+  trashEnabled = false,
+  onTrashClick = null,
+  showBack = false,
+  onBackClick = null
+}) {
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  const handleLogout = async () => {
+    if (busy || !user) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await clearUserSession(user.id);
+      await signOut();
+      navigate('/login?reason=signed-out', { replace: true });
+    } catch (err) {
+      setError(err.message || 'Sign-out failed');
+      setBusy(false);
+    }
+  };
+
   return (
     <aside className="sidebar">
       <div className="logo-mark">
@@ -28,6 +57,31 @@ export default function Sidebar({ showTrash = false, trashEnabled = false, onTra
           disabled={!trashEnabled}
         >
           <div className="icon-trash"></div>
+        </button>
+      )}
+
+      {user && (
+        <Link
+          to="/billing"
+          className={`sidebar-btn billing-link ${pathname.startsWith('/billing') ? 'active' : ''}`}
+          title="Plan and billing"
+          aria-label="Plan and billing"
+        >
+          <svg width="16" height="12" viewBox="0 0 16 12" fill="none" aria-hidden="true">
+            <rect x="0.75" y="0.75" width="14.5" height="10.5" rx="1" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M1 4.25H15" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+        </Link>
+      )}
+
+      {user && (
+        <button
+          className="sidebar-btn logout-btn"
+          onClick={handleLogout}
+          disabled={busy}
+          title={error || 'Logout'}
+        >
+          <div className="icon-logout"></div>
         </button>
       )}
     </aside>

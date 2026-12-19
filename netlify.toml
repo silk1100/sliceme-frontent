@@ -1,0 +1,8 @@
+# Page routing (SPA fallback) is in public/_redirects.
+# Set VITE_API_URL, VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Netlify.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

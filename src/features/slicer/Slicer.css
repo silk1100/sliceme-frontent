@@ -1,0 +1,164 @@
+/* Slice overlay — uses the app theme tokens from styles/tokens.css. */
+
+.slicer-canvas {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+
+.slicer-stage {
+  position: relative;
+  margin: 0 auto;
+  user-select: none;
+}
+
+.slicer-image {
+  display: block;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+}
+
+/* One horizontal slice between two cuts. */
+.slicer-band {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+}
+
+.slicer-band-tag {
+  position: absolute;
+  top: 6px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: auto;
+}
+
+.slicer-class-select {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 4px;
+  border: 1px solid;
+  border-radius: var(--radius);
+  background: rgba(244, 239, 220, 0.95);
+  cursor: pointer;
+}
+
+.slicer-warning {
+  font-size: 11px;
+  padding: 2px 5px;
+  border-radius: var(--radius);
+  background: rgba(105, 77, 77, 0.9);
+  color: var(--ink);
+}
+
+/* Column dividers inside a slice. */
+.slicer-col-divider {
+  position: absolute;
+  top: 0;
+  width: 12px;
+  height: 100%;
+  cursor: col-resize;
+  pointer-events: auto;
+}
+
+.slicer-col-line {
+  position: absolute;
+  top: 0;
+  left: 5px;
+  width: 2px;
+  height: 100%;
+  opacity: 0.9;
+}
+
+.slicer-col-grip {
+  position: absolute;
+  top: 45%;
+  left: -6px;
+  padding: 0 4px;
+  border-radius: var(--radius);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-dark);
+}
+
+/* Horizontal cuts. */
+.slicer-cut {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  z-index: 2;
+}
+
+.slicer-cut-line {
+  height: 2px;
+  background: var(--slice-blue);
+}
+
+.slicer-cut-handle {
+  position: absolute;
+  right: 0;
+  top: 1px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: var(--slice-blue);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: row-resize;
+}
+
+.slicer-cut-remove {
+  border: none;
+  background: rgba(0, 0, 0, 0.15);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1;
+  padding: 0 5px;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.slicer-cut-remove:hover {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+/* Magnifier shown while dragging. */
+.slicer-loupe {
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid var(--slice-blue);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  z-index: 50;
+}
+
+.slicer-loupe-label {
+  position: absolute;
+  bottom: 8px;
+  width: 100%;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 3px #000;
+}
+
+.slicer-hint {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-dim);
+}

@@ -126,3 +126,46 @@
 .sidebar-btn.trash-btn.enabled:hover {
   opacity: 1;
 }
+
+.icon-logout {
+  width: 11px;
+  height: 13px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon-logout::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 9px;
+  height: 1.5px;
+  background: var(--ink);
+  transform: translateY(-50%);
+}
+
+.icon-logout::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-top: 1.5px solid var(--ink);
+  border-right: 1.5px solid var(--ink);
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+
+.sidebar-btn.billing-link {
+  margin-top: auto;
+}
+
+.sidebar-btn.logout-btn {
+  margin-bottom: 18px;
+  opacity: 0.6;
+}
+
+.sidebar-btn.logout-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.3;
+}

@@ -139,6 +139,10 @@ User downloads ZIP → JSZip crops images and bundles
 VITE_API_URL          # Backend API base URL (e.g., http://localhost:8000/api/v1)
 VITE_SUPABASE_URL     # Supabase project URL
 VITE_SUPABASE_ANON_KEY # Supabase anon key
+VITE_DEV_AUTH_BYPASS  # Optional. Set to "true" in .env.local to bypass login in dev.
+                      # Provides a mock session/token ("eyJ..." < 50 chars) that the
+                      # backend's documented dev fallback accepts. Only active in
+                      # `vite dev` (import.meta.env.DEV) — never in production builds.
 ```
 
 ## 7. Deployment

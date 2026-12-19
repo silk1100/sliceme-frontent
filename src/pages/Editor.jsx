@@ -1,559 +1,404 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+// Slice editor (/editor/:taskId).
+//
+// The model's detections (from the backend) are turned into gapless slices by
+// the projector in features/slicer/geometry.js; the user adjusts cuts, slice
+// types and columns, then saves explicitly. Saved slices live in the
+// prediction's results.slices on the backend; raw detections stay untouched.
+//
+// The image itself still comes from the browser cache (navigation state or
+// IndexedDB) — see "Known limitation" in AI_logs/TODO.md.
+//
+// The previous bounding-box editor is kept, unrouted, in src/legacy/BoxEditor.jsx.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import JSZip from 'jszip';
 import Sidebar from '../components/Sidebar';
 import { useAuth } from '../hooks/useAuth';
-import { updateDetections } from '../lib/api';
-import { getItem as sessionGet } from '../lib/sessionStore';
+import { getPredictionByTaskId, saveSlices } from '../lib/api';
+import { getItem as sessionGet, setItem as sessionSet } from '../lib/sessionStore';
+import SliceCanvas from '../features/slicer/SliceCanvas';
+import { CLASSES, MAX_COLUMNS, OUTLOOK_LIMIT, classOf } from '../features/slicer/classes';
+import {
+  defaultMeta,
+  detectCuts,
+  proposeSlices,
+  sliceRects,
+  slicesFromSaved,
+  toSavePayload
+} from '../features/slicer/geometry';
 import './Editor.css';
 
-const HANDLE_THRESHOLD = 10;
-const MIN_BOX_SIZE = 10;
+const DEFAULT_TOL = 12;
+const DEFAULT_MIN_RUN = 26;
+
+function snapshotOf(cuts, meta) {
+  return JSON.stringify({ cuts, meta: meta.map(m => ({ cls: m.cls, xCuts: m.xCuts })) });
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = () => reject(new Error('Could not load the image'));
+    el.src = src;
+  });
+}
 
 export default function Editor() {
   const { taskId } = useParams();
   const navigate = useNavigate();
-  const canvasRef = useRef(null);
-  const imageRef = useRef(null);
-  const { session } = useAuth();
+  const location = useLocation();
+  const { user } = useAuth();
+  const userId = user?.id;
 
-  const [imageData, setImageData] = useState(null);
-  const [detections, setDetections] = useState([]);
-  const [selectedIndex, setSelectedIndex] = useState(null);
-  const [visibleBoxes, setVisibleBoxes] = useState({});
+  const [project, setProject] = useState(null); // { filename, imageDataUrl, result }
+  const [image, setImage] = useState(null); // { src, width, height }
+  const sourceCanvasRef = useRef(null);
+  const [cuts, setCuts] = useState([]);
+  const [meta, setMeta] = useState([]);
+  const [savedSnapshot, setSavedSnapshot] = useState(null);
+  const [proposalSource, setProposalSource] = useState(null); // 'saved' | 'model' | 'pixels'
+  const [undetected, setUndetected] = useState(0); // proposed slices the model did not detect
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [downloading, setDownloading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState(null);
+  const [saveMessage, setSaveMessage] = useState(null); // { kind: 'ok'|'error', text }
+  const [downloading, setDownloading] = useState(false);
 
-  // Drag state
-  const [dragState, setDragState] = useState({
-    isDragging: false,
-    isResizing: false,
-    activeBoxIndex: null,
-    handle: null,
-    startX: 0,
-    startY: 0,
-    startBox: null
-  });
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [tol, setTol] = useState(DEFAULT_TOL);
+  const [minRun, setMinRun] = useState(DEFAULT_MIN_RUN);
 
-  // Hover state for resize handles
-  const [hoverState, setHoverState] = useState({
-    isHovering: false,
-    handle: null,
-    boxIndex: null
-  });
+  const dirty = savedSnapshot !== null && snapshotOf(cuts, meta) !== savedSnapshot;
 
-  // Load data - now uses navigation state or shows error for memory-only storage
-  const location = useLocation();
-  const passedData = location.state;
-
+  // ---- load project: image from cache, latest results from the backend ----
   useEffect(() => {
-    // First try to get data from navigation state (passed from Upload page)
-    if (passedData && passedData.imageDataUrl) {
-      setImageData(passedData);
-      setDetections(passedData.result?.detections || []);
-
-      const visibility = {};
-      (passedData.result?.detections || []).forEach((_, idx) => {
-        visibility[idx] = true;
-      });
-      setVisibleBoxes(visibility);
-      setLoading(false);
-      return;
-    }
-
-    // Fall back to session store
+    let active = true;
     (async () => {
-      const sessionData = await sessionGet(taskId);
-      if (sessionData) {
-        setImageData(sessionData);
-        setDetections(sessionData.result?.detections || []);
-
-        const visibility = {};
-        (sessionData.result?.detections || []).forEach((_, idx) => {
-          visibility[idx] = true;
-        });
-        setVisibleBoxes(visibility);
-        setLoading(false);
-        return;
-      }
-
-      setError('Image not found. Please upload the image first.');
-      setLoading(false);
-    })();
-  }, [taskId, passedData]);
-
-  const drawCanvas = useCallback(() => {
-    const canvas = canvasRef.current;
-    const img = imageRef.current;
-    if (!canvas || !img) return;
-
-    const ctx = canvas.getContext('2d');
-    canvas.width = img.width;
-    canvas.height = img.height;
-
-    ctx.drawImage(img, 0, 0);
-
-    detections.forEach((detection, idx) => {
-      if (!visibleBoxes[idx]) return;
-
-      const box = detection.bounding_box;
-      const isSelected = selectedIndex === idx;
-      const isHovered = hoverState.boxIndex === idx;
-      const isActive = dragState.activeBoxIndex === idx;
-
-      // Box appearance based on state
-      let opacity = 0.3; // default: low opacity
-      if (isSelected || isActive) {
-        opacity = 1.0; // selected/active: full opacity
-      } else if (isHovered) {
-        opacity = 0.6; // hovered: medium opacity
-      }
-
-      const color = isSelected ? '#00A6F4' : '#00C48C';
-      const lineWidth = isSelected ? 3 : 2;
-
-      ctx.save();
-      ctx.globalAlpha = opacity;
-      ctx.strokeStyle = color;
-      ctx.lineWidth = lineWidth;
-      ctx.strokeRect(box.x1, box.y1, box.x2 - box.x1, box.y2 - box.y1);
-
-      // Draw resize handles only for selected box (and show on hover)
-      if (isSelected && (isHovered || isActive)) {
-        const handleSize = 8;
-        ctx.fillStyle = color;
-
-        // Corners
-        ctx.fillRect(box.x1 - handleSize/2, box.y1 - handleSize/2, handleSize, handleSize);
-        ctx.fillRect(box.x2 - handleSize/2, box.y1 - handleSize/2, handleSize, handleSize);
-        ctx.fillRect(box.x1 - handleSize/2, box.y2 - handleSize/2, handleSize, handleSize);
-        ctx.fillRect(box.x2 - handleSize/2, box.y2 - handleSize/2, handleSize, handleSize);
-
-        // Edge midpoints
-        const midX = (box.x1 + box.x2) / 2;
-        const midY = (box.y1 + box.y2) / 2;
-        ctx.fillRect(midX - handleSize/2, box.y1 - handleSize/2, handleSize, handleSize);
-        ctx.fillRect(midX - handleSize/2, box.y2 - handleSize/2, handleSize, handleSize);
-        ctx.fillRect(box.x1 - handleSize/2, midY - handleSize/2, handleSize, handleSize);
-        ctx.fillRect(box.x2 - handleSize/2, midY - handleSize/2, handleSize, handleSize);
-      }
-
-      ctx.restore();
-
-      // Draw label
-      ctx.fillStyle = color;
-      ctx.font = '14px ABCOracle, Georgia, serif';
-      ctx.fillText(detection.class_name, box.x1, box.y1 - 5);
-    });
-  }, [detections, visibleBoxes, selectedIndex, hoverState, dragState]);
-
-  // Draw canvas when data changes
-  useEffect(() => {
-    if (!imageData || !canvasRef.current) return;
-
-    if (imageRef.current) {
-      drawCanvas();
-      return;
-    }
-
-    const img = new Image();
-    img.onload = () => {
-      imageRef.current = img;
-      drawCanvas();
-    };
-    img.src = imageData.imageDataUrl;
-  }, [imageData, detections, visibleBoxes, selectedIndex, hoverState]);
-
-  // Get canvas coordinates from mouse event
-  const getCanvasCoords = (e) => {
-    const canvas = canvasRef.current;
-    const img = imageRef.current;
-    if (!canvas || !img) return null;
-
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = img.width / rect.width;
-    const scaleY = img.height / rect.height;
-
-    return {
-      x: (e.clientX - rect.left) * scaleX,
-      y: (e.clientY - rect.top) * scaleY
-    };
-  };
-
-  // Detect which handle is being hovered
-  const detectHandle = (x, y, box) => {
-    const nearLeft = Math.abs(x - box.x1) < HANDLE_THRESHOLD;
-    const nearRight = Math.abs(x - box.x2) < HANDLE_THRESHOLD;
-    const nearTop = Math.abs(y - box.y1) < HANDLE_THRESHOLD;
-    const nearBottom = Math.abs(y - box.y2) < HANDLE_THRESHOLD;
-
-    if (nearTop && nearLeft) return 'nw';
-    if (nearTop && nearRight) return 'ne';
-    if (nearBottom && nearLeft) return 'sw';
-    if (nearBottom && nearRight) return 'se';
-    if (nearTop) return 'n';
-    if (nearBottom) return 's';
-    if (nearLeft) return 'w';
-    if (nearRight) return 'e';
-    return null;
-  };
-
-  // Check if point is inside a box
-  const isPointInBox = (x, y, box) => {
-    return x >= box.x1 && x <= box.x2 && y >= box.y1 && y <= box.y2;
-  };
-
-  // Handle mouse move on canvas
-  const handleMouseMove = (e) => {
-    const coords = getCanvasCoords(e);
-    if (!coords) return;
-
-    const { x, y } = coords;
-    const img = imageRef.current;
-
-    // Handle dragging/resizing
-    if (dragState.isDragging || dragState.isResizing) {
-      const dx = x - dragState.startX;
-      const dy = y - dragState.startY;
-      const startBox = dragState.startBox;
-
-      let newBox = { ...startBox };
-
-      if (dragState.isResizing) {
-        // Resize based on handle
-        switch (dragState.handle) {
-          case 'nw':
-            newBox.x1 = Math.max(0, Math.min(startBox.x1 + dx, startBox.x2 - MIN_BOX_SIZE));
-            newBox.y1 = Math.max(0, Math.min(startBox.y1 + dy, startBox.y2 - MIN_BOX_SIZE));
-            break;
-          case 'ne':
-            newBox.x2 = Math.min(img.width, Math.max(startBox.x2 + dx, startBox.x1 + MIN_BOX_SIZE));
-            newBox.y1 = Math.max(0, Math.min(startBox.y1 + dy, startBox.y2 - MIN_BOX_SIZE));
-            break;
-          case 'sw':
-            newBox.x1 = Math.max(0, Math.min(startBox.x1 + dx, startBox.x2 - MIN_BOX_SIZE));
-            newBox.y2 = Math.min(img.height, Math.max(startBox.y2 + dy, startBox.y1 + MIN_BOX_SIZE));
-            break;
-          case 'se':
-            newBox.x2 = Math.min(img.width, Math.max(startBox.x2 + dx, startBox.x1 + MIN_BOX_SIZE));
-            newBox.y2 = Math.min(img.height, Math.max(startBox.y2 + dy, startBox.y1 + MIN_BOX_SIZE));
-            break;
-          case 'n':
-            newBox.y1 = Math.max(0, Math.min(startBox.y1 + dy, startBox.y2 - MIN_BOX_SIZE));
-            break;
-          case 's':
-            newBox.y2 = Math.min(img.height, Math.max(startBox.y2 + dy, startBox.y1 + MIN_BOX_SIZE));
-            break;
-          case 'w':
-            newBox.x1 = Math.max(0, Math.min(startBox.x1 + dx, startBox.x2 - MIN_BOX_SIZE));
-            break;
-          case 'e':
-            newBox.x2 = Math.min(img.width, Math.max(startBox.x2 + dx, startBox.x1 + MIN_BOX_SIZE));
-            break;
-        }
-      } else {
-        // Move
-        const width = startBox.x2 - startBox.x1;
-        const height = startBox.y2 - startBox.y1;
-
-        newBox.x1 = Math.max(0, Math.min(startBox.x1 + dx, img.width - width));
-        newBox.y1 = Math.max(0, Math.min(startBox.y1 + dy, img.height - height));
-        newBox.x2 = newBox.x1 + width;
-        newBox.y2 = newBox.y1 + height;
-      }
-
-      // Update detections state
-      const newDetections = [...detections];
-      newDetections[dragState.activeBoxIndex] = {
-        ...newDetections[dragState.activeBoxIndex],
-        bounding_box: newBox
-      };
-      setDetections(newDetections);
-
-      return;
-    }
-
-    // Handle hover detection (only for selected box)
-    if (selectedIndex !== null) {
-      const selectedBox = detections[selectedIndex].bounding_box;
-      const handle = detectHandle(x, y, selectedBox);
-
-      if (handle) {
-        setHoverState({ isHovering: true, handle, boxIndex: selectedIndex });
-        // Set cursor based on handle
-        const cursorMap = {
-          'nw': 'nwse-resize', 'se': 'nwse-resize',
-          'ne': 'nesw-resize', 'sw': 'nesw-resize',
-          'n': 'ns-resize', 's': 'ns-resize',
-          'w': 'ew-resize', 'e': 'ew-resize'
-        };
-        canvasRef.current.style.cursor = cursorMap[handle];
-      } else if (isPointInBox(x, y, selectedBox)) {
-        setHoverState({ isHovering: true, handle: null, boxIndex: selectedIndex });
-        canvasRef.current.style.cursor = 'move';
-      } else {
-        setHoverState({ isHovering: false, handle: null, boxIndex: null });
-        canvasRef.current.style.cursor = 'default';
-      }
-    }
-  };
-
-  // Handle mouse down
-  const handleMouseDown = (e) => {
-    const coords = getCanvasCoords(e);
-    if (!coords || selectedIndex === null) return;
-
-    const { x, y } = coords;
-    const selectedBox = detections[selectedIndex].bounding_box;
-
-    // Check for resize handle first
-    const handle = detectHandle(x, y, selectedBox);
-
-    if (handle) {
-      setDragState({
-        isDragging: false,
-        isResizing: true,
-        activeBoxIndex: selectedIndex,
-        handle,
-        startX: x,
-        startY: y,
-        startBox: { ...selectedBox }
-      });
-    } else if (isPointInBox(x, y, selectedBox)) {
-      // Start moving
-      setDragState({
-        isDragging: true,
-        isResizing: false,
-        activeBoxIndex: selectedIndex,
-        handle: null,
-        startX: x,
-        startY: y,
-        startBox: { ...selectedBox }
-      });
-    }
-  };
-
-  // Handle mouse up - save detections to backend
-  const handleMouseUp = async () => {
-    if (!dragState.isDragging && !dragState.isResizing) return;
-
-    // REMOVED - Using memory-only storage
-    // Save to localStorage
-    // try {
-    //   const key = `slice_image_${taskId}`;
-    //   const data = JSON.parse(localStorage.getItem(key));
-    //   data.result.detections = detections;
-    //   localStorage.setItem(key, JSON.stringify(data));
-    // } catch (e) {
-    //   console.error('Failed to save to localStorage:', e);
-    // }
-
-    // Reset drag state immediately (before async save) so handleMouseMove stops processing drag
-    setDragState({
-      isDragging: false,
-      isResizing: false,
-      activeBoxIndex: null,
-      handle: null,
-      startX: 0,
-      startY: 0,
-      startBox: null
-    });
-
-    // Send to backend
-    if (session?.access_token) {
-      setSaving(true);
-      setSaveError(null);
+      setLoading(true);
+      setError(null);
       try {
-        await updateDetections(session.access_token, taskId, detections);
-      } catch (e) {
-        console.error('Failed to save to backend:', e);
-        setSaveError('Failed to save changes');
+        let cached = location.state?.imageDataUrl ? location.state : null;
+        if (!cached && userId) cached = await sessionGet(userId, taskId);
+        if (!cached?.imageDataUrl) {
+          throw new Error('Image not found on this device. Please upload the image again.');
+        }
+
+        // Backend is the source of truth for results (including saved slices).
+        let result = cached.result || {};
+        try {
+          const prediction = await getPredictionByTaskId(taskId);
+          if (prediction?.results) result = { ...result, ...prediction.results };
+        } catch (fetchError) {
+          console.warn('Could not refresh prediction from the backend; using cached result.', fetchError);
+        }
+
+        const el = await loadImage(cached.imageDataUrl);
+        const canvas = document.createElement('canvas');
+        canvas.width = el.naturalWidth;
+        canvas.height = el.naturalHeight;
+        canvas.getContext('2d').drawImage(el, 0, 0);
+        if (!active) return;
+
+        sourceCanvasRef.current = canvas;
+        const W = canvas.width;
+        const H = canvas.height;
+
+        const saved = slicesFromSaved(result.slices, W, H);
+        let next;
+        if (saved) {
+          next = { ...saved, source: 'saved' };
+        } else {
+          next = proposeSlices(canvas, result.detections, { tol: DEFAULT_TOL, minRun: DEFAULT_MIN_RUN });
+        }
+
+        setProject({ ...cached, result });
+        setImage({ src: cached.imageDataUrl, width: W, height: H });
+        setCuts(next.cuts);
+        setMeta(next.meta);
+        setProposalSource(next.source);
+        setUndetected(next.filled ?? 0);
+        // A fresh proposal counts as unsaved so the user can persist it.
+        setSavedSnapshot(saved ? snapshotOf(next.cuts, next.meta) : '');
+      } catch (loadError) {
+        if (active) setError(loadError.message || 'Failed to open this project.');
       } finally {
-        setSaving(false);
+        if (active) setLoading(false);
       }
+    })();
+    return () => { active = false; };
+  }, [taskId, userId, location.state]);
+
+  // Warn before leaving with unsaved edits.
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const onBeforeUnload = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [dirty]);
+
+  const goBack = () => {
+    if (dirty && !window.confirm('You have unsaved changes. Leave without saving?')) return;
+    navigate('/catalog');
+  };
+
+  const editCuts = useCallback((next) => { setCuts(next); setSaveMessage(null); }, []);
+  const editMeta = useCallback((next) => { setMeta(next); setSaveMessage(null); }, []);
+
+  const setClassOf = (i, clsId) => editMeta(meta.map((m, k) => (k === i ? { ...m, cls: clsId } : m)));
+
+  // Each click adds an evenly spaced column (max MAX_COLUMNS), then back to one.
+  const cycleColumns = (i) => {
+    if (!image) return;
+    editMeta(meta.map((m, k) => {
+      if (k !== i) return m;
+      const n = ((m.xCuts.length + 1) % MAX_COLUMNS) + 1;
+      const xCuts = [];
+      for (let c = 1; c < n; c++) xCuts.push(Math.round((image.width * c) / n));
+      return { ...m, xCuts };
+    }));
+  };
+
+  // ---- advanced: local re-proposals (free, no model call) ----
+  const resetToModel = () => {
+    if (!sourceCanvasRef.current) return;
+    if (dirty && !window.confirm('Replace your current slices with the model proposal?')) return;
+    const next = proposeSlices(sourceCanvasRef.current, project?.result?.detections, { tol, minRun });
+    editCuts(next.cuts);
+    editMeta(next.meta);
+    setProposalSource(next.source);
+    setUndetected(next.filled);
+  };
+
+  const detectFromGaps = () => {
+    if (!sourceCanvasRef.current) return;
+    if (dirty && !window.confirm('Replace your current slices with gap detection?')) return;
+    const found = detectCuts(sourceCanvasRef.current, tol, minRun);
+    editCuts(found);
+    editMeta(defaultMeta(found.length));
+    setProposalSource('pixels');
+  };
+
+  // ---- save ----
+  const handleSave = async () => {
+    if (!image) return;
+    setSaving(true);
+    setSaveMessage(null);
+    try {
+      const payload = toSavePayload(cuts, meta, image.width, image.height);
+      const response = await saveSlices(taskId, payload);
+      const slices = response?.slices || payload;
+      setSavedSnapshot(snapshotOf(cuts, meta));
+      setProposalSource('saved');
+      setSaveMessage({ kind: 'ok', text: 'Saved' });
+      if (userId && project) {
+        const updated = { ...project, result: { ...(project.result || {}), slices } };
+        setProject(updated);
+        sessionSet(userId, taskId, {
+          taskId,
+          imageDataUrl: updated.imageDataUrl,
+          filename: updated.filename,
+          result: updated.result,
+          createdAt: updated.createdAt || new Date().toISOString()
+        }).catch(cacheError => console.warn('Saved to backend, but local cache update failed.', cacheError));
+      }
+    } catch (saveError) {
+      console.error('Failed to save slices:', saveError);
+      setSaveMessage({ kind: 'error', text: saveError.message || 'Failed to save. Please try again.' });
+    } finally {
+      setSaving(false);
     }
   };
 
-  // Handle mouse leave
-  const handleMouseLeave = () => {
-    setHoverState({ isHovering: false, handle: null, boxIndex: null });
-    if (dragState.isDragging || dragState.isResizing) {
-      handleMouseUp();
-    }
-  };
-
-  // Handle canvas click (for selection)
-  const handleCanvasClick = (e) => {
-    // If dragging, don't change selection
-    if (dragState.isDragging || dragState.isResizing) return;
-
-    const coords = getCanvasCoords(e);
-    if (!coords) return;
-
-    const { x, y } = coords;
-
-    let found = null;
-    detections.forEach((detection, idx) => {
-      if (!visibleBoxes[idx]) return;
-      const box = detection.bounding_box;
-      if (x >= box.x1 && x <= box.x2 && y >= box.y1 && y <= box.y2) {
-        found = idx;
-      }
-    });
-
-    setSelectedIndex(found);
-  };
-
-  const toggleVisibility = (idx) => {
-    setVisibleBoxes(prev => ({ ...prev, [idx]: !prev[idx] }));
-  };
+  // ---- download ZIP: one PNG per slice/column + manifest.json ----
+  const rects = useMemo(
+    () => (image ? sliceRects(cuts, meta, image.width, image.height) : []),
+    [cuts, meta, image]
+  );
 
   const handleDownloadZip = async () => {
-    if (!imageData || !imageRef.current) return;
-
+    const source = sourceCanvasRef.current;
+    if (!source || !image) return;
     setDownloading(true);
-
     try {
       const zip = new JSZip();
-      const img = imageRef.current;
+      const base = (project?.filename || 'design').replace(/\.[^/.]+$/, '').replace(/\s+/g, '_');
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
+      const manifestSlices = [];
 
-      const originalFilename = imageData.filename.replace(/\.[^/.]+$/, '');
-      const detectedClasses = new Map();
-
-      for (let i = 0; i < detections.length; i++) {
-        const detection = detections[i];
-        if (!visibleBoxes[i]) continue;
-
-        const box = detection.bounding_box;
-        const className = detection.class_name;
-        const count = detectedClasses.get(className) || 0;
-        detectedClasses.set(className, count + 1);
-
-        const cropFilename = `${originalFilename}_${className}_${count}.png`;
-
-        canvas.width = box.x2 - box.x1;
-        canvas.height = box.y2 - box.y1;
-        ctx.drawImage(img, box.x1, box.y1, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
-
+      for (const r of rects) {
+        const className = classOf(r.cls).name;
+        const index = String(r.sliceIndex + 1).padStart(2, '0');
+        const column = r.columns > 1 ? `_col${r.column + 1}` : '';
+        const file = `${base}_${index}_${className}${column}.png`;
+        canvas.width = r.x1 - r.x0;
+        canvas.height = r.y1 - r.y0;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(source, r.x0, r.y0, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
         const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-        zip.file(cropFilename, blob);
+        zip.file(file, blob);
+
+        let entry = manifestSlices[r.sliceIndex];
+        if (!entry) {
+          entry = { index: r.sliceIndex + 1, class_name: className, y0: r.y0, y1: r.y1, columns: [] };
+          manifestSlices[r.sliceIndex] = entry;
+        }
+        entry.columns.push({ x0: r.x0, x1: r.x1, file });
       }
 
-      const manifest = {
-        filename: imageData.filename,
-        width: img.width,
-        height: img.height,
-        detections: detections.map((d, idx) => ({
-          class_name: d.class_name,
-          confidence: d.confidence,
-          bbox: [d.bounding_box.x1, d.bounding_box.y1, d.bounding_box.x2, d.bounding_box.y2],
-          crop_index: idx,
-          visible: visibleBoxes[idx] || false
-        }))
-      };
-
-      zip.file('manifest.json', JSON.stringify(manifest, null, 2));
+      zip.file('manifest.json', JSON.stringify({
+        filename: project?.filename,
+        width: image.width,
+        height: image.height,
+        slices: manifestSlices
+      }, null, 2));
 
       const content = await zip.generateAsync({ type: 'blob' });
-
       const link = document.createElement('a');
       link.href = URL.createObjectURL(content);
-      link.download = `${originalFilename}_sliced.zip`;
+      link.download = `${base}_sliced.zip`;
       link.click();
-      URL.revokeObjectURL(link.href);
-
-    } catch (err) {
-      console.error('Download error:', err);
-      alert('Failed to create ZIP file');
+      setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+    } catch (zipError) {
+      console.error('Download error:', zipError);
+      setSaveMessage({ kind: 'error', text: 'Failed to create the ZIP file.' });
     } finally {
       setDownloading(false);
     }
   };
 
-  if (loading) {
+  // ---- render ----
+  if (loading || error) {
     return (
       <div className="editor-page">
         <Sidebar showBack={true} onBackClick={() => navigate('/catalog')} />
-        <main className="editor-main">
-          <div className="loading">Loading...</div>
+        <main className="editor-main editor-main--message">
+          {loading ? (
+            <div className="loading">Loading...</div>
+          ) : (
+            <div className="editor-error">
+              <div className="error-message">{error}</div>
+              <button className="editor-btn" onClick={() => navigate('/upload')}>Upload new image</button>
+            </div>
+          )}
         </main>
       </div>
     );
   }
 
-  if (error) {
-    return (
-      <div className="editor-page">
-        <Sidebar showBack={true} onBackClick={() => navigate('/catalog')} />
-        <main className="editor-main">
-          <div className="error-message">{error}</div>
-          <button onClick={() => navigate('/upload')}>Upload new image</button>
-        </main>
-      </div>
-    );
-  }
+  const boundaries = [0, ...cuts, image.height];
+  const sourceLabel = {
+    saved: 'Your saved slices',
+    model: "Model's proposal (not saved yet)",
+    pixels: 'Detected from gaps (not saved yet)'
+  }[proposalSource];
 
   return (
     <div className="editor-page">
-      <Sidebar showBack={true} onBackClick={() => navigate('/catalog')} />
+      <Sidebar showBack={true} onBackClick={goBack} />
 
       <main className="editor-main">
-        <div className="canvas-container">
-          <canvas
-            ref={canvasRef}
-            onClick={handleCanvasClick}
-            onMouseMove={handleMouseMove}
-            onMouseDown={handleMouseDown}
-            onMouseUp={handleMouseUp}
-            onMouseLeave={handleMouseLeave}
-            style={{ maxWidth: '100%', height: 'auto', cursor: 'default' }}
-          />
-        </div>
+        <SliceCanvas
+          image={image}
+          sourceCanvas={sourceCanvasRef.current}
+          cuts={cuts}
+          meta={meta}
+          onCutsChange={editCuts}
+          onMetaChange={editMeta}
+        />
 
         <aside className="editor-sidebar">
           <div className="sidebar-header">
-            <h3>Detections</h3>
-            <span className="detection-count">{detections.length} items</span>
+            <h3>Slices</h3>
+            <span className="detection-count">{rects.length} pieces</span>
+          </div>
+          <div className="slicer-source">
+            {project?.filename} · {image.width}×{image.height}px
+            {sourceLabel && <div className="slicer-source-state">{sourceLabel}</div>}
+            {proposalSource === 'model' && undetected > 0 && (
+              <div className="slicer-source-state">
+                {undetected === 1 ? '1 area was' : `${undetected} areas were`} not recognised and set to Body. Please check the slice types.
+              </div>
+            )}
           </div>
 
-          <div className="detection-list">
-            {detections.map((detection, idx) => (
-              <div
-                key={idx}
-                className={`detection-item ${selectedIndex === idx ? 'selected' : ''} ${!visibleBoxes[idx] ? 'hidden' : ''}`}
-                onClick={() => setSelectedIndex(idx)}
-              >
-                <button
-                  className={`visibility-btn ${visibleBoxes[idx] ? 'visible' : 'hidden'}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleVisibility(idx);
-                  }}
-                >
-                  {visibleBoxes[idx] ? '👁' : '👁‍🗨'}
-                </button>
-                <div className="detection-info">
-                  <div className="detection-name">{detection.class_name}</div>
-                  <div className="detection-confidence">
-                    {(detection.confidence * 100).toFixed(1)}%
-                  </div>
+          <div className="slice-list">
+            {boundaries.slice(0, -1).map((y0, i) => {
+              const y1 = boundaries[i + 1];
+              const m = meta[i] || { cls: 1, xCuts: [] };
+              const cls = classOf(m.cls);
+              const columns = m.xCuts.length + 1;
+              return (
+                <div key={i} className="slice-item" style={{ borderLeftColor: cls.color }}>
+                  <select
+                    value={m.cls}
+                    onChange={(e) => setClassOf(i, Number(e.target.value))}
+                    className="slice-item-class"
+                    aria-label={`Slice ${i + 1} type`}
+                  >
+                    {CLASSES.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                  <button
+                    type="button"
+                    className={`slice-item-cols ${columns > 1 ? 'active' : ''}`}
+                    onClick={() => cycleColumns(i)}
+                    title={`Split into columns (click to cycle 1–${MAX_COLUMNS}); drag dividers on the image`}
+                  >
+                    ⫼ {columns}
+                  </button>
+                  <span className="slice-item-size">
+                    {y1 - y0}px{y1 - y0 > OUTLOOK_LIMIT ? ' ⚠' : ''}
+                  </span>
                 </div>
+              );
+            })}
+          </div>
+
+          <div className="advanced">
+            <button
+              type="button"
+              className="advanced-toggle"
+              onClick={() => setShowAdvanced(v => !v)}
+              aria-expanded={showAdvanced}
+            >
+              {showAdvanced ? '▾' : '▸'} Advanced
+            </button>
+            {showAdvanced && (
+              <div className="advanced-body">
+                <label className="advanced-label" htmlFor="slicer-min-run">Min gap height: {minRun}px</label>
+                <input id="slicer-min-run" type="range" min="8" max="80" value={minRun} onChange={(e) => setMinRun(Number(e.target.value))} />
+                <p className="advanced-help">Cutting through text? Raise this past the line spacing (~40–50).</p>
+                <label className="advanced-label" htmlFor="slicer-tol">Flatness tolerance: {tol}</label>
+                <input id="slicer-tol" type="range" min="4" max="40" value={tol} onChange={(e) => setTol(Number(e.target.value))} />
+                <div className="advanced-actions">
+                  <button type="button" className="editor-btn editor-btn--secondary" onClick={detectFromGaps}>Detect from gaps</button>
+                  <button type="button" className="editor-btn editor-btn--secondary" onClick={resetToModel}>Reset to model</button>
+                </div>
+                <p className="advanced-help">Both replace your current slices. Neither uses a credit.</p>
               </div>
-            ))}
+            )}
           </div>
 
           <div className="sidebar-actions">
-            {saveError && <div className="save-error">{saveError}</div>}
-            {saving && <div className="saving-indicator">Saving...</div>}
+            {saveMessage && (
+              <div className={saveMessage.kind === 'error' ? 'save-error' : 'save-ok'}>{saveMessage.text}</div>
+            )}
             <button
+              type="button"
+              className="editor-btn editor-btn--primary"
+              onClick={handleSave}
+              disabled={saving || !dirty}
+            >
+              {saving ? 'Saving...' : dirty ? 'Save' : 'Saved'}
+            </button>
+            <button
+              type="button"
               className="download-btn"
               onClick={handleDownloadZip}
-              disabled={downloading || saving || detections.length === 0}
+              disabled={downloading || rects.length === 0}
             >
               {downloading ? 'Creating ZIP...' : 'Download ZIP'}
             </button>

@@ -14,42 +14,43 @@ export default function Catalog() {
   const [error, setError] = useState(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const navigate = useNavigate();
-  const { session } = useAuth();
+  const { user, authError, loading: authLoading } = useAuth();
+  const userId = user?.id;
 
   useEffect(() => {
+    if (authLoading) return;
     async function loadPredictions() {
-      if (!session?.access_token) {
+      if (!userId) {
         setLoading(false);
         return;
       }
-
-      // Try to fetch from API
       try {
-        const data = await fetchPredictions(session.access_token);
-        if (data.predictions && data.predictions.length > 0) {
-          setPredictions(data.predictions);
-        } else {
-          // No predictions from API - show empty state
-          setPredictions([]);
-        }
+        const data = await fetchPredictions();
+        const list = Array.isArray(data?.predictions) ? data.predictions : [];
+        setPredictions(list);
       } catch (err) {
+        if (err?.status === 401) {
+          return;
+        }
         console.warn('API fetch failed:', err.message);
-        // Show error but don't show fallback since we're using memory-only storage
-        setError(err.message);
+        setError(err.message || 'Failed to fetch predictions');
       } finally {
         setLoading(false);
       }
     }
-
     loadPredictions();
-  }, [session]);
+  }, [authLoading, userId]);
 
   const handleCardClick = (taskId) => {
     setSelectedTaskId(selectedTaskId === taskId ? null : taskId);
   };
 
-  const handleCardDoubleClick = async (taskId) => {
-    const sessionData = await sessionGet(taskId);
+  const handleCardDoubleClick = async taskId => {
+    if (!userId) {
+      alert('Please sign in to open this project.');
+      return;
+    }
+    const sessionData = await sessionGet(userId, taskId);
     if (sessionData) {
       navigate(`/editor/${taskId}`, {
         state: {

@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { supabase } from '../lib/supabase';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
 import './Register.css';
 
 export default function Register() {
@@ -10,10 +10,15 @@ export default function Register() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const { signUp, authError, clearAuthError } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  useEffect(() => {
+    clearAuthError();
+  }, [clearAuthError]);
+
+  const handleSubmit = async event => {
+    event.preventDefault();
     setError('');
     setSuccess(false);
 
@@ -21,26 +26,19 @@ export default function Register() {
       setError('Passwords do not match');
       return;
     }
-
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters');
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters');
       return;
     }
 
     setLoading(true);
-
     try {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password
-      });
-
-      if (error) throw error;
-
+      const data = await signUp(email, password);
+      const hasSession = Boolean(data?.session);
       setSuccess(true);
-      setTimeout(() => {
-        navigate('/login');
-      }, 3000);
+      if (hasSession) {
+        navigate('/catalog', { replace: true });
+      }
     } catch (err) {
       setError(err.message || 'Registration failed');
     } finally {
@@ -54,54 +52,58 @@ export default function Register() {
 
       <main>
         <form className="form-wrap" onSubmit={handleSubmit}>
+          {authError && <div className="error-message">{authError}</div>}
           <input
             className="field"
             type="email"
             placeholder="Email"
-            autocomplete="email"
+            autoComplete="email"
             value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
+            onChange={event => {
+              setEmail(event.target.value);
               setError('');
             }}
+            required
           />
           <input
             className="field"
             type="password"
             placeholder="Password"
-            autocomplete="new-password"
+            autoComplete="new-password"
+            minLength={8}
             value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
+            onChange={event => {
+              setPassword(event.target.value);
               setError('');
             }}
+            required
           />
           <input
             className="field"
             type="password"
             placeholder="Confirm Password"
-            autocomplete="new-password"
+            autoComplete="new-password"
+            minLength={8}
             value={confirmPassword}
-            onChange={(e) => {
-              setConfirmPassword(e.target.value);
+            onChange={event => {
+              setConfirmPassword(event.target.value);
               setError('');
             }}
+            required
           />
           {error && <div className="error-message">{error}</div>}
           {success && (
             <div className="success-message">
-              Account created! Please check your email to verify your account.
-              Redirecting to login...
+              Account created. Check your email to confirm, then <Link to="/login">sign in</Link>.
             </div>
           )}
           <button className="btn-register" type="submit" disabled={loading}>
             {loading ? 'Creating account...' : 'Create Account'}
           </button>
+          <div className="auth-links">
+            <Link to="/login">Already have an account?</Link>
+          </div>
         </form>
-
-        <div className="login-link">
-          Already have an account? <Link to="/login">Login</Link>
-        </div>
       </main>
     </div>
   );

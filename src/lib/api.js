@@ -1,59 +1,188 @@
+import { supabase } from './supabase';
+
 const API_URL = import.meta.env.VITE_API_URL;
 
-export async function fetchPredictions(token, limit = 50, offset = 0, status = null) {
-  const params = new URLSearchParams({
-    limit: limit.toString(),
-    offset: offset.toString()
-  });
-  if (status) {
-    params.append('status', status);
+if (!API_URL) {
+  console.warn('VITE_API_URL is not set; API calls will fail.');
+}
+
+export class ApiError extends Error {
+  constructor(message, { status, detail, code, cause } = {}) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status ?? null;
+    this.detail = detail ?? null;
+    // Machine-readable code from structured details, e.g. 'quota_exceeded' (HTTP 402).
+    this.code = code ?? (detail && typeof detail === 'object' ? detail.code ?? null : null);
+    if (cause) this.cause = cause;
+  }
+}
+
+export function isQuotaExceeded(error) {
+  return error instanceof ApiError && error.status === 402 && error.code === 'quota_exceeded';
+}
+
+function detailMessage(detail) {
+  if (!detail) return null;
+  if (typeof detail === 'string') return detail;
+  if (typeof detail === 'object' && !Array.isArray(detail) && detail.message) return detail.message;
+  if (Array.isArray(detail)) {
+    // FastAPI validation errors: [{loc, msg, type}, ...]
+    return detail.map(item => item?.msg).filter(Boolean).join('; ') || null;
+  }
+  return null;
+}
+
+async function readAccessToken() {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw new ApiError(error.message, { status: 401 });
+  if (!data.session?.access_token) {
+    throw new ApiError('Not authenticated', { status: 401 });
+  }
+  return data.session.access_token;
+}
+
+async function parseError(response) {
+  let detail = null;
+  try {
+    const body = await response.json();
+    detail = body?.detail ?? body?.message ?? null;
+  } catch (_) {
+    /* ignore non-JSON bodies */
+  }
+  return detail;
+}
+
+export async function request({ path, method = 'GET', body, headers, signal, retryOn401 = true }) {
+  if (!API_URL) {
+    throw new ApiError('VITE_API_URL is not configured');
   }
 
-  const response = await fetch(`${API_URL}/predictions?${params}`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json'
+  const buildHeaders = token => {
+    const out = { Accept: 'application/json', ...(headers || {}) };
+    if (token) out.Authorization = `Bearer ${token}`;
+    if (body !== undefined && !(body instanceof FormData)) {
+      out['Content-Type'] = 'application/json';
     }
-  });
+    return out;
+  };
+
+  const send = async token => {
+    const payload = body instanceof FormData ? body : body !== undefined ? JSON.stringify(body) : undefined;
+    return fetch(`${API_URL}${path}`, {
+      method,
+      headers: buildHeaders(token),
+      body: payload,
+      signal
+    });
+  };
+
+  let token;
+  try {
+    token = await readAccessToken();
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401 && retryOn401) {
+      const refreshed = await supabase.auth.refreshSession().catch(() => ({ data: null }));
+      if (refreshed.data?.session?.access_token) {
+        token = refreshed.data.session.access_token;
+      } else {
+        supabase.auth.signOut().catch(() => {});
+        throw error;
+      }
+    } else {
+      throw error;
+    }
+  }
+
+  let response = await send(token);
+
+  if (response.status === 401 && retryOn401) {
+    const refreshed = await supabase.auth.refreshSession().catch(() => ({ data: null }));
+    if (refreshed.data?.session?.access_token) {
+      token = refreshed.data.session.access_token;
+      response = await send(token);
+    } else {
+      await supabase.auth.signOut().catch(() => {});
+      throw new ApiError('Authentication failed', { status: 401 });
+    }
+  }
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    throw new Error(error.detail || 'Failed to fetch predictions');
+    const detail = await parseError(response);
+    throw new ApiError(
+      detailMessage(detail) || `Request failed with status ${response.status}`,
+      { status: response.status, detail }
+    );
   }
 
+  if (response.status === 204) return null;
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    return response.text();
+  }
   return response.json();
 }
 
-export async function getPredictionByTaskId(token, taskId) {
-  const response = await fetch(`${API_URL}/predictions`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    }
-  });
-
-  if (!response.ok) {
-    throw new Error('Failed to fetch predictions');
-  }
-
-  const data = await response.json();
-  return data.predictions.find(p => p.task_id === taskId);
+export async function getMe() {
+  return request({ path: '/me' });
 }
 
-export async function updateDetections(token, taskId, detections) {
-  const response = await fetch(`${API_URL}/predictions/${taskId}/detections`, {
+export async function fetchPredictions({ limit = 50, offset = 0, status } = {}) {
+  const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  if (status) params.append('status', status);
+  return request({ path: `/predictions?${params.toString()}` });
+}
+
+export async function getPredictionByTaskId(taskId, { signal } = {}) {
+  const params = new URLSearchParams({ limit: '100', offset: '0' });
+  const data = await request({ path: `/predictions?${params.toString()}`, signal });
+  const list = Array.isArray(data?.predictions) ? data.predictions : [];
+  return list.find(p => p.task_id === taskId) ?? null;
+}
+
+export async function submitPrediction(file, signal) {
+  const formData = new FormData();
+  formData.append('file', file);
+  return request({ path: '/predict-async', method: 'POST', body: formData, signal });
+}
+
+export async function getTaskStatus(taskId, signal) {
+  return request({ path: `/task/${encodeURIComponent(taskId)}`, signal });
+}
+
+export async function updateDetections(taskId, detections, signal) {
+  return request({
+    path: `/predictions/${encodeURIComponent(taskId)}/detections`,
     method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({ detections })
+    body: { detections },
+    signal
   });
+}
 
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    throw new Error(error.detail || 'Failed to update detections');
-  }
+/**
+ * Save the slice editor's result. Body: { width, height, cuts, sections: [{ cls, x_cuts }] }.
+ * Returns { success, slices } where slices is what the backend stored in results.slices.
+ */
+export async function saveSlices(taskId, payload, signal) {
+  return request({
+    path: `/predictions/${encodeURIComponent(taskId)}/slices`,
+    method: 'PUT',
+    body: payload,
+    signal
+  });
+}
 
-  return response.json();
+/** Plans, current subscription and image usage for the signed-in user. */
+export async function getBillingOverview({ signal } = {}) {
+  return request({ path: '/billing/overview', signal });
+}
+
+/** Create a Stripe Checkout page. Returns { url, session_id, plan_key }. */
+export async function startCheckout(planKey) {
+  return request({ path: '/billing/checkout', method: 'POST', body: { plan_key: planKey } });
+}
+
+/** Create a Stripe Customer Portal page. Returns { url }. */
+export async function openBillingPortal(returnPath = '/billing') {
+  return request({ path: '/billing/portal', method: 'POST', body: { return_path: returnPath } });
 }

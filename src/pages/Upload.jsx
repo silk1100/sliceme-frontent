@@ -1,11 +1,15 @@
-import { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useRef, useEffect, useCallback } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import { useAuth } from '../hooks/useAuth';
-import { setItem as sessionSet, getItem as sessionGet } from '../lib/sessionStore';
+import {
+  getItem as sessionGet,
+  setItem as sessionSet,
+  removeItem as sessionRemove,
+  clearUserSession
+} from '../lib/sessionStore';
+import { submitPrediction, getTaskStatus, getMe, isQuotaExceeded } from '../lib/api';
 import './Upload.css';
-
-const API_URL = import.meta.env.VITE_API_URL;
 
 function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).substr(2);
@@ -22,30 +26,85 @@ export default function Upload() {
   const [uploads, setUploads] = useState([]);
   const fileInputRef = useRef(null);
   const navigate = useNavigate();
-  const { session, loading: authLoading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const userId = user?.id;
 
   // Track latest uploads in a ref for save-on-unmount
   const uploadsRef = useRef(uploads);
   uploadsRef.current = uploads;
 
-  // Save uploads to session store on unmount (captures the latest state)
+  // Monthly image quota (from GET /me). Null until loaded or if /me fails.
+  const [quota, setQuota] = useState(null);
+  const refreshQuota = useCallback(async () => {
+    if (!userId) return;
+    try {
+      const me = await getMe();
+      setQuota({
+        total: me.monthly_quota_total,
+        used: me.monthly_quota_used,
+        remaining: me.monthly_quota_remaining ?? Math.max(0, me.monthly_quota_total - me.monthly_quota_used),
+        periodEnd: me.usage_period_end,
+        plan: me.subscription_plan,
+        enforced: Boolean(me.usage_enforcement_enabled)
+      });
+    } catch (error) {
+      console.error('Failed to load quota:', error);
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    if (!authLoading) refreshQuota();
+  }, [authLoading, refreshQuota]);
+
+  // Save uploads to session store on user change or unmount (captures the latest state)
   useEffect(() => {
     return () => {
-      if (uploadsRef.current.length > 0) {
-        sessionSet('__upload_state', uploadsRef.current);
-      }
+      if (!userId || uploadsRef.current.length === 0) return;
+      sessionSet(userId, '__upload_state', uploadsRef.current).catch(error => {
+        console.error('Failed to persist uploads on unmount:', error);
+      });
     };
-  }, []);
+  }, [userId]);
 
-  // Restore uploads from session store on mount
+  // Restore uploads from session store when user changes
   useEffect(() => {
+    if (authLoading) return;
+    if (!userId) {
+      setUploads([]);
+      return;
+    }
+    let active = true;
     (async () => {
-      const restored = await sessionGet('__upload_state');
-      if (restored && restored.length > 0) {
-        setUploads(restored);
+      try {
+        const restored = await sessionGet(userId, '__upload_state');
+        if (!active || !Array.isArray(restored)) return;
+        setUploads(
+          restored.map(upload => ({
+            ...upload,
+            file: {
+              name: upload.file?.name || 'unknown.png',
+              type: upload.file?.type || 'image/png'
+            },
+            status: upload.status === 'processing' && !upload.taskId ? 'pending' : upload.status
+          }))
+        );
+      } catch (error) {
+        console.error('Failed to restore uploads:', error);
       }
     })();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [authLoading, userId]);
+
+  // Wipe legacy storage that pre-dated user-scoped namespacing
+  useEffect(() => {
+    if (userId) {
+      clearUserSession(userId).catch(error => {
+        console.error('Failed to clear legacy uploads:', error);
+      });
+    }
+  }, [userId]);
 
   // Timer update - runs every second
   useEffect(() => {
@@ -81,49 +140,41 @@ export default function Upload() {
     if (intervalRef.current) return;
 
     intervalRef.current = setInterval(async () => {
-      setUploads(currentUploads => {
-        const token = session?.access_token;
-        if (!token) return currentUploads;
+      if (!userId) return;
 
-        const currentProcessing = currentUploads.filter(
-          u => u.status === 'processing' && u.taskId
-        );
+      const currentProcessing = uploadsRef.current.filter(
+        u => u.status === 'processing' && u.taskId
+      );
 
-        if (currentProcessing.length === 0) return currentUploads;
+      if (currentProcessing.length === 0) return;
 
-        currentProcessing.forEach(async (upload) => {
-          try {
-            const response = await fetch(
-              `${API_URL}/task/${upload.taskId}`,
-              { headers: { Authorization: `Bearer ${token}` }}
-            );
+      currentProcessing.forEach(async upload => {
+        try {
+          const data = await getTaskStatus(upload.taskId);
 
-            if (!response.ok) return;
+          if (!data) return;
 
-            const data = await response.json();
-
-            if (data.status === 'SUCCESS' && data.result) {
-              await sessionSet(upload.taskId, {
-                taskId: upload.taskId,
-                imageDataUrl: upload.imageDataUrl,
-                filename: upload.file?.name || 'unknown.png',
-                result: data.result,
-                createdAt: new Date().toISOString()
-              });
-              setUploads(prev => prev.map(u =>
-                u.id === upload.id ? { ...u, status: 'success', result: data.result } : u
-              ));
-            } else if (data.status === 'FAILURE') {
-              setUploads(prev => prev.map(u =>
-                u.id === upload.id ? { ...u, status: 'error', error: data.error || 'Failed' } : u
-              ));
-            }
-          } catch (e) {
-            console.error('[POLL] Fetch error:', e);
+          if (data.status === 'SUCCESS' && data.result) {
+            await sessionSet(userId, upload.taskId, {
+              taskId: upload.taskId,
+              imageDataUrl: upload.imageDataUrl,
+              filename: upload.file?.name || 'unknown.png',
+              result: data.result,
+              createdAt: new Date().toISOString()
+            });
+            setUploads(prev => prev.map(u =>
+              u.id === upload.id ? { ...u, status: 'success', result: data.result } : u
+            ));
+            refreshQuota();
+          } else if (data.status === 'FAILURE') {
+            setUploads(prev => prev.map(u =>
+              u.id === upload.id ? { ...u, status: 'error', error: data.error || 'Failed' } : u
+            ));
+            refreshQuota(); // failed images release their credit
           }
-        });
-
-        return currentUploads;
+        } catch (e) {
+          console.error('[POLL] Fetch error:', e);
+        }
       });
     }, 1500);
 
@@ -133,7 +184,7 @@ export default function Upload() {
         intervalRef.current = null;
       }
     };
-  }, [authLoading, processingCount]);
+  }, [authLoading, processingCount, userId, refreshQuota]);
 
   // Paste handler
   useEffect(() => {
@@ -201,10 +252,10 @@ export default function Upload() {
     reader.readAsDataURL(file);
   };
 
-  const handleSliceClick = async (uploadId) => {
-    const upload = uploads.find(u => u.id === uploadId);
-    if (!upload || !session?.access_token) {
-      console.log('[SLICE] Cannot slice. Upload:', upload, 'Token:', session?.access_token ? 'present' : 'missing');
+  const handleSliceClick = async uploadId => {
+    const upload = uploadsRef.current.find(u => u.id === uploadId);
+    if (!upload || !userId) {
+      console.log('[SLICE] Cannot slice without a signed-in user or upload.');
       return;
     }
 
@@ -213,34 +264,21 @@ export default function Upload() {
     setUploads(prev =>
       prev.map(u =>
         u.id === uploadId
-          ? { ...u, status: 'processing', startTime: Date.now(), elapsedSeconds: 0 }
+          ? { ...u, status: 'processing', startTime: Date.now(), elapsedSeconds: 0, error: null }
           : u
       )
     );
 
-    // Convert data URL back to blob for upload
-    const response = await fetch(upload.imageDataUrl);
-    const blob = await response.blob();
-    const file = new File([blob], upload.file.name, { type: upload.file.type });
-    
-    const formData = new FormData();
-    formData.append('file', file);
-
     try {
-      const apiResponse = await fetch(`${API_URL}/predict-async`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${session.access_token}`
-        },
-        body: formData
-      });
+      const response = await fetch(upload.imageDataUrl);
+      const blob = await response.blob();
+      const file = new File([blob], upload.file.name, { type: upload.file.type });
+      const data = await submitPrediction(file);
 
-      if (!apiResponse.ok) {
-        const errorData = await apiResponse.json().catch(() => ({}));
-        throw new Error(errorData.detail || 'Upload failed');
+      if (!data?.task_id) {
+        throw new Error('Backend did not return a task id');
       }
 
-      const data = await apiResponse.json();
       console.log('[SLICE] Got task_id:', data.task_id);
 
       setUploads(prev =>
@@ -250,25 +288,35 @@ export default function Upload() {
             : u
         )
       );
+      refreshQuota();
     } catch (err) {
       console.error('[SLICE] Error:', err.message);
+      const quotaHit = isQuotaExceeded(err);
       setUploads(prev =>
         prev.map(u =>
           u.id === uploadId
-            ? { ...u, status: 'error', error: err.message }
+            ? {
+                ...u,
+                // Back to 'pending' so the user can retry after upgrading / next period.
+                status: quotaHit ? 'pending' : 'error',
+                error: err.message || 'Upload failed',
+                quotaExceeded: quotaHit
+              }
             : u
         )
       );
+      if (quotaHit) refreshQuota();
     }
   };
 
-  const handleRemove = (uploadId) => {
+  const handleRemove = uploadId => {
     setUploads(prev => {
       const upload = prev.find(u => u.id === uploadId);
-      // REMOVED - Using memory-only storage
-      // if (upload?.taskId) {
-      //   localStorage.removeItem(`slice_image_${upload.taskId}`);
-      // }
+      if (userId && upload?.taskId) {
+        sessionRemove(userId, upload.taskId).catch(error => {
+          console.error('Failed to remove cached project:', error);
+        });
+      }
       return prev.filter(u => u.id !== uploadId);
     });
   };
@@ -289,6 +337,26 @@ export default function Upload() {
       <Sidebar showBack={true} onBackClick={() => navigate('/catalog')} />
 
       <main className="upload-main">
+        {quota && (
+          <div
+            className={`quota-banner ${quota.remaining === 0 ? 'quota-empty' : ''}`}
+            role="status"
+          >
+            {quota.remaining === 0
+              ? `You have used all ${quota.total} images for this period${
+                  quota.enforced && quota.plan === 'free' ? '. Upgrade your plan to continue.' : '.'
+                }`
+              : `${quota.remaining} of ${quota.total} images left this period`}
+            {quota.periodEnd && (
+              <span className="quota-reset">
+                {' '}· resets {new Date(quota.periodEnd).toLocaleDateString()}
+              </span>
+            )}
+            {quota.plan === 'free' && (
+              <Link to="/billing" className="quota-link">View plans</Link>
+            )}
+          </div>
+        )}
         {uploads.length === 0 ? (
           <label
             className={`dropzone ${isDragOver ? 'drag-over' : ''}`}
@@ -333,8 +401,9 @@ export default function Upload() {
                       <button
                         className="slice-btn"
                         onClick={() => handleSliceClick(upload.id)}
+                        title={upload.quotaExceeded ? upload.error : undefined}
                       >
-                        SliceMe
+                        {upload.quotaExceeded ? 'Quota reached' : 'SliceMe'}
                       </button>
                     )}
                     {upload.status === 'processing' && (
