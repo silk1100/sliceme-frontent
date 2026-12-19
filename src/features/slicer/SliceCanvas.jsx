@@ -3,7 +3,7 @@
 // Interaction model ported from new-dashboard/src/EmailSliceStudio.jsx;
 // styling follows the app theme (see Slicer.css).
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CLASSES, MAX_COLUMNS, OUTLOOK_LIMIT, classOf } from './classes';
 import './Slicer.css';
 
@@ -12,21 +12,38 @@ const LOUPE_ZOOM = 4;
 const MIN_GAP = 10; // px between neighbouring cuts while dragging
 const EDGE_GUARD = 14; // no cuts closer than this to the image edges
 
+// Zoom: 1 = actual pixels. `null` zoom means "fit to width" (follows resizes).
+const MIN_ZOOM = 0.1;
+const MAX_ZOOM = 4;
+const ZOOM_STEPS = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4];
+const clampZoom = (z) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
+const stepZoom = (z, dir) => (dir > 0
+  ? ZOOM_STEPS.find(s => s > z + 1e-3) ?? MAX_ZOOM
+  : [...ZOOM_STEPS].reverse().find(s => s < z - 1e-3) ?? MIN_ZOOM);
+const isTypingTarget = (t) => !!t && (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable);
+
 export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsChange, onMetaChange }) {
-  const containerRef = useRef(null);
+  const viewportRef = useRef(null);
   const wrapRef = useRef(null);
   const loupeRef = useRef(null);
   const [containerWidth, setContainerWidth] = useState(0);
   const [dragIdx, setDragIdx] = useState(null);
   const [dragV, setDragV] = useState(null);
   const [loupe, setLoupe] = useState(null);
+  const [zoom, setZoom] = useState(null); // null = fit to width
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const [panning, setPanning] = useState(false);
+  const scaleRef = useRef(1);
+  const fitScaleRef = useRef(1);
+  const pendingAnchor = useRef(null); // keeps the point under the cursor fixed while zooming
+  const panRef = useRef(null);
 
   const W = image.width;
   const H = image.height;
 
   // Fit the image to the available width (never upscale).
   useEffect(() => {
-    const el = containerRef.current;
+    const el = viewportRef.current;
     if (!el) return undefined;
     const update = () => setContainerWidth(el.clientWidth);
     update();
@@ -36,8 +53,129 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
   }, []);
 
   const available = Math.max(280, containerWidth - 40);
-  const scale = Math.min(1, available / W);
+  const fitScale = Math.min(1, available / W);
+  const scale = zoom ?? fitScale;
   const boundaries = [0, ...cuts, H];
+
+  // ---- zoom ----
+  // next: a zoom level, or null for "fit". anchor: client point to keep fixed
+  // (defaults to the centre of the viewport).
+  const zoomTo = useCallback((next, anchor) => {
+    const wrap = wrapRef.current;
+    const vp = viewportRef.current;
+    if (!wrap || !vp) return;
+    const target = next === null ? fitScaleRef.current : clampZoom(next);
+    const nextZoom = next === null ? null : target;
+    if (Math.abs(target - scaleRef.current) < 1e-4) { setZoom(nextZoom); return; }
+
+    let cx, cy;
+    if (anchor) { cx = anchor.x; cy = anchor.y; } else {
+      const v = vp.getBoundingClientRect();
+      cx = v.left + v.width / 2;
+      cy = v.top + v.height / 2;
+    }
+    if (pendingAnchor.current) {
+      // Several wheel events in one frame: keep the same image point.
+      pendingAnchor.current = { ...pendingAnchor.current, cx, cy };
+    } else {
+      const rect = wrap.getBoundingClientRect();
+      pendingAnchor.current = { cx, cy, imgX: (cx - rect.left) / scaleRef.current, imgY: (cy - rect.top) / scaleRef.current };
+    }
+    scaleRef.current = target;
+    setZoom(nextZoom);
+  }, []);
+
+  useLayoutEffect(() => {
+    scaleRef.current = scale;
+    fitScaleRef.current = fitScale;
+    const a = pendingAnchor.current;
+    if (!a || !wrapRef.current || !viewportRef.current) return;
+    pendingAnchor.current = null;
+    const rect = wrapRef.current.getBoundingClientRect();
+    viewportRef.current.scrollLeft += rect.left + a.imgX * scale - a.cx;
+    viewportRef.current.scrollTop += rect.top + a.imgY * scale - a.cy;
+  }, [scale, fitScale]);
+
+  // Trackpad pinch (arrives as ctrl+wheel) and ctrl/cmd+mouse wheel; Safari pinch gestures.
+  useEffect(() => {
+    const vp = viewportRef.current;
+    if (!vp) return undefined;
+    let gestureBase = null;
+    const onWheel = (e) => {
+      if (!e.ctrlKey && !e.metaKey) return; // plain scroll pans
+      e.preventDefault();
+      if (gestureBase !== null) return;
+      const dy = Math.max(-50, Math.min(50, e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY));
+      zoomTo(scaleRef.current * Math.exp(-dy * 0.01), { x: e.clientX, y: e.clientY });
+    };
+    const onGestureStart = (e) => { e.preventDefault(); gestureBase = scaleRef.current; };
+    const onGestureChange = (e) => {
+      e.preventDefault();
+      if (gestureBase === null) return;
+      zoomTo(gestureBase * e.scale, e.clientX != null ? { x: e.clientX, y: e.clientY } : undefined);
+    };
+    const onGestureEnd = (e) => { e.preventDefault(); gestureBase = null; };
+    vp.addEventListener('wheel', onWheel, { passive: false });
+    vp.addEventListener('gesturestart', onGestureStart);
+    vp.addEventListener('gesturechange', onGestureChange);
+    vp.addEventListener('gestureend', onGestureEnd);
+    return () => {
+      vp.removeEventListener('wheel', onWheel);
+      vp.removeEventListener('gesturestart', onGestureStart);
+      vp.removeEventListener('gesturechange', onGestureChange);
+      vp.removeEventListener('gestureend', onGestureEnd);
+    };
+  }, [zoomTo]);
+
+  // Keyboard: cmd/ctrl + = / - / 0, shift+1 fit, shift+0 100%, hold space to pan.
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && (e.key === '=' || e.key === '+')) { e.preventDefault(); zoomTo(stepZoom(scaleRef.current, 1)); return; }
+      if (mod && (e.key === '-' || e.key === '_')) { e.preventDefault(); zoomTo(stepZoom(scaleRef.current, -1)); return; }
+      if (mod && e.key === '0') { e.preventDefault(); zoomTo(null); return; }
+      if (isTypingTarget(e.target) || mod || e.altKey) return;
+      if (e.shiftKey && e.code === 'Digit1') { e.preventDefault(); zoomTo(null); return; }
+      if (e.shiftKey && e.code === 'Digit0') { e.preventDefault(); zoomTo(1); return; }
+      if (e.code === 'Space') { e.preventDefault(); setSpaceHeld(true); }
+    };
+    const onKeyUp = (e) => {
+      if (e.code !== 'Space') return;
+      if (!isTypingTarget(e.target)) e.preventDefault();
+      setSpaceHeld(false);
+    };
+    const onBlur = () => setSpaceHeld(false);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [zoomTo]);
+
+  // ---- panning: space+drag or middle-button drag ----
+  const onViewportPointerDownCapture = (e) => {
+    if (!spaceHeld && e.button !== 1) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const vp = viewportRef.current;
+    panRef.current = { x: e.clientX, y: e.clientY, left: vp.scrollLeft, top: vp.scrollTop };
+    vp.setPointerCapture?.(e.pointerId);
+    setPanning(true);
+  };
+  const onViewportPointerMove = (e) => {
+    const p = panRef.current;
+    if (!p) return;
+    viewportRef.current.scrollLeft = p.left - (e.clientX - p.x);
+    viewportRef.current.scrollTop = p.top - (e.clientY - p.y);
+  };
+  const endPan = () => {
+    if (!panRef.current) return;
+    panRef.current = null;
+    setPanning(false);
+  };
 
   // ---- editing ----
   const addCutAt = (y) => {
@@ -112,7 +250,70 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
   const dragging = dragIdx !== null || dragV !== null;
 
   return (
-    <div className="slicer-canvas" ref={containerRef}>
+    <div className="slicer-canvas">
+      <div className="slicer-toolbar">
+        <div className="slicer-zoom">
+          <button
+            type="button"
+            className="slicer-zoom-btn"
+            onClick={() => zoomTo(stepZoom(scale, -1))}
+            disabled={scale <= MIN_ZOOM + 1e-3}
+            aria-label="Zoom out"
+            title="Zoom out (⌘/Ctrl −)"
+          >
+            −
+          </button>
+          <input
+            type="range"
+            className="slicer-zoom-slider"
+            min={Math.log2(MIN_ZOOM)}
+            max={Math.log2(MAX_ZOOM)}
+            step="0.01"
+            value={Math.log2(scale)}
+            onChange={(e) => zoomTo(2 ** Number(e.target.value))}
+            aria-label="Zoom"
+            aria-valuetext={`${Math.round(scale * 100)}%`}
+          />
+          <button
+            type="button"
+            className="slicer-zoom-btn"
+            onClick={() => zoomTo(stepZoom(scale, 1))}
+            disabled={scale >= MAX_ZOOM - 1e-3}
+            aria-label="Zoom in"
+            title="Zoom in (⌘/Ctrl +)"
+          >
+            +
+          </button>
+          <span className="slicer-zoom-value">{Math.round(scale * 100)}%</span>
+        </div>
+        <div className="slicer-zoom-presets">
+          <button
+            type="button"
+            className={`slicer-zoom-preset ${zoom === null ? 'active' : ''}`}
+            onClick={() => zoomTo(null)}
+            title="Fit to width (Shift+1 or ⌘/Ctrl 0)"
+          >
+            Fit
+          </button>
+          <button
+            type="button"
+            className={`slicer-zoom-preset ${zoom !== null && Math.abs(zoom - 1) < 1e-3 ? 'active' : ''}`}
+            onClick={() => zoomTo(1)}
+            title="Actual size (Shift+0)"
+          >
+            100%
+          </button>
+        </div>
+      </div>
+
+      <div
+        ref={viewportRef}
+        className={`slicer-viewport ${spaceHeld ? 'is-pan-ready' : ''} ${panning ? 'is-panning' : ''}`}
+        onPointerDownCapture={onViewportPointerDownCapture}
+        onPointerMove={onViewportPointerMove}
+        onPointerUp={endPan}
+        onPointerCancel={endPan}
+      >
       <div
         ref={wrapRef}
         className="slicer-stage"
@@ -125,7 +326,13 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
           addCutAt((e.clientY - rect.top) / scale);
         }}
       >
-        <img src={image.src} alt="Uploaded design" className="slicer-image" style={{ width: W * scale }} draggable={false} />
+        <img
+          src={image.src}
+          alt="Uploaded design"
+          className={`slicer-image ${scale >= 2 ? 'is-pixelated' : ''}`}
+          style={{ width: W * scale }}
+          draggable={false}
+        />
 
         {boundaries.slice(0, -1).map((y0, i) => {
           const y1 = boundaries[i + 1];
@@ -211,8 +418,11 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
           </div>
         )}
       </div>
+      </div>
       <p className="slicer-hint">
         Drag the blue tabs to move cuts · double-click to add a cut · × merges a slice upward · columns: use the list on the right (max {MAX_COLUMNS})
+        <br />
+        Pinch or ⌘/Ctrl + scroll to zoom · hold Space and drag to pan
       </p>
     </div>
   );
