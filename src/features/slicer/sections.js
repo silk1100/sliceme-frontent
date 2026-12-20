@@ -13,7 +13,8 @@
 //
 // Pure functions: the only input is a canvas (getContext('2d').getImageData).
 
-const STRIP = 0.02;          // margin strip = 2% of the width on each side
+const STRIP = 0.02;          // margin strip = 2% of the width on each side...
+const STRIP_INSET = 0.005;   // ...starting 0.5% in: hairline borders and export artifacts sit in the outermost px
 const FLAT_TOL = 20;         // max colour spread in a strip row for it to be flat
 const COLOR_JUMP = 30;       // mean colour change that starts a new flat run
 const MIN_RUN = 4;           // runs shorter than this are anti-aliasing, not sections
@@ -24,13 +25,15 @@ const WIDE_SAMPLES = 200;    // columns sampled to check an edge runs across the
 const WIDE_ROWS = 4;         // rows averaged on each side of an edge
 const WIDE_DIFF = 45;        // colour change that counts a column as changed
 const WIDE_SHARE = 0.6;      // share of columns that must change for a section edge
+const REFINE = 8;            // an edge is settled on the sharpest row within this many rows
 
 function marginRows(canvas) {
   const W = canvas.width, H = canvas.height;
   const s = Math.max(4, Math.floor(STRIP * W));
+  const inset = Math.floor(STRIP_INSET * W);
   const ctx = canvas.getContext('2d');
-  const left = ctx.getImageData(0, 0, s, H).data;
-  const right = ctx.getImageData(W - s, 0, s, H).data;
+  const left = ctx.getImageData(inset, 0, s, H).data;
+  const right = ctx.getImageData(W - inset - s, 0, s, H).data;
   const flat = new Uint8Array(H);
   const color = new Array(H);
   for (let y = 0; y < H; y++) {
@@ -123,7 +126,7 @@ export function backgroundRuns(canvas) {
 // True when the change at row y runs across most of the width. A section edge
 // does; a change only at the margins (mountains reaching the sides of a photo)
 // doesn't, and cutting there would slice through the picture.
-function changesAcrossWidth(canvas, y) {
+function changedColumns(canvas, y) {
   const W = canvas.width;
   const top = Math.max(0, y - WIDE_ROWS);
   const h = Math.min(canvas.height, y + WIDE_ROWS) - top;
@@ -141,7 +144,32 @@ function changesAcrossWidth(canvas, y) {
     const d = Math.abs(a[0] / na - b[0] / nb) + Math.abs(a[1] / na - b[1] / nb) + Math.abs(a[2] / na - b[2] / nb);
     if (d > WIDE_DIFF) changed++;
   }
-  return changed >= WIDE_SHARE * WIDE_SAMPLES;
+  return changed;
+}
+
+// Total colour jump between pixel row t-1 and row t, over sampled columns.
+function rowJump(canvas, t) {
+  const W = canvas.width;
+  const { data } = canvas.getContext('2d').getImageData(0, t - 1, W, 2);
+  let sum = 0;
+  for (let n = 0; n < WIDE_SAMPLES; n++) {
+    const i = Math.floor(((n + 0.5) / WIDE_SAMPLES) * W) * 4, j = i + W * 4;
+    sum += Math.abs(data[i] - data[j]) + Math.abs(data[i + 1] - data[j + 1]) + Math.abs(data[i + 2] - data[j + 2]);
+  }
+  return sum;
+}
+
+// The exact edge row near y: the row (±REFINE) with the biggest jump from the
+// row above it, kept only if the change there runs across most of the width.
+// Run boundaries can land a few rows off the real edge (anti-aliasing, a grey
+// transition row, a hairline at the margin).
+function settleEdge(canvas, y) {
+  let best = null, bestJump = -1;
+  for (let t = Math.max(1, y - REFINE); t <= Math.min(canvas.height - 1, y + REFINE); t++) {
+    const jump = rowJump(canvas, t);
+    if (jump > bestJump) { best = t; bestJump = jump; }
+  }
+  return best !== null && changedColumns(canvas, best) >= WIDE_SHARE * WIDE_SAMPLES ? best : null;
 }
 
 /**
@@ -163,10 +191,11 @@ export function findSections(canvas, edges = findSectionEdges(canvas)) {
 /** Rows where the email's background changes across its width (section edges), sorted. */
 export function findSectionEdges(canvas) {
   const H = canvas.height;
-  return backgroundRuns(canvas)
+  const edges = backgroundRuns(canvas)
     .slice(1)
-    .map(r => r.y0)
-    .filter(y => y >= EDGE_GUARD && y <= H - EDGE_GUARD && changesAcrossWidth(canvas, y));
+    .map(r => settleEdge(canvas, r.y0))
+    .filter(y => y !== null && y >= EDGE_GUARD && y <= H - EDGE_GUARD);
+  return [...new Set(edges)].sort((a, b) => a - b);
 }
 
 // ---- rules on top of the model's rows (layoutRows output) ------------------
