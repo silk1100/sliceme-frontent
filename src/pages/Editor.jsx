@@ -20,7 +20,7 @@ import { useAuth } from '../hooks/useAuth';
 import { getPredictionByTaskId, saveSlices } from '../lib/api';
 import { getItem as sessionGet, setItem as sessionSet } from '../lib/sessionStore';
 import SliceCanvas from '../features/slicer/SliceCanvas';
-import { CLASSES, MAX_COLUMNS, OUTLOOK_LIMIT, classOf } from '../features/slicer/classes';
+import { CLASSES, FOOTER_ID, MAX_COLUMNS, OUTLOOK_LIMIT, classOf, onlyLastFooter } from '../features/slicer/classes';
 import {
   evenColumnCuts,
   proposeSlices,
@@ -193,7 +193,7 @@ export default function Editor() {
   };
 
   const editCuts = useCallback((next) => { setCuts(next); setSaveMessage(null); }, []);
-  const editMeta = useCallback((next) => { setMeta(next); setSaveMessage(null); }, []);
+  const editMeta = useCallback((next) => { setMeta(onlyLastFooter(next)); setSaveMessage(null); }, []);
 
   const setClassOf = (i, clsId) => editMeta(meta.map((m, k) => (k === i ? { ...m, cls: clsId } : m)));
 
@@ -402,7 +402,11 @@ export default function Editor() {
                     className="slice-item-class"
                     aria-label={`Slice ${i + 1} type`}
                   >
-                    {CLASSES.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    {CLASSES.map(c => (
+                      <option key={c.id} value={c.id} disabled={c.id === FOOTER_ID && i !== meta.length - 1}>
+                        {c.name}{c.id === FOOTER_ID && i !== meta.length - 1 ? ' (last slice only)' : ''}
+                      </option>
+                    ))}
                   </select>
                   <button
                     type="button"

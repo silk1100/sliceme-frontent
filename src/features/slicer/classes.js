@@ -11,6 +11,18 @@ export const CLASSES = [
 ];
 
 export const DEFAULT_CLASS_ID = 1; // Body
+export const FOOTER_ID = 5;
+
+/**
+ * Rule: at most one Footer, and only as the last slice. Any other slice marked
+ * Footer becomes Body. Takes and returns editor meta ([{ cls, xCuts }]).
+ */
+export function onlyLastFooter(meta) {
+  const last = meta.length - 1;
+  return meta.some((m, i) => m.cls === FOOTER_ID && i !== last)
+    ? meta.map((m, i) => (m.cls === FOOTER_ID && i !== last ? { ...m, cls: DEFAULT_CLASS_ID } : m))
+    : meta;
+}
 
 const BY_NAME = new Map(CLASSES.map(c => [c.name.toLowerCase(), c.id]));
 

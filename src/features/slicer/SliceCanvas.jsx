@@ -4,7 +4,7 @@
 // styling follows the app theme (see Slicer.css).
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { CLASSES, MAX_COLUMNS, OUTLOOK_LIMIT, classOf } from './classes';
+import { CLASSES, FOOTER_ID, MAX_COLUMNS, OUTLOOK_LIMIT, classOf, onlyLastFooter } from './classes';
 import { evenColumnCuts } from './geometry';
 import './Slicer.css';
 
@@ -192,14 +192,17 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
     const source = nextMeta[insertAt] || { cls: 1, xCuts: [] };
     nextMeta.splice(insertAt + 1, 0, { cls: source.cls, xCuts: [...source.xCuts] });
     onCutsChange(nextCuts);
-    onMetaChange(nextMeta);
+    onMetaChange(onlyLastFooter(nextMeta)); // splitting the footer: the upper part becomes Body
   };
 
   const removeCut = (i) => {
     onCutsChange(cuts.filter((_, k) => k !== i));
     const nextMeta = [...meta];
-    nextMeta.splice(i + 1, 1); // merge into the slice above
-    onMetaChange(nextMeta);
+    // Merge into the slice above, except that merging the footer keeps it a footer.
+    const mergedIsFooter = meta[i + 1]?.cls === FOOTER_ID && i + 1 === meta.length - 1;
+    nextMeta.splice(i + 1, 1);
+    if (mergedIsFooter) nextMeta[i] = { ...nextMeta[i], cls: FOOTER_ID };
+    onMetaChange(onlyLastFooter(nextMeta));
   };
 
   const setClassOf = (i, clsId) => {
@@ -375,7 +378,11 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
                   style={{ borderColor: cls.color, color: cls.color }}
                   title="Slice type"
                 >
-                  {CLASSES.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  {CLASSES.map(c => (
+                    <option key={c.id} value={c.id} disabled={c.id === FOOTER_ID && i !== boundaries.length - 2}>
+                      {c.name}{c.id === FOOTER_ID && i !== boundaries.length - 2 ? ' (last slice only)' : ''}
+                    </option>
+                  ))}
                 </select>
                 {tall && <span className="slicer-warning" title={`Taller than ${OUTLOOK_LIMIT}px; Outlook may crop it`}>&gt;{OUTLOOK_LIMIT}px</span>}
               </div>

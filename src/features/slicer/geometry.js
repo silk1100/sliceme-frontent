@@ -104,6 +104,7 @@ export function defaultMeta(cutCount) {
 const CLS = { HERO: 0, BODY: 1, CTA: 2, LOGO: 3, PRODUCT: 4, FOOTER: 5 };
 const CONTENT = new Set([CLS.HERO, CLS.BODY, CLS.PRODUCT]);
 
+const FOOTER_MIN_START = 0.5;  // a footer must start in the bottom half of the design
 const CAPTION_MAX_SHARE = 0.4;  // a caption row is at most 40% of the grid row's height
 const GUTTER_HALF = 0.01;       // gutter checked = divider ± 1% of the width
 const GUTTER_TOL = 40;          // max colour spread in a clear gutter (text is far above this)
@@ -188,6 +189,21 @@ export function applyGridRules(rows, canvas, stats) {
 }
 
 /**
+ * Footer rule: at most one Footer, always the last slice.
+ * The footer starts at the first Footer row in the bottom half of the design
+ * and runs to the bottom (everything below it is merged in, e.g. legal text).
+ * Footer rows higher up are mislabelled and become Body.
+ */
+export function applyFooterRule(rows, H) {
+  const start = rows.findIndex(r => r.cls === CLS.FOOTER && r.y0 >= FOOTER_MIN_START * H);
+  const kept = start < 0 ? rows : [
+    ...rows.slice(0, start),
+    { y0: rows[start].y0, y1: H, cls: CLS.FOOTER, columns: 1, filled: false }
+  ];
+  return kept.map((r, i) => (r.cls === CLS.FOOTER && i !== kept.length - 1 ? { ...r, cls: CLS.BODY } : r));
+}
+
+/**
  * Proposal from the model's detections, falling back to pixel gaps when the
  * model found nothing. Returns { cuts, meta, filled, source }, where `filled` is
  * the number of slices covering an area the model did not detect (set to Body).
@@ -197,7 +213,7 @@ export function proposeSlices(canvas, detections, { tol = 12, minRun = 26 } = {}
   const boxes = detectionsToBoxes(detections, W, H);
   if (boxes.length) {
     const stats = computeRowStats(canvas, tol);
-    const rows = applyGridRules(layoutRows(boxes, H, findSeparators(stats)), canvas, stats);
+    const rows = applyFooterRule(applyGridRules(layoutRows(boxes, H, findSeparators(stats)), canvas, stats), H);
     return {
       cuts: rows.slice(1).map(r => r.y0),
       // Rule: columns are always equal widths. (The model's boxes are a few
