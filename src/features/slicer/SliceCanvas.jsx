@@ -209,6 +209,12 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
     onMetaChange(meta.map((m, k) => (k === i ? { ...m, cls: clsId } : m)));
   };
 
+  // Columns are always equal widths: changing the count re-spaces every divider.
+  const setColumns = (i, n) => {
+    const count = Math.max(1, Math.min(MAX_COLUMNS, n));
+    onMetaChange(meta.map((m, k) => (k === i ? { ...m, xCuts: evenColumnCuts(count, W) } : m)));
+  };
+
   // ---- pointer handling ----
   const onPointerMove = (e) => {
     if (!wrapRef.current) return;
@@ -384,6 +390,38 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
                     </option>
                   ))}
                 </select>
+                <div
+                  className="slicer-cols"
+                  role="group"
+                  aria-label={`Slice ${i + 1} columns`}
+                  style={{ borderColor: cls.color }}
+                >
+                  <button
+                    type="button"
+                    className="slicer-cols-btn"
+                    onClick={() => setColumns(i, m.xCuts.length)}
+                    disabled={m.xCuts.length === 0}
+                    aria-label="Remove a column"
+                    title="Remove a column"
+                    style={{ color: cls.color }}
+                  >
+                    −
+                  </button>
+                  <span className="slicer-cols-count" style={{ color: cls.color }} title="Columns (always equal widths)">
+                    ⫼ {m.xCuts.length + 1}
+                  </span>
+                  <button
+                    type="button"
+                    className="slicer-cols-btn"
+                    onClick={() => setColumns(i, m.xCuts.length + 2)}
+                    disabled={m.xCuts.length + 1 >= MAX_COLUMNS}
+                    aria-label="Add a column"
+                    title={m.xCuts.length + 1 >= MAX_COLUMNS ? `Up to ${MAX_COLUMNS} columns` : 'Add a column'}
+                    style={{ color: cls.color }}
+                  >
+                    +
+                  </button>
+                </div>
                 {tall && <span className="slicer-warning" title={`Taller than ${OUTLOOK_LIMIT}px; Outlook may crop it`}>&gt;{OUTLOOK_LIMIT}px</span>}
               </div>
             </div>
@@ -431,7 +469,7 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
       </div>
       </div>
       <p className="slicer-hint">
-        Drag the blue tabs to move cuts · double-click to add a cut · × merges a slice upward · columns: use the list on the right (max {MAX_COLUMNS})
+        Drag the blue tabs to move cuts · double-click to add a cut · × merges a slice upward · − / + on a slice sets its columns (max {MAX_COLUMNS})
         <br />
         Pinch or ⌘/Ctrl + scroll to zoom · hold Space and drag to pan
       </p>
