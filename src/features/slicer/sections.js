@@ -174,6 +174,7 @@ export function findSectionEdges(canvas) {
 const SNAP_SHARE = 0.35;     // search a third of the smaller neighbour...
 const SNAP_MIN = 8;          // ...but at least this many px
 const SNAP_MAX = 80;         // ...and at most this many
+const SNAP_BLANK_MAX = 150;  // through pure whitespace a cut may travel this far (it can't cut anything)
 const ON_EDGE = 3;           // a cut within this many px of an edge is "on" it
 const MIN_ROW = 8;
 
@@ -187,12 +188,12 @@ function isBlank(uniform, y0, y1) {
 
 /**
  * Rule A: snap cuts to section edges. Each cut between two rows moves to the
- * nearest section edge within reach, as long as no row gets thinner than
- * MIN_ROW. Detected boxes don't block it: they are often a few px loose (a Hero
+ * nearest section edge within reach (or further, up to SNAP_BLANK_MAX, when
+ * only blank rows lie between), as long as no row gets thinner than MIN_ROW. Detected boxes don't block it: they are often a few px loose (a Hero
  * box running past the bottom of its photo), and a section edge is a background
  * change across the whole width, so cutting on it never slices content.
  */
-export function snapCutsToEdges(rows, edges) {
+export function snapCutsToEdges(rows, edges, uniform = null) {
   const out = rows.map(r => ({ ...r }));
   for (let i = 1; i < out.length; i++) {
     const above = out[i - 1], below = out[i];
@@ -201,7 +202,8 @@ export function snapCutsToEdges(rows, edges) {
     let best = null;
     for (const e of edges) {
       const d = Math.abs(e - cut);
-      if (d === 0 || d > reach) continue;
+      if (d === 0) continue;
+      if (d > reach && !(d <= SNAP_BLANK_MAX && isBlank(uniform, Math.min(e, cut), Math.max(e, cut)))) continue;
       if (e <= above.y0 + MIN_ROW || e >= below.y1 - MIN_ROW) continue;
       if (best === null || d < Math.abs(best - cut)) best = e;
     }

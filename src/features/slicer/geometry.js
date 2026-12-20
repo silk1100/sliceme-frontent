@@ -108,6 +108,10 @@ const CONTENT = new Set([CLS.HERO, CLS.BODY, CLS.PRODUCT]);
 const FOOTER_MIN_START = 0.5;  // a footer must start in the bottom half of the design
 const LOGO_MAX_START_SHARE = 0.2; // a logo slice starts in the top 20% of the design...
 const LOGO_MAX_START_PX = 600;    // ...or the top 600px, whichever is lower
+const BAR_MAX_HEIGHT = 160;       // an announcement bar is a short band...
+const BAR_MIN_SPAN = 0.7;         // ...whose content spans at least 70% of the width...
+const BAR_MAX_GAP = 0.15;         // ...with no horizontal gap wider than 15% (a logo + nav has one)
+const INK_DIFF = 60;              // colour difference from the background that counts as content
 const CAPTION_MAX_SHARE = 0.4;  // a caption row is at most 40% of the grid row's height
 const GUTTER_HALF = 0.01;       // gutter checked = divider ± 1% of the width
 const GUTTER_TOL = 40;          // max colour spread in a clear gutter (text is far above this)
@@ -229,15 +233,46 @@ export function applyGridRules(rows, canvas, stats) {
   return out.map(r => ({ y0: r.y0, y1: r.y1, cls: r.cls, columns: r.columns, filled: r.filled }));
 }
 
+// An announcement bar ("WINTER SALE: 30% OFF ... CODE GIFT30") that the model
+// called Logo: a short band on a plain background whose content is one run of
+// text across most of the width. A logo is a compact mark; a logo with nav
+// links has a wide gap between them.
+function isTextBar(canvas, r) {
+  if (r.y1 - r.y0 > BAR_MAX_HEIGHT) return false;
+  const W = canvas.width, top = Math.floor(r.y0), h = Math.max(1, Math.floor(r.y1) - top);
+  const { data } = canvas.getContext('2d').getImageData(0, top, W, h);
+  const bg = [data[0], data[1], data[2]];
+  // Plain background: the left and right edge columns match the top-left pixel.
+  for (let y = 0; y < h; y += 2) {
+    for (const x of [0, W - 1]) {
+      const i = (y * W + x) * 4;
+      if (Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]) > INK_DIFF) return false;
+    }
+  }
+  const ink = new Uint8Array(W);
+  for (let y = 0; y < h; y += 2) {
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      if (Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]) > INK_DIFF) ink[x] = 1;
+    }
+  }
+  const first = ink.indexOf(1), last = ink.lastIndexOf(1);
+  if (first < 0 || (last - first) / W < BAR_MIN_SPAN) return false;
+  let gap = 0, run = 0;
+  for (let x = first; x <= last; x++) { run = ink[x] ? 0 : run + 1; gap = Math.max(gap, run); }
+  return gap / W <= BAR_MAX_GAP;
+}
+
 /**
  * Logo rule: at most one Logo slice, near the top. The first Logo row starting
- * in the top 20% (or 600px) keeps the class; any other Logo row is a heading or
- * image the model mislabelled and becomes Body. (Logos inside the footer are
+ * in the top 20% (or 600px) that isn't a text announcement bar keeps the class;
+ * any other Logo row is a heading, bar or image the model mislabelled and
+ * becomes Body. (Logos inside the footer are
  * absorbed by the footer rule.)
  */
-export function applyLogoRule(rows, H) {
+export function applyLogoRule(rows, H, canvas = null) {
   const limit = Math.max(LOGO_MAX_START_PX, LOGO_MAX_START_SHARE * H);
-  const keep = rows.findIndex(r => r.cls === CLS.LOGO && r.y0 < limit);
+  const keep = rows.findIndex(r => r.cls === CLS.LOGO && r.y0 < limit && !(canvas && isTextBar(canvas, r)));
   return rows.map((r, i) => (r.cls === CLS.LOGO && i !== keep ? { ...r, cls: CLS.BODY } : r));
 }
 
@@ -270,10 +305,10 @@ export function proposeSlices(canvas, detections, { tol = 12, minRun = 26 } = {}
     const stats = computeRowStats(canvas, tol);
     const edges = findSectionEdges(canvas);
     let rows = layoutRows(boxes, H, findSeparators(stats));
-    rows = absorbFrames(snapCutsToEdges(rows, edges), edges, stats.uniform); // edge rules (sections.js)
+    rows = absorbFrames(snapCutsToEdges(rows, edges, stats.uniform), edges, stats.uniform); // edge rules (sections.js)
     rows = absorbStrips(rows, edges, findSections(canvas, edges), stats.uniform);
     rows = applyGridRules(rows, canvas, stats);
-    rows = applyLogoRule(rows, H);
+    rows = applyLogoRule(rows, H, canvas);
     rows = applyFooterRule(rows, H);
     return {
       cuts: rows.slice(1).map(r => r.y0),
