@@ -5,7 +5,7 @@
 // This file holds gap detection and the glue for backend data.
 
 import { CLASSES, DEFAULT_CLASS_ID, MAX_COLUMNS, classIdOf } from './classes';
-import { computeRowStats, findSeparators, toSlices } from './layoutBands';
+import { computeRowStats, findSeparators, layoutRows } from './layoutBands';
 
 function colorDist(a, b) {
   return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
@@ -97,6 +97,96 @@ export function defaultMeta(cutCount) {
   return Array.from({ length: cutCount + 1 }, () => ({ cls: DEFAULT_CLASS_ID, xCuts: [] }));
 }
 
+// ============================================================================
+// Slicing rules, applied on top of the model's layout (layoutBands.js)
+// ============================================================================
+
+const CLS = { HERO: 0, BODY: 1, CTA: 2, LOGO: 3, PRODUCT: 4, FOOTER: 5 };
+const CONTENT = new Set([CLS.HERO, CLS.BODY, CLS.PRODUCT]);
+
+const CAPTION_MAX_SHARE = 0.4;  // a caption row is at most 40% of the grid row's height
+const GUTTER_HALF = 0.01;       // gutter checked = divider ± 1% of the width
+const GUTTER_TOL = 40;          // max colour spread in a clear gutter (text is far above this)
+
+// The class covering the most (width × confidence) in a row; Body if empty.
+function dominantClass(members) {
+  const score = {};
+  for (const m of members) score[m.cls] = (score[m.cls] || 0) + m.conf * (m.x1 - m.x0);
+  const ranked = Object.keys(score).sort((a, b) => score[b] - score[a]);
+  return ranked.length ? Number(ranked[0]) : CLS.BODY;
+}
+
+// True when nothing crosses the column dividers between y0 and y1, i.e. the
+// row's content sits inside the columns (captions) rather than across them
+// (a full-width line of text).
+function guttersClear(canvas, y0, y1, columns) {
+  const W = canvas.width;
+  const top = Math.max(0, Math.floor(y0)), h = Math.max(1, Math.floor(y1) - top);
+  const half = Math.max(2, Math.round(GUTTER_HALF * W));
+  const ctx = canvas.getContext('2d');
+  for (const x of evenColumnCuts(columns, W)) {
+    const left = Math.max(0, x - half), w = Math.min(W - left, 2 * half);
+    const { data } = ctx.getImageData(left, top, w, h);
+    const mn = [255, 255, 255], mx = [0, 0, 0];
+    for (let i = 0; i < data.length; i += 8) {
+      for (let c = 0; c < 3; c++) {
+        const v = data[i + c];
+        if (v < mn[c]) mn[c] = v;
+        if (v > mx[c]) mx[c] = v;
+      }
+    }
+    if (mx.some((v, c) => v - mn[c] > GUTTER_TOL)) return false;
+  }
+  return true;
+}
+
+// Last pixel row in [y0, y1) that isn't flat background, or y0 if none.
+function lastInkRow({ uniform }, y0, y1) {
+  for (let y = Math.min(uniform.length, Math.floor(y1)) - 1; y >= Math.ceil(y0); y--) {
+    if (!uniform[y]) return y + 1;
+  }
+  return y0;
+}
+
+/**
+ * Rules for product grids:
+ *  1. A row with 2+ columns, all content (Hero/Body/Product), is a Product row.
+ *     A row containing a logo is a Logo row (logo + nav links); rows with a
+ *     CTA or Footer box keep the model's class.
+ *  2. Image + name stay together: a short row right under a Product grid whose
+ *     content sits inside the columns (captions) is merged into the grid.
+ * Columns are always equal widths (see proposeSlices).
+ * rows: output of layoutRows(); stats: computeRowStats() of the same canvas.
+ * Returns [{ y0, y1, cls, columns, filled }].
+ */
+export function applyGridRules(rows, canvas, stats) {
+  const W = canvas.width;
+  const out = rows.map(r => {
+    const columns = Math.min(r.members.length > 1 ? r.xCuts.length + 1 : 1, MAX_COLUMNS);
+    let cls = dominantClass(r.members);
+    if (r.members.some(m => m.cls === CLS.LOGO)) cls = CLS.LOGO; // logo + nav links is a header
+    else if (columns >= 2 && r.members.every(m => CONTENT.has(m.cls))) cls = CLS.PRODUCT;
+    return { y0: r.y0, y1: r.y1, cls, columns, filled: r.filled, members: r.members };
+  });
+
+  for (let i = 0; i + 1 < out.length; i++) {
+    const grid = out[i], next = out[i + 1];
+    if (grid.cls !== CLS.PRODUCT || grid.columns < 2) continue;
+    // For an undetected row, judge the content, not the blank space after it.
+    const contentEnd = next.filled ? lastInkRow(stats, next.y0, next.y1) : next.y1;
+    if (contentEnd <= next.y0) continue; // blank row: nothing to keep together
+    if (contentEnd - next.y0 > CAPTION_MAX_SHARE * (grid.y1 - grid.y0)) continue;
+    const columnWidth = W / grid.columns;
+    const textOnly = next.filled || next.members.every(m =>
+      (m.cls === CLS.BODY || m.cls === CLS.PRODUCT) && m.x1 - m.x0 <= 1.1 * columnWidth);
+    if (!textOnly) continue;
+    if (!guttersClear(canvas, next.y0, contentEnd, grid.columns)) continue;
+    grid.y1 = next.y1;
+    out.splice(i + 1, 1);
+  }
+  return out.map(r => ({ y0: r.y0, y1: r.y1, cls: r.cls, columns: r.columns, filled: r.filled }));
+}
+
 /**
  * Proposal from the model's detections, falling back to pixel gaps when the
  * model found nothing. Returns { cuts, meta, filled, source }, where `filled` is
@@ -106,15 +196,15 @@ export function proposeSlices(canvas, detections, { tol = 12, minRun = 26 } = {}
   const W = canvas.width, H = canvas.height;
   const boxes = detectionsToBoxes(detections, W, H);
   if (boxes.length) {
-    const separators = findSeparators(computeRowStats(canvas, tol));
-    const { cuts, meta, filled } = toSlices(boxes, H, separators);
+    const stats = computeRowStats(canvas, tol);
+    const rows = applyGridRules(layoutRows(boxes, H, findSeparators(stats)), canvas, stats);
     return {
-      cuts,
+      cuts: rows.slice(1).map(r => r.y0),
       // Rule: columns are always equal widths. (The model's boxes are a few
-      // pixels off, which made dividers land off-centre.) The backend refuses
-      // more than MAX_COLUMNS columns in one slice.
-      meta: meta.map(m => ({ ...m, xCuts: evenColumnCuts(Math.min(m.xCuts.length + 1, MAX_COLUMNS), W) })),
-      filled,
+      // pixels off, which made dividers land off-centre.) applyGridRules caps
+      // columns at MAX_COLUMNS, which the backend enforces.
+      meta: rows.map(r => ({ cls: r.cls, xCuts: evenColumnCuts(r.columns, W) })),
+      filled: rows.filter(r => r.filled).length,
       source: 'model'
     };
   }
