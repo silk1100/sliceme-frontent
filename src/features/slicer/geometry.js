@@ -109,6 +109,9 @@ const FOOTER_MIN_START = 0.5;  // a footer must start in the bottom half of the 
 const CAPTION_MAX_SHARE = 0.4;  // a caption row is at most 40% of the grid row's height
 const GUTTER_HALF = 0.01;       // gutter checked = divider ± 1% of the width
 const GUTTER_TOL = 40;          // max colour spread in a clear gutter (text is far above this)
+const GRID_GUTTER = 6;          // px each side of a divider checked for a grid's gutter
+const GRID_GUTTER_TOL = 20;      // max colour spread in a gutter row
+const GRID_CLEAR_SHARE = 0.7;   // real grids measure 0.85-1.0; full-bleed photos about 0.35
 
 // The class covering the most (width × confidence) in a row; Body if empty.
 function dominantClass(members) {
@@ -150,8 +153,41 @@ function lastInkRow({ uniform }, y0, y1) {
   return y0;
 }
 
+// Share of the row's height where every divider has plain background around
+// it (a gutter). Product grids have gutters between items; a full-bleed photo
+// that the model happened to box in two halves doesn't.
+function gutterShare(canvas, y0, y1, columns) {
+  const W = canvas.width;
+  const top = Math.max(0, Math.floor(y0)), h = Math.max(1, Math.floor(y1) - top);
+  const ctx = canvas.getContext('2d');
+  const strips = evenColumnCuts(columns, W).map(x => {
+    const left = Math.max(0, x - GRID_GUTTER), w = Math.min(W - left, 2 * GRID_GUTTER + 1);
+    return { w, data: ctx.getImageData(left, top, w, h).data };
+  });
+  let clear = 0, rows = 0;
+  for (let r = 0; r < h; r += 4) {
+    rows++;
+    const ok = strips.every(({ w, data }) => {
+      const mn = [255, 255, 255], mx = [0, 0, 0];
+      for (let c = 0; c < w; c++) {
+        const i = (r * w + c) * 4;
+        for (let k = 0; k < 3; k++) {
+          if (data[i + k] < mn[k]) mn[k] = data[i + k];
+          if (data[i + k] > mx[k]) mx[k] = data[i + k];
+        }
+      }
+      return mx.every((v, k) => v - mn[k] <= GRID_GUTTER_TOL);
+    });
+    if (ok) clear++;
+  }
+  return rows ? clear / rows : 0;
+}
+
 /**
  * Rules for product grids:
+ *  0. Columns need gutters: a row whose dividers don't have plain background
+ *     around them for most (70%) of its height is one picture (a full-bleed
+ *     photo boxed in two halves), so it gets one column and its main class.
  *  1. A row with 2+ columns, all content (Hero/Body/Product), is a Product row.
  *     A row containing a logo is a Logo row (logo + nav links); rows with a
  *     CTA or Footer box keep the model's class.
@@ -164,10 +200,12 @@ function lastInkRow({ uniform }, y0, y1) {
 export function applyGridRules(rows, canvas, stats) {
   const W = canvas.width;
   const out = rows.map(r => {
-    const columns = Math.min(r.members.length > 1 ? r.xCuts.length + 1 : 1, MAX_COLUMNS);
+    let columns = Math.min(r.members.length > 1 ? r.xCuts.length + 1 : 1, MAX_COLUMNS);
+    if (columns >= 2 && gutterShare(canvas, r.y0, r.y1, columns) < GRID_CLEAR_SHARE) columns = 1;
     let cls = dominantClass(r.members);
     if (r.members.some(m => m.cls === CLS.LOGO)) cls = CLS.LOGO; // logo + nav links is a header
     else if (columns >= 2 && r.members.every(m => CONTENT.has(m.cls))) cls = CLS.PRODUCT;
+    // Columns are left to the gutter check above; members are kept for the caption rule.
     return { y0: r.y0, y1: r.y1, cls, columns, filled: r.filled, members: r.members };
   });
 
