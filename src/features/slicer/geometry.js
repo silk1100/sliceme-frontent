@@ -85,6 +85,13 @@ export function detectionsToBoxes(detections, W, H) {
   return nms(boxes, 0.5);
 }
 
+/** Divider positions that split width W into n equal columns. */
+export function evenColumnCuts(n, W) {
+  const cuts = [];
+  for (let c = 1; c < n; c++) cuts.push(Math.round((W * c) / n));
+  return cuts;
+}
+
 /** Empty meta for `cutCount + 1` bands. */
 export function defaultMeta(cutCount) {
   return Array.from({ length: cutCount + 1 }, () => ({ cls: DEFAULT_CLASS_ID, xCuts: [] }));
@@ -103,8 +110,10 @@ export function proposeSlices(canvas, detections, { tol = 12, minRun = 26 } = {}
     const { cuts, meta, filled } = toSlices(boxes, H, separators);
     return {
       cuts,
-      // The backend refuses more than MAX_COLUMNS columns in one slice.
-      meta: meta.map(m => ({ ...m, xCuts: m.xCuts.slice(0, MAX_COLUMNS - 1) })),
+      // Rule: columns are always equal widths. (The model's boxes are a few
+      // pixels off, which made dividers land off-centre.) The backend refuses
+      // more than MAX_COLUMNS columns in one slice.
+      meta: meta.map(m => ({ ...m, xCuts: evenColumnCuts(Math.min(m.xCuts.length + 1, MAX_COLUMNS), W) })),
       filled,
       source: 'model'
     };

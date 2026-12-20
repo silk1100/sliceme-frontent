@@ -22,6 +22,7 @@ import { getItem as sessionGet, setItem as sessionSet } from '../lib/sessionStor
 import SliceCanvas from '../features/slicer/SliceCanvas';
 import { CLASSES, MAX_COLUMNS, OUTLOOK_LIMIT, classOf } from '../features/slicer/classes';
 import {
+  evenColumnCuts,
   proposeSlices,
   sliceRects,
   slicesFromSaved,
@@ -202,9 +203,7 @@ export default function Editor() {
     editMeta(meta.map((m, k) => {
       if (k !== i) return m;
       const n = ((m.xCuts.length + 1) % MAX_COLUMNS) + 1;
-      const xCuts = [];
-      for (let c = 1; c < n; c++) xCuts.push(Math.round((image.width * c) / n));
-      return { ...m, xCuts };
+      return { ...m, xCuts: evenColumnCuts(n, image.width) };
     }));
   };
 

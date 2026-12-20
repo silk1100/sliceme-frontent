@@ -5,12 +5,14 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CLASSES, MAX_COLUMNS, OUTLOOK_LIMIT, classOf } from './classes';
+import { evenColumnCuts } from './geometry';
 import './Slicer.css';
 
 const LOUPE_SIZE = 150;
 const LOUPE_ZOOM = 4;
 const MIN_GAP = 10; // px between neighbouring cuts while dragging
 const EDGE_GUARD = 14; // no cuts closer than this to the image edges
+const COLUMN_SNAP = 0.02; // a dragged column divider snaps to the even position within 2% of the width
 
 // Zoom: 1 = actual pixels. `null` zoom means "fit to width" (follows resizes).
 const MIN_ZOOM = 0.1;
@@ -221,6 +223,8 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
       const lo = (dragV.idx === 0 ? 0 : m.xCuts[dragV.idx - 1]) + 16;
       const hi = (dragV.idx === m.xCuts.length - 1 ? W : m.xCuts[dragV.idx + 1]) - 16;
       x = Math.max(lo, Math.min(hi, x));
+      const even = evenColumnCuts(m.xCuts.length + 1, W)[dragV.idx];
+      if (Math.abs(x - even) <= COLUMN_SNAP * W) x = even;
       onMetaChange(meta.map((mm, k) => (
         k === dragV.slice ? { ...mm, xCuts: mm.xCuts.map((xc, j) => (j === dragV.idx ? Math.round(x) : xc)) } : mm
       )));
