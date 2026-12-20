@@ -6,6 +6,7 @@
 
 import { CLASSES, DEFAULT_CLASS_ID, MAX_COLUMNS, classIdOf } from './classes';
 import { computeRowStats, findSeparators, layoutRows } from './layoutBands';
+import { absorbFrames, findSectionEdges, snapCutsToEdges } from './sections';
 
 function colorDist(a, b) {
   return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
@@ -213,7 +214,11 @@ export function proposeSlices(canvas, detections, { tol = 12, minRun = 26 } = {}
   const boxes = detectionsToBoxes(detections, W, H);
   if (boxes.length) {
     const stats = computeRowStats(canvas, tol);
-    const rows = applyFooterRule(applyGridRules(layoutRows(boxes, H, findSeparators(stats)), canvas, stats), H);
+    const edges = findSectionEdges(canvas);
+    let rows = layoutRows(boxes, H, findSeparators(stats));
+    rows = absorbFrames(snapCutsToEdges(rows, edges), edges, stats.uniform); // edge rules (sections.js)
+    rows = applyGridRules(rows, canvas, stats);
+    rows = applyFooterRule(rows, H);
     return {
       cuts: rows.slice(1).map(r => r.y0),
       // Rule: columns are always equal widths. (The model's boxes are a few

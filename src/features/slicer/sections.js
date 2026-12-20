@@ -1,0 +1,243 @@
+// Section edges — where an email's background changes, found from its margins.
+//
+// Emails are built from full-width sections (a white text block, a black promo
+// band, a full-bleed photo, a plaid frame around a photo). The left and right
+// margins show a section's background even when the middle is busy, so:
+//
+//   1. each pixel row's margins are either FLAT (one colour) or TEXTURED (photo,
+//      pattern),
+//   2. rows are grouped into runs; short flat stretches inside a photo (a dark
+//      sky) and small images touching the margin (a product in a grid) are
+//      smoothed away,
+//   3. a SECTION EDGE is the first row of every remaining run.
+//
+// Pure functions: the only input is a canvas (getContext('2d').getImageData).
+
+const STRIP = 0.02;          // margin strip = 2% of the width on each side
+const FLAT_TOL = 20;         // max colour spread in a strip row for it to be flat
+const COLOR_JUMP = 30;       // mean colour change that starts a new flat run
+const MIN_RUN = 4;           // runs shorter than this are anti-aliasing, not sections
+const FLAT_IN_IMAGE = 80;    // flat stretches shorter than this between textured runs are part of the photo
+const MINOR_TEXTURE = 150;   // textured runs shorter than this between flat runs are small images, not sections
+const EDGE_GUARD = 8;        // ignore edges this close to the top or bottom
+const WIDE_SAMPLES = 200;    // columns sampled to check an edge runs across the design
+const WIDE_ROWS = 4;         // rows averaged on each side of an edge
+const WIDE_DIFF = 45;        // colour change that counts a column as changed
+const WIDE_SHARE = 0.6;      // share of columns that must change for a section edge
+
+function marginRows(canvas) {
+  const W = canvas.width, H = canvas.height;
+  const s = Math.max(4, Math.floor(STRIP * W));
+  const ctx = canvas.getContext('2d');
+  const left = ctx.getImageData(0, 0, s, H).data;
+  const right = ctx.getImageData(W - s, 0, s, H).data;
+  const flat = new Uint8Array(H);
+  const color = new Array(H);
+  for (let y = 0; y < H; y++) {
+    const c = [];
+    let isFlat = true;
+    for (const data of [left, right]) {
+      const mn = [255, 255, 255], mx = [0, 0, 0], sum = [0, 0, 0];
+      for (let x = 0; x < s; x++) {
+        const i = (y * s + x) * 4;
+        for (let k = 0; k < 3; k++) {
+          const v = data[i + k];
+          if (v < mn[k]) mn[k] = v;
+          if (v > mx[k]) mx[k] = v;
+          sum[k] += v;
+        }
+      }
+      if (mx.some((v, k) => v - mn[k] >= FLAT_TOL)) isFlat = false;
+      c.push(sum[0] / s, sum[1] / s, sum[2] / s);
+    }
+    flat[y] = isFlat ? 1 : 0;
+    color[y] = c;
+  }
+  return { flat, color, H };
+}
+
+const colorDist = (a, b) => a.reduce((t, v, k) => t + Math.abs(v - b[k]), 0) / 2;
+
+/** Background runs: [{ y0, y1, flat }], top to bottom, covering the image. */
+export function backgroundRuns(canvas) {
+  const { flat, color, H } = marginRows(canvas);
+
+  // Median colour of a run's flat rows (the run's background colour).
+  const runColor = r => {
+    const ys = [];
+    for (let y = r.y0; y < r.y1; y++) if (flat[y]) ys.push(y);
+    if (!ys.length) for (let y = r.y0; y < r.y1; y++) ys.push(y);
+    return [0, 1, 2, 3, 4, 5].map(k => {
+      const v = ys.map(y => color[y][k]).sort((a, b) => a - b);
+      return v[v.length >> 1];
+    });
+  };
+
+  // 1. raw runs: flat/textured changes and colour jumps in flat rows
+  let runs = [];
+  let start = 0;
+  for (let y = 1; y <= H; y++) {
+    const brk = y === H || flat[y] !== flat[y - 1]
+      || (flat[y] && colorDist(color[y], color[Math.max(0, y - 2)]) > COLOR_JUMP);
+    if (brk) { runs.push({ y0: start, y1: y, flat: !!flat[start] }); start = y; }
+  }
+
+  // 2. anti-aliasing rows join the run before them
+  runs = runs.reduce((out, r) => {
+    if (out.length && r.y1 - r.y0 < MIN_RUN) out[out.length - 1].y1 = r.y1;
+    else out.push(r);
+    return out;
+  }, []);
+
+  // 3. neighbours of the same kind (and colour) are one run
+  const mergeSame = rs => rs.reduce((out, r) => {
+    const p = out[out.length - 1];
+    if (p && ((!p.flat && !r.flat) || (p.flat && r.flat && colorDist(runColor(p), runColor(r)) <= COLOR_JUMP))) {
+      p.y1 = r.y1;
+    } else {
+      out.push({ ...r });
+    }
+    return out;
+  }, []);
+  runs = mergeSame(runs);
+
+  // 4. smooth: flat bits inside photos, small images on flat backgrounds
+  for (let guard = 0; guard < 200; guard++) {
+    let changed = false;
+    for (let i = 0; i < runs.length && !changed; i++) {
+      const r = runs[i], prev = runs[i - 1], next = runs[i + 1];
+      const h = r.y1 - r.y0;
+      if (r.flat && prev && next && !prev.flat && !next.flat && h < FLAT_IN_IMAGE) {
+        prev.y1 = r.y1; runs.splice(i, 1); changed = true;
+      } else if (!r.flat && h < MINOR_TEXTURE && (!prev || prev.flat) && (!next || next.flat) && (prev || next)) {
+        if (prev) prev.y1 = r.y1; else next.y0 = r.y0;
+        runs.splice(i, 1); changed = true;
+      }
+    }
+    if (!changed) break;
+    runs = mergeSame(runs);
+  }
+  return runs;
+}
+
+// True when the change at row y runs across most of the width. A section edge
+// does; a change only at the margins (mountains reaching the sides of a photo)
+// doesn't, and cutting there would slice through the picture.
+function changesAcrossWidth(canvas, y) {
+  const W = canvas.width;
+  const top = Math.max(0, y - WIDE_ROWS);
+  const h = Math.min(canvas.height, y + WIDE_ROWS) - top;
+  const { data } = canvas.getContext('2d').getImageData(0, top, W, h);
+  const above = y - top;
+  let changed = 0;
+  for (let n = 0; n < WIDE_SAMPLES; n++) {
+    const x = Math.floor(((n + 0.5) / WIDE_SAMPLES) * W);
+    const a = [0, 0, 0], b = [0, 0, 0];
+    for (let r = 0; r < h; r++) {
+      const i = (r * W + x) * 4, t = r < above ? a : b;
+      t[0] += data[i]; t[1] += data[i + 1]; t[2] += data[i + 2];
+    }
+    const na = Math.max(1, above), nb = Math.max(1, h - above);
+    const d = Math.abs(a[0] / na - b[0] / nb) + Math.abs(a[1] / na - b[1] / nb) + Math.abs(a[2] / na - b[2] / nb);
+    if (d > WIDE_DIFF) changed++;
+  }
+  return changed >= WIDE_SHARE * WIDE_SAMPLES;
+}
+
+/** Rows where the email's background changes across its width (section edges), sorted. */
+export function findSectionEdges(canvas) {
+  const H = canvas.height;
+  return backgroundRuns(canvas)
+    .slice(1)
+    .map(r => r.y0)
+    .filter(y => y >= EDGE_GUARD && y <= H - EDGE_GUARD && changesAcrossWidth(canvas, y));
+}
+
+// ---- rules on top of the model's rows (layoutRows output) ------------------
+
+const SNAP_SHARE = 0.35;     // search a third of the smaller neighbour...
+const SNAP_MIN = 8;          // ...but at least this many px
+const SNAP_MAX = 80;         // ...and at most this many
+const SNAP_INTO_BOX = 12;    // a snap may move a cut this far into a detected box, no further
+const ON_EDGE = 3;           // a cut within this many px of an edge is "on" it
+const MIN_ROW = 8;
+
+const onEdge = (edges, y) => edges.some(e => Math.abs(e - y) <= ON_EDGE);
+
+function isBlank(uniform, y0, y1) {
+  if (!uniform) return false;
+  for (let y = Math.max(0, Math.floor(y0)); y < Math.min(uniform.length, y1); y++) if (!uniform[y]) return false;
+  return true;
+}
+
+/**
+ * Rule A: snap cuts to section edges. Each cut between two rows moves to the
+ * nearest section edge within reach, as long as it doesn't cut into a detected
+ * box (beyond SNAP_INTO_BOX) or make a row thinner than MIN_ROW.
+ */
+export function snapCutsToEdges(rows, edges) {
+  const out = rows.map(r => ({ ...r }));
+  for (let i = 1; i < out.length; i++) {
+    const above = out[i - 1], below = out[i];
+    const cut = below.y0;
+    const reach = Math.max(SNAP_MIN, Math.min(SNAP_MAX, SNAP_SHARE * Math.min(cut - above.y0, below.y1 - cut)));
+    const members = [...(above.members || []), ...(below.members || [])];
+    let best = null;
+    for (const e of edges) {
+      const d = Math.abs(e - cut);
+      if (d === 0 || d > reach) continue;
+      if (e <= above.y0 + MIN_ROW || e >= below.y1 - MIN_ROW) continue;
+      if (members.some(m => m.y0 < e - SNAP_INTO_BOX && m.y1 > e + SNAP_INTO_BOX)) continue;
+      if (best === null || d < Math.abs(best - cut)) best = e;
+    }
+    if (best !== null) { above.y1 = best; below.y0 = best; }
+  }
+  return out;
+}
+
+const MIN_SECTION = 30;      // a standalone undetected section thinner than this joins the row above
+
+/**
+ * Rule B: absorb frames. A row the model didn't detect ("filled") is split at
+ * any section edges inside it, then each piece goes where its background goes:
+ *  - a piece with no edge at its top continues the section above (e.g. the
+ *    bottom padding of a black band) and is merged into the row above;
+ *  - a piece with no edge at its bottom continues the section below (e.g. the
+ *    plaid frame above a photo) and is merged into the row below;
+ *  - a piece with edges on both sides is a section of its own and stays (a
+ *    sliver under MIN_SECTION joins the row above instead);
+ *  - a piece with no edges that is blank (only background) is spacing: it is
+ *    split down the middle between the rows above and below, so the cut stays
+ *    in the middle of the whitespace but no empty slice is left;
+ *  - a piece with no edges but some content (missed text) stays as its own row.
+ * uniform: computeRowStats().uniform (1 = the whole pixel row is one colour).
+ */
+export function absorbFrames(rows, edges, uniform = null) {
+  const out = [];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r.filled) { out.push({ ...r }); continue; }
+    const hasPrev = out.length > 0, hasNext = i < rows.length - 1;
+    const inner = edges.filter(e => e > r.y0 + MIN_ROW && e < r.y1 - MIN_ROW);
+    const bounds = [r.y0, ...inner, r.y1];
+    const toNext = [];
+    for (let k = 0; k + 1 < bounds.length; k++) {
+      const y0 = bounds[k], y1 = bounds[k + 1];
+      const top = k > 0 || !hasPrev || onEdge(edges, y0);
+      const bottom = k + 2 < bounds.length || !hasNext || onEdge(edges, y1);
+      if (!top && bottom) out[out.length - 1].y1 = y1;
+      else if (top && !bottom) toNext.push(y0);
+      else if (top && bottom && y1 - y0 < MIN_SECTION && hasPrev) out[out.length - 1].y1 = y1;
+      else if (!top && !bottom && isBlank(uniform, y0, y1)) {
+        const mid = Math.round((y0 + y1) / 2);
+        out[out.length - 1].y1 = mid;
+        toNext.push(mid);
+      } else out.push({ ...r, y0, y1 });
+    }
+    if (toNext.length) {
+      // The next row starts where the first piece that continues it starts.
+      rows[i + 1] = { ...rows[i + 1], y0: Math.min(...toNext) };
+    }
+  }
+  return out;
+}
