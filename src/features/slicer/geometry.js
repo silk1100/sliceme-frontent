@@ -106,6 +106,8 @@ const CLS = { HERO: 0, BODY: 1, CTA: 2, LOGO: 3, PRODUCT: 4, FOOTER: 5 };
 const CONTENT = new Set([CLS.HERO, CLS.BODY, CLS.PRODUCT]);
 
 const FOOTER_MIN_START = 0.5;  // a footer must start in the bottom half of the design
+const LOGO_MAX_START_SHARE = 0.2; // a logo slice starts in the top 20% of the design...
+const LOGO_MAX_START_PX = 600;    // ...or the top 600px, whichever is lower
 const CAPTION_MAX_SHARE = 0.4;  // a caption row is at most 40% of the grid row's height
 const GUTTER_HALF = 0.01;       // gutter checked = divider ± 1% of the width
 const GUTTER_TOL = 40;          // max colour spread in a clear gutter (text is far above this)
@@ -228,13 +230,27 @@ export function applyGridRules(rows, canvas, stats) {
 }
 
 /**
+ * Logo rule: at most one Logo slice, near the top. The first Logo row starting
+ * in the top 20% (or 600px) keeps the class; any other Logo row is a heading or
+ * image the model mislabelled and becomes Body. (Logos inside the footer are
+ * absorbed by the footer rule.)
+ */
+export function applyLogoRule(rows, H) {
+  const limit = Math.max(LOGO_MAX_START_PX, LOGO_MAX_START_SHARE * H);
+  const keep = rows.findIndex(r => r.cls === CLS.LOGO && r.y0 < limit);
+  return rows.map((r, i) => (r.cls === CLS.LOGO && i !== keep ? { ...r, cls: CLS.BODY } : r));
+}
+
+/**
  * Footer rule: at most one Footer, always the last slice.
  * The footer starts at the first Footer row in the bottom half of the design
- * and runs to the bottom (everything below it is merged in, e.g. legal text).
- * Footer rows higher up are mislabelled and become Body.
+ * that has no CTA below it, and runs to the bottom (everything below it is
+ * merged in, e.g. legal text). A footer never swallows a CTA. Footer rows
+ * higher up are mislabelled and become Body.
  */
 export function applyFooterRule(rows, H) {
-  const start = rows.findIndex(r => r.cls === CLS.FOOTER && r.y0 >= FOOTER_MIN_START * H);
+  const lastCta = rows.map(r => r.cls).lastIndexOf(CLS.CTA);
+  const start = rows.findIndex((r, i) => r.cls === CLS.FOOTER && r.y0 >= FOOTER_MIN_START * H && i > lastCta);
   const kept = start < 0 ? rows : [
     ...rows.slice(0, start),
     { y0: rows[start].y0, y1: H, cls: CLS.FOOTER, columns: 1, filled: false }
@@ -257,6 +273,7 @@ export function proposeSlices(canvas, detections, { tol = 12, minRun = 26 } = {}
     rows = absorbFrames(snapCutsToEdges(rows, edges), edges, stats.uniform); // edge rules (sections.js)
     rows = absorbStrips(rows, edges, findSections(canvas, edges), stats.uniform);
     rows = applyGridRules(rows, canvas, stats);
+    rows = applyLogoRule(rows, H);
     rows = applyFooterRule(rows, H);
     return {
       cuts: rows.slice(1).map(r => r.y0),

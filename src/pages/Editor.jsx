@@ -155,6 +155,30 @@ export default function Editor() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [dirty]);
 
+  // ---- debug (add ?debug to the URL): copy the model's raw output + slices ----
+  const debug = new URLSearchParams(location.search).has('debug');
+  const [debugCopied, setDebugCopied] = useState(false);
+  const [debugText, setDebugText] = useState(null);
+  const copyDebugInfo = async () => {
+    const text = JSON.stringify({
+      task_id: taskId,
+      filename: project?.filename,
+      width: image?.width,
+      height: image?.height,
+      detections: project?.result?.detections ?? [],
+      proposal_source: proposalSource,
+      cuts,
+      sections: meta.map(m => ({ cls: classOf(m.cls).name, x_cuts: m.xCuts }))
+    });
+    try {
+      await navigator.clipboard.writeText(text);
+      setDebugCopied(true);
+      setTimeout(() => setDebugCopied(false), 2000);
+    } catch {
+      setDebugText(text); // clipboard blocked: show it to copy by hand
+    }
+  };
+
   const confirmLeave = () => !dirty || window.confirm('You have unsaved changes. Leave without saving?');
 
   // ---- open with the original file (image not cached in this browser) ----
@@ -447,6 +471,14 @@ export default function Editor() {
             <button type="button" className="reset-link" onClick={resetToModel}>
               Reset to suggested slices
             </button>
+            {debug && (
+              <button type="button" className="reset-link" onClick={copyDebugInfo}>
+                {debugCopied ? 'Copied debug info' : 'Copy debug info'}
+              </button>
+            )}
+            {debugText && (
+              <textarea className="debug-text" readOnly value={debugText} onFocus={e => e.target.select()} aria-label="Debug info" />
+            )}
           </div>
         </aside>
       </main>
