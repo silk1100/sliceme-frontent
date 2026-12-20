@@ -390,38 +390,16 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
                     </option>
                   ))}
                 </select>
-                <div
-                  className="slicer-cols"
-                  role="group"
-                  aria-label={`Slice ${i + 1} columns`}
-                  style={{ borderColor: cls.color }}
+                <button
+                  type="button"
+                  className={`slicer-cols ${m.xCuts.length ? 'active' : ''}`}
+                  onClick={() => setColumns(i, ((m.xCuts.length + 1) % MAX_COLUMNS) + 1)}
+                  style={{ borderColor: cls.color, color: cls.color }}
+                  title={`Columns: click to cycle 1–${MAX_COLUMNS} (always equal widths)`}
+                  aria-label={`Slice ${i + 1}: ${m.xCuts.length + 1} column${m.xCuts.length ? 's' : ''}. Click for more.`}
                 >
-                  <button
-                    type="button"
-                    className="slicer-cols-btn"
-                    onClick={() => setColumns(i, m.xCuts.length)}
-                    disabled={m.xCuts.length === 0}
-                    aria-label="Remove a column"
-                    title="Remove a column"
-                    style={{ color: cls.color }}
-                  >
-                    −
-                  </button>
-                  <span className="slicer-cols-count" style={{ color: cls.color }} title="Columns (always equal widths)">
-                    ⫼ {m.xCuts.length + 1}
-                  </span>
-                  <button
-                    type="button"
-                    className="slicer-cols-btn"
-                    onClick={() => setColumns(i, m.xCuts.length + 2)}
-                    disabled={m.xCuts.length + 1 >= MAX_COLUMNS}
-                    aria-label="Add a column"
-                    title={m.xCuts.length + 1 >= MAX_COLUMNS ? `Up to ${MAX_COLUMNS} columns` : 'Add a column'}
-                    style={{ color: cls.color }}
-                  >
-                    +
-                  </button>
-                </div>
+                  ⫼ {m.xCuts.length + 1}
+                </button>
                 {tall && <span className="slicer-warning" title={`Taller than ${OUTLOOK_LIMIT}px; Outlook may crop it`}>&gt;{OUTLOOK_LIMIT}px</span>}
               </div>
             </div>
@@ -469,7 +447,7 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
       </div>
       </div>
       <p className="slicer-hint">
-        Drag the blue tabs to move cuts · double-click to add a cut · × merges a slice upward · − / + on a slice sets its columns (max {MAX_COLUMNS})
+        Drag the blue tabs to move cuts · double-click to add a cut · × merges a slice upward · ⫼ on a slice cycles its columns (max {MAX_COLUMNS})
         <br />
         Pinch or ⌘/Ctrl + scroll to zoom · hold Space and drag to pan
       </p>
