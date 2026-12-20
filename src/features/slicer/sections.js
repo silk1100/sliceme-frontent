@@ -144,6 +144,22 @@ function changesAcrossWidth(canvas, y) {
   return changed >= WIDE_SHARE * WIDE_SAMPLES;
 }
 
+/**
+ * Sections between consecutive section edges: [{ y0, y1, textured }], where
+ * textured means the margins are mostly photo or pattern rather than a colour.
+ */
+export function findSections(canvas, edges = findSectionEdges(canvas)) {
+  const { flat, H } = marginRows(canvas);
+  const bounds = [0, ...edges, H];
+  const out = [];
+  for (let i = 0; i + 1 < bounds.length; i++) {
+    let rough = 0;
+    for (let y = bounds[i]; y < bounds[i + 1]; y++) if (!flat[y]) rough++;
+    out.push({ y0: bounds[i], y1: bounds[i + 1], textured: rough >= 0.5 * (bounds[i + 1] - bounds[i]) });
+  }
+  return out;
+}
+
 /** Rows where the email's background changes across its width (section edges), sorted. */
 export function findSectionEdges(canvas) {
   const H = canvas.height;
@@ -158,7 +174,6 @@ export function findSectionEdges(canvas) {
 const SNAP_SHARE = 0.35;     // search a third of the smaller neighbour...
 const SNAP_MIN = 8;          // ...but at least this many px
 const SNAP_MAX = 80;         // ...and at most this many
-const SNAP_INTO_BOX = 12;    // a snap may move a cut this far into a detected box, no further
 const ON_EDGE = 3;           // a cut within this many px of an edge is "on" it
 const MIN_ROW = 8;
 
@@ -172,8 +187,10 @@ function isBlank(uniform, y0, y1) {
 
 /**
  * Rule A: snap cuts to section edges. Each cut between two rows moves to the
- * nearest section edge within reach, as long as it doesn't cut into a detected
- * box (beyond SNAP_INTO_BOX) or make a row thinner than MIN_ROW.
+ * nearest section edge within reach, as long as no row gets thinner than
+ * MIN_ROW. Detected boxes don't block it: they are often a few px loose (a Hero
+ * box running past the bottom of its photo), and a section edge is a background
+ * change across the whole width, so cutting on it never slices content.
  */
 export function snapCutsToEdges(rows, edges) {
   const out = rows.map(r => ({ ...r }));
@@ -181,13 +198,11 @@ export function snapCutsToEdges(rows, edges) {
     const above = out[i - 1], below = out[i];
     const cut = below.y0;
     const reach = Math.max(SNAP_MIN, Math.min(SNAP_MAX, SNAP_SHARE * Math.min(cut - above.y0, below.y1 - cut)));
-    const members = [...(above.members || []), ...(below.members || [])];
     let best = null;
     for (const e of edges) {
       const d = Math.abs(e - cut);
       if (d === 0 || d > reach) continue;
       if (e <= above.y0 + MIN_ROW || e >= below.y1 - MIN_ROW) continue;
-      if (members.some(m => m.y0 < e - SNAP_INTO_BOX && m.y1 > e + SNAP_INTO_BOX)) continue;
       if (best === null || d < Math.abs(best - cut)) best = e;
     }
     if (best !== null) { above.y1 = best; below.y0 = best; }
@@ -237,6 +252,36 @@ export function absorbFrames(rows, edges, uniform = null) {
     if (toNext.length) {
       // The next row starts where the first piece that continues it starts.
       rows[i + 1] = { ...rows[i + 1], y0: Math.min(...toNext) };
+    }
+  }
+  return out;
+}
+
+const STRIP_SHARE = 0.3;     // a strip is at most 30% of the height of the slice it joins
+
+/**
+ * Rule C: absorb strips the model did box. A short row that sits on a section
+ * edge on one side only, and whose other side continues the same section into
+ * a much taller neighbour, is part of that neighbour (e.g. the plaid frame above
+ * a photo that the model boxed as Body). Only when the strip has nothing of its
+ * own: the section is a photo/pattern, or the strip is blank background.
+ * The neighbour keeps its class and columns.
+ */
+export function absorbStrips(rows, edges, sections, uniform = null) {
+  const out = rows.map(r => ({ ...r }));
+  const sectionOf = y => sections.find(s => y >= s.y0 && y < s.y1);
+  for (let i = 0; i < out.length; i++) {
+    const r = out[i], prev = out[i - 1], next = out[i + 1];
+    if (!prev || !next) continue;
+    const sec = sectionOf(r.y0);
+    if (!sec || r.y1 > sec.y1 + ON_EDGE) continue;            // the strip spans one section
+    if (!sec.textured && !isBlank(uniform, r.y0, r.y1)) continue;
+    const top = onEdge(edges, r.y0), bottom = onEdge(edges, r.y1);
+    const h = r.y1 - r.y0;
+    if (top && !bottom && next.y1 - next.y0 > h / STRIP_SHARE) {
+      next.y0 = r.y0; out.splice(i, 1); i--;
+    } else if (!top && bottom && prev.y1 - prev.y0 > h / STRIP_SHARE) {
+      prev.y1 = r.y1; out.splice(i, 1); i--;
     }
   }
   return out;
