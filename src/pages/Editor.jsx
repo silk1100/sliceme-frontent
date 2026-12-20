@@ -6,7 +6,9 @@
 // prediction's results.slices on the backend; raw detections stay untouched.
 //
 // The image itself still comes from the browser cache (navigation state or
-// IndexedDB) — see "Known limitation" in AI_logs/TODO.md.
+// IndexedDB) — see "Known limitation" in AI_logs/TODO.md. When this browser
+// doesn't have it (another device, or after signing out), the user picks the
+// original file and it is checked against the project's stored size.
 //
 // The previous bounding-box editor is kept, unrouted, in src/legacy/BoxEditor.jsx.
 
@@ -36,6 +38,15 @@ function snapshotOf(cuts, meta) {
   return JSON.stringify({ cuts, meta: meta.map(m => ({ cls: m.cls, xCuts: m.xCuts })) });
 }
 
+function readFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => resolve(e.target.result);
+    reader.onerror = () => reject(new Error('Could not read the file'));
+    reader.readAsDataURL(file);
+  });
+}
+
 function loadImage(src) {
   return new Promise((resolve, reject) => {
     const el = new Image();
@@ -54,7 +65,7 @@ export default function Editor() {
 
   const [project, setProject] = useState(null); // { filename, imageDataUrl, result }
   const [image, setImage] = useState(null); // { src, width, height }
-  const sourceCanvasRef = useRef(null);
+  const [sourceCanvas, setSourceCanvas] = useState(null); // full-size pixels for detection, loupe and export
   const [cuts, setCuts] = useState([]);
   const [meta, setMeta] = useState([]);
   const [savedSnapshot, setSavedSnapshot] = useState(null);
@@ -63,6 +74,11 @@ export default function Editor() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [missingImage, setMissingImage] = useState(false);
+  const [attachError, setAttachError] = useState(null);
+  const [attaching, setAttaching] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const attachInputRef = useRef(null);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState(null); // { kind: 'ok'|'error', text }
   const [downloading, setDownloading] = useState(false);
@@ -79,11 +95,13 @@ export default function Editor() {
     (async () => {
       setLoading(true);
       setError(null);
+      setMissingImage(false);
       try {
         let cached = location.state?.imageDataUrl ? location.state : null;
         if (!cached && userId) cached = await sessionGet(userId, taskId);
         if (!cached?.imageDataUrl) {
-          throw new Error('Image not found on this device. Please upload the image again.');
+          if (active) setMissingImage(true);
+          return;
         }
 
         // Backend is the source of truth for results (including saved slices).
@@ -102,7 +120,7 @@ export default function Editor() {
         canvas.getContext('2d').drawImage(el, 0, 0);
         if (!active) return;
 
-        sourceCanvasRef.current = canvas;
+        setSourceCanvas(canvas);
         const W = canvas.width;
         const H = canvas.height;
 
@@ -129,7 +147,7 @@ export default function Editor() {
       }
     })();
     return () => { active = false; };
-  }, [taskId, userId, location.state]);
+  }, [taskId, userId, location.state, reloadKey]);
 
   // Warn before leaving with unsaved edits.
   useEffect(() => {
@@ -139,9 +157,41 @@ export default function Editor() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [dirty]);
 
-  const goBack = () => {
-    if (dirty && !window.confirm('You have unsaved changes. Leave without saving?')) return;
-    navigate('/catalog');
+  const confirmLeave = () => !dirty || window.confirm('You have unsaved changes. Leave without saving?');
+
+  // ---- open with the original file (image not cached in this browser) ----
+  const handleAttach = async file => {
+    if (!file || !userId) return;
+    setAttachError(null);
+    setAttaching(true);
+    try {
+      const imageDataUrl = await readFile(file);
+      const el = await loadImage(imageDataUrl);
+      let prediction = null;
+      try {
+        prediction = await getPredictionByTaskId(taskId);
+      } catch (fetchError) {
+        console.warn('Could not load the project to check the image size.', fetchError);
+      }
+      const w = prediction?.image_width;
+      const h = prediction?.image_height;
+      if (w && h && (el.naturalWidth !== w || el.naturalHeight !== h)) {
+        setAttachError(`That image is ${el.naturalWidth}×${el.naturalHeight}px, but this project was made from a ${w}×${h}px image. Please choose the original file.`);
+        return;
+      }
+      await sessionSet(userId, taskId, {
+        taskId,
+        imageDataUrl,
+        filename: prediction?.original_filename || file.name,
+        result: prediction?.results || {},
+        createdAt: prediction?.created_at || new Date().toISOString()
+      });
+      setReloadKey(k => k + 1);
+    } catch (attachFailure) {
+      setAttachError(attachFailure.message || 'Could not use that file.');
+    } finally {
+      setAttaching(false);
+    }
   };
 
   const editCuts = useCallback((next) => { setCuts(next); setSaveMessage(null); }, []);
@@ -163,9 +213,9 @@ export default function Editor() {
 
   // ---- advanced: local re-proposals (free, no model call) ----
   const resetToModel = () => {
-    if (!sourceCanvasRef.current) return;
+    if (!sourceCanvas) return;
     if (dirty && !window.confirm('Replace your current slices with the model proposal?')) return;
-    const next = proposeSlices(sourceCanvasRef.current, project?.result?.detections, { tol, minRun });
+    const next = proposeSlices(sourceCanvas, project?.result?.detections, { tol, minRun });
     editCuts(next.cuts);
     editMeta(next.meta);
     setProposalSource(next.source);
@@ -173,9 +223,9 @@ export default function Editor() {
   };
 
   const detectFromGaps = () => {
-    if (!sourceCanvasRef.current) return;
+    if (!sourceCanvas) return;
     if (dirty && !window.confirm('Replace your current slices with gap detection?')) return;
-    const found = detectCuts(sourceCanvasRef.current, tol, minRun);
+    const found = detectCuts(sourceCanvas, tol, minRun);
     editCuts(found);
     editMeta(defaultMeta(found.length));
     setProposalSource('pixels');
@@ -219,7 +269,7 @@ export default function Editor() {
   );
 
   const handleDownloadZip = async () => {
-    const source = sourceCanvasRef.current;
+    const source = sourceCanvas;
     if (!source || !image) return;
     setDownloading(true);
     try {
@@ -271,17 +321,43 @@ export default function Editor() {
   };
 
   // ---- render ----
-  if (loading || error) {
+  if (loading || error || missingImage) {
     return (
       <div className="editor-page">
-        <Sidebar showBack={true} onBackClick={() => navigate('/catalog')} />
+        <Sidebar />
         <main className="editor-main editor-main--message">
           {loading ? (
             <div className="loading">Loading...</div>
+          ) : missingImage ? (
+            <div className="editor-error editor-attach">
+              <h2>Choose the original image</h2>
+              <p>
+                This project's slices are saved in your account, but the design image is only kept in the
+                browser it was uploaded from. Pick the same file to keep editing. It won't use a credit.
+              </p>
+              {attachError && <div className="error-message" role="alert">{attachError}</div>}
+              <div className="editor-attach-actions">
+                <button
+                  className="editor-btn editor-btn--primary"
+                  onClick={() => attachInputRef.current?.click()}
+                  disabled={attaching}
+                >
+                  {attaching ? 'Opening...' : 'Choose file'}
+                </button>
+                <button className="editor-btn editor-btn--secondary" onClick={() => navigate('/projects')}>Back to projects</button>
+              </div>
+              <input
+                ref={attachInputRef}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={e => { handleAttach(e.target.files?.[0]); e.target.value = ''; }}
+              />
+            </div>
           ) : (
             <div className="editor-error">
               <div className="error-message">{error}</div>
-              <button className="editor-btn" onClick={() => navigate('/upload')}>Upload new image</button>
+              <button className="editor-btn" onClick={() => navigate('/projects')}>Back to projects</button>
             </div>
           )}
         </main>
@@ -298,12 +374,12 @@ export default function Editor() {
 
   return (
     <div className="editor-page">
-      <Sidebar showBack={true} onBackClick={goBack} />
+      <Sidebar confirmLeave={confirmLeave} />
 
       <main className="editor-main">
         <SliceCanvas
           image={image}
-          sourceCanvas={sourceCanvasRef.current}
+          sourceCanvas={sourceCanvas}
           cuts={cuts}
           meta={meta}
           onCutsChange={editCuts}

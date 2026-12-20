@@ -24,6 +24,13 @@ export async function removeItem(userId, key) {
   await del(scopedKey(userId, key));
 }
 
+// Removes only storage written by older versions of the app (before keys were
+// scoped per user). Safe to call on every visit.
+export async function clearLegacyStorage() {
+  await removeLegacyKeys();
+}
+
+// Removes everything this user has stored in this browser (used on sign-out).
 export async function clearUserSession(userId) {
   if (!userId) return;
   const allKeys = await keys();

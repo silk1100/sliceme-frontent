@@ -37,7 +37,7 @@ export default function Register() {
       const hasSession = Boolean(data?.session);
       setSuccess(true);
       if (hasSession) {
-        navigate('/catalog', { replace: true });
+        navigate('/projects', { replace: true });
       }
     } catch (err) {
       setError(err.message || 'Registration failed');

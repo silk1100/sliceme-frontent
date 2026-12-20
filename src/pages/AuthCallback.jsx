@@ -19,7 +19,7 @@ export default function AuthCallback() {
         return;
       }
       if (data.session) {
-        navigate('/catalog', { replace: true });
+        navigate('/projects', { replace: true });
         return;
       }
       setError('Email confirmation did not create a session. Please log in.');

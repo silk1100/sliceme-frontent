@@ -31,7 +31,7 @@ export default function Login() {
 
     try {
       await signIn(email, password);
-      navigate('/catalog', { replace: true });
+      navigate('/projects', { replace: true });
     } catch (err) {
       setError(err.message || 'Invalid email or password');
     } finally {

@@ -4,8 +4,8 @@ import { useAuth } from './hooks/useAuth';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Register from './pages/Register';
-import Catalog from './pages/Catalog';
-import Upload from './pages/Upload';
+import Projects from './pages/Projects';
+import Account from './pages/Account';
 import Editor from './pages/Editor';
 import Billing from './pages/Billing';
 import BillingReturn from './pages/BillingReturn';
@@ -27,31 +27,33 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
+// Signed-in visitors go straight to their projects.
+function Home() {
+  const { session, loading } = useAuth();
+  if (!loading && session) return <Navigate to="/projects" replace />;
+  return <Landing />;
+}
+
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Landing />} />
+      <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
       <Route
-        path="/catalog"
+        path="/projects"
         element={
           <ProtectedRoute>
-            <Catalog />
+            <Projects />
           </ProtectedRoute>
         }
       />
-      <Route
-        path="/upload"
-        element={
-          <ProtectedRoute>
-            <Upload />
-          </ProtectedRoute>
-        }
-      />
+      {/* Old addresses: Catalog and Upload were merged into Projects. */}
+      <Route path="/catalog" element={<Navigate to="/projects" replace />} />
+      <Route path="/upload" element={<Navigate to="/projects" replace />} />
       <Route
         path="/editor/:taskId"
         element={
@@ -73,6 +75,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <BillingReturn />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/account"
+        element={
+          <ProtectedRoute>
+            <Account />
           </ProtectedRoute>
         }
       />

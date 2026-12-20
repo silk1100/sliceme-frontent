@@ -1,4 +1,4 @@
-.upload-page {
+.projects-page {
   width: 100%;
   height: 100vh;
   background-color: var(--bg);
@@ -14,17 +14,149 @@
   display: flex;
 }
 
-.upload-page main {
+.projects-main {
   flex: 1;
+  min-width: 0;
+  padding: 36px 28px 60px;
+  overflow-y: auto;
+}
+
+.projects-content {
+  max-width: 960px;
+  margin: 0 auto;
   display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.projects-header {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  min-height: 100vh;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.projects-header h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.projects-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.projects-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.projects-section-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.projects-count {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-dim);
+}
+
+.projects-dim {
+  font-size: 14px;
+  color: var(--ink-dim);
+}
+
+.projects-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid #ff6b6b;
+  border-radius: var(--radius);
+  background: var(--bg-sidebar);
+  font-size: 14px;
+}
+
+.projects-btn {
+  padding: 9px 16px;
+  background: var(--bg-btn);
+  color: var(--ink);
+  border: 1px solid rgba(244, 239, 220, 0.2);
+  border-radius: var(--radius);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.projects-btn:hover {
+  background: var(--bg-btn-hover);
+}
+
+.projects-btn.primary {
+  background: var(--ink);
+  color: var(--bg-sidebar);
+  border-color: var(--ink);
+}
+
+.projects-btn.primary:hover {
+  background: #fff;
+}
+
+.projects-btn:focus-visible,
+.view-editor-btn:focus-visible,
+.slice-btn:focus-visible,
+.project-open:focus-visible,
+.projects-search:focus-visible {
+  outline: 2px solid var(--slice-blue);
+  outline-offset: 2px;
+}
+
+.projects-search {
+  width: 240px;
+  max-width: 100%;
+  padding: 8px 12px;
+  background: var(--bg-field);
+  color: var(--ink);
+  border: 1px solid rgba(244, 239, 220, 0.2);
+  border-radius: var(--radius);
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.projects-search::placeholder {
+  color: var(--ink-placeholder);
+}
+
+/* Shared upload-icon shape (also used in the dropzone and cards). */
+.icon-upload {
+  width: 11px;
+  height: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
 }
 
 .dropzone {
-  width: 678px;
-  height: 77px;
+  width: 100%;
+  min-height: 77px;
   background: var(--bg-dropzone);
   border-radius: var(--radius);
   display: flex;
@@ -33,8 +165,6 @@
   padding: 0 10px 0 16px;
   cursor: pointer;
   transition: background 0.2s;
-  opacity: 0;
-  animation: fadeUp 0.7s ease forwards 0.2s;
 }
 
 .dropzone:hover,
@@ -128,22 +258,11 @@
   display: none;
 }
 
-.upload-main {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 40px 20px;
-  gap: 24px;
-  overflow-y: auto;
-}
-
 .upload-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 20px;
   width: 100%;
-  max-width: 900px;
 }
 
 .upload-card {
@@ -152,48 +271,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  animation: fadeUp 0.4s ease forwards;
-  opacity: 0;
-}
-
-.upload-card.add-more {
-  border: 2px dashed var(--ink-dim);
-  background: transparent;
-  cursor: pointer;
-  min-height: 200px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
-}
-
-.upload-card.add-more:hover,
-.upload-card.add-more.drag-over {
-  border-color: var(--ink);
-  background: rgba(244, 239, 220, 0.1);
-}
-
-.add-more-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  color: var(--ink-dim);
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.add-more-content .icon-upload {
-  width: 20px;
-  height: 24px;
-}
-
-.add-more-content .icon-upload::before {
-  border-bottom-width: 8px;
-}
-
-.add-more-content .icon-upload::after {
-  width: 18px;
+  animation: fadeUp 0.3s ease both;
 }
 
 .upload-preview {
@@ -204,10 +282,77 @@
   overflow: hidden;
 }
 
+/* Email designs are tall: show the top of the design. */
 .upload-preview img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: top;
+}
+
+.project-open {
+  display: block;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+}
+
+.project-open:disabled {
+  cursor: default;
+}
+
+.project-open:not(:disabled):hover img {
+  opacity: 0.85;
+}
+
+.project-placeholder {
+  height: 100%;
+  background: rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--ink-dim);
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.project-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+.project-status.completed {
+  color: var(--slice-green);
+}
+
+.project-status.processing,
+.project-status.pending {
+  color: var(--slice-blue);
+}
+
+.project-status.failed {
+  color: #ff6b6b;
+}
+
+.project-card .view-editor-btn {
+  align-self: flex-start;
+}
+
+.upload-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.upload-error-text {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #ffb3b3;
 }
 
 .remove-btn {
@@ -230,7 +375,8 @@
   transition: opacity 0.2s;
 }
 
-.upload-card:hover .remove-btn {
+.upload-card:hover .remove-btn,
+.remove-btn:focus-visible {
   opacity: 1;
 }
 
@@ -273,8 +419,14 @@
   transition: background 0.2s;
 }
 
-.slice-btn:hover {
+.slice-btn:hover:not(:disabled) {
   background: #00a87a;
+}
+
+.slice-btn:disabled {
+  background: var(--bg-btn);
+  color: var(--ink-dim);
+  cursor: not-allowed;
 }
 
 .success-actions {
@@ -285,9 +437,9 @@
 }
 
 .view-editor-btn {
-  background: var(--bg-btn);
+  background: var(--bg);
   color: var(--ink);
-  border: none;
+  border: 1px solid rgba(244, 239, 220, 0.25);
   border-radius: var(--radius);
   padding: 8px 12px;
   font-size: 11px;
@@ -300,6 +452,7 @@
 
 .view-editor-btn:hover {
   background: var(--bg-btn-hover);
+  border-color: rgba(244, 239, 220, 0.5);
 }
 
 .status {
@@ -320,7 +473,6 @@
 
 .status.error {
   color: #ff6b6b;
-  cursor: help;
 }
 
 .spinner {
@@ -341,29 +493,12 @@
   font-weight: 600;
 }
 
-.view-catalog-btn {
-  background: var(--bg-btn);
-  color: var(--ink);
-  border: none;
-  border-radius: var(--radius);
-  padding: 12px 24px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.view-catalog-btn:hover {
-  background: var(--bg-btn-hover);
-}
-
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
 /* Monthly quota indicator (Phase 3) */
 .quota-banner {
-  margin-bottom: 16px;
   padding: 8px 14px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.08);
@@ -383,4 +518,9 @@
   margin-left: 10px;
   color: inherit;
   font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .upload-card { animation: none; }
+  .spinner { animation-duration: 2s; }
 }

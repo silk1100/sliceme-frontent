@@ -1,3 +1,6 @@
+// Archived Dec 2026: replaced by the Projects page (src/pages/Projects.jsx).
+// Not routed; kept for reference. /catalog now redirects to /projects.
+
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
@@ -14,7 +17,7 @@ export default function Catalog() {
   const [error, setError] = useState(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const navigate = useNavigate();
-  const { user, authError, loading: authLoading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const userId = user?.id;
 
   useEffect(() => {

@@ -35,6 +35,39 @@
   gap: 12px;
 }
 
+.editor-attach {
+  max-width: 460px;
+  padding: 28px;
+  background: var(--bg-sidebar);
+  border-radius: var(--radius);
+  align-items: flex-start;
+  text-align: left;
+}
+
+.editor-attach h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.editor-attach p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-dim);
+}
+
+.editor-attach-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.editor-attach-actions .editor-btn {
+  width: auto;
+  padding-left: 20px;
+  padding-right: 20px;
+}
+
 /* ---- right-hand panel ---- */
 .editor-sidebar {
   width: 300px;
