@@ -10,6 +10,7 @@ import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import { useAuth } from '../hooks/useAuth';
+import { useHiddenProjects } from '../hooks/useHiddenProjects';
 import {
   getItem as sessionGet,
   setItem as sessionSet,
@@ -46,6 +47,15 @@ function readFile(file) {
   });
 }
 
+const TOAST_MS = 6000;
+
+const TrashIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <path d="M2.5 4H13.5M6.5 4V2.75H9.5V4M4 4L4.75 13.5H11.25L12 4M6.75 6.75V11M9.25 6.75V11"
+      stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
 const STATUS_LABEL = { pending: 'Queued', processing: 'Slicing', completed: 'Ready', failed: 'Failed' };
 
 export default function Projects() {
@@ -65,6 +75,37 @@ export default function Projects() {
   const [query, setQuery] = useState('');
 
   const [quota, setQuota] = useState(null);
+
+  const { hidden, hide, restore } = useHiddenProjects();
+  const [toast, setToast] = useState(null); // { text, undo?: taskId, error?: bool }
+  const [showRemoved, setShowRemoved] = useState(false);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(null), TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const removeProject = async project => {
+    const name = project.original_filename || 'Untitled';
+    setToast({ text: `Removed “${name}” from your history.`, undo: project.task_id });
+    try {
+      await hide(project.task_id);
+    } catch (error) {
+      console.error('Failed to remove project:', error);
+      setToast({ text: `Couldn't remove “${name}”. Please try again.`, error: true });
+    }
+  };
+
+  const restoreProject = async (taskId, name) => {
+    setToast(null);
+    try {
+      await restore(taskId);
+    } catch (error) {
+      console.error('Failed to restore project:', error);
+      setToast({ text: `Couldn't restore “${name || 'project'}”. Please try again.`, error: true });
+    }
+  };
 
   useEffect(() => { uploadsRef.current = uploads; }, [uploads]);
 
@@ -306,10 +347,12 @@ export default function Projects() {
   const activeUploads = uploads.filter(u => !(u.taskId && finishedOnServer.has(u.taskId)));
   const pendingCount = activeUploads.filter(u => u.status === 'pending' && !u.quotaExceeded).length;
 
+  const keptHistory = useMemo(() => history.filter(p => !hidden.has(p.task_id)), [history, hidden]);
+  const removedHistory = useMemo(() => history.filter(p => hidden.has(p.task_id)), [history, hidden]);
   const visibleHistory = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? history.filter(p => (p.original_filename || '').toLowerCase().includes(q)) : history;
-  }, [history, query]);
+    return q ? keptHistory.filter(p => (p.original_filename || '').toLowerCase().includes(q)) : keptHistory;
+  }, [keptHistory, query]);
 
   if (authLoading) {
     return (
@@ -426,9 +469,9 @@ export default function Projects() {
             <div className="projects-section-head">
               <h2>
                 History
-                {historyState === 'ready' && <span className="projects-count">{history.length}</span>}
+                {historyState === 'ready' && <span className="projects-count">{keptHistory.length}</span>}
               </h2>
-              {history.length > 6 && (
+              {keptHistory.length > 6 && (
                 <input
                   type="search"
                   className="projects-search"
@@ -447,10 +490,10 @@ export default function Projects() {
                 <button type="button" className="projects-btn" onClick={() => { setHistoryState('loading'); loadHistory(); }}>Try again</button>
               </div>
             )}
-            {historyState === 'ready' && history.length === 0 && (
+            {historyState === 'ready' && keptHistory.length === 0 && (
               <div className="projects-dim">No projects yet. Add an email design above and press SliceMe to get started.</div>
             )}
-            {historyState === 'ready' && history.length > 0 && visibleHistory.length === 0 && (
+            {historyState === 'ready' && keptHistory.length > 0 && visibleHistory.length === 0 && (
               <div className="projects-dim">No projects match “{query}”.</div>
             )}
 
@@ -462,6 +505,15 @@ export default function Projects() {
                   const saved = Array.isArray(project.results?.slices) && project.results.slices.length > 0;
                   return (
                     <div key={project.task_id} className={`upload-card project-card ${project.status}`}>
+                      <button
+                        type="button"
+                        className="project-remove"
+                        onClick={() => removeProject(project)}
+                        title="Remove from history"
+                        aria-label={`Remove ${project.original_filename || 'project'} from history`}
+                      >
+                        <TrashIcon />
+                      </button>
                       <button
                         type="button"
                         className="upload-preview project-open"
@@ -497,8 +549,53 @@ export default function Projects() {
                 })}
               </div>
             )}
+
+            {removedHistory.length > 0 && (
+              <div className="projects-removed">
+                <button
+                  type="button"
+                  className="projects-removed-toggle"
+                  onClick={() => setShowRemoved(v => !v)}
+                  aria-expanded={showRemoved}
+                >
+                  {showRemoved ? '▾' : '▸'} Removed projects ({removedHistory.length})
+                </button>
+                {showRemoved && (
+                  <ul className="projects-removed-list">
+                    {removedHistory.map(project => (
+                      <li key={project.task_id}>
+                        <span className="upload-filename" title={project.original_filename}>{project.original_filename || 'Untitled'}</span>
+                        <span className="projects-dim">{formatDate(project.created_at)}</span>
+                        <button
+                          type="button"
+                          className="projects-btn"
+                          onClick={() => restoreProject(project.task_id, project.original_filename)}
+                        >
+                          Restore
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
           </section>
         </div>
+
+        {toast && (
+          <div className={`projects-toast ${toast.error ? 'error' : ''}`} role="status">
+            <span>{toast.text}</span>
+            {toast.undo && (
+              <button
+                type="button"
+                className="projects-toast-undo"
+                onClick={() => restoreProject(toast.undo)}
+              >
+                Undo
+              </button>
+            )}
+          </div>
+        )}
 
         <input
           ref={fileInputRef}

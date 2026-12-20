@@ -92,6 +92,15 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  // Saves small per-user settings in the account (Supabase user_metadata), so
+  // they follow the user to every device. Keys are merged, not replaced.
+  const updateUserData = useCallback(async data => {
+    const { data: result, error } = await supabase.auth.updateUser({ data });
+    if (error) throw error;
+    if (result?.user) setUser(result.user);
+    return result?.user ?? null;
+  }, []);
+
   const clearAuthError = useCallback(() => setAuthError(null), []);
 
   const value = {
@@ -104,7 +113,8 @@ export function AuthProvider({ children }) {
     signUp,
     signOut,
     requestPasswordReset,
-    updatePassword
+    updatePassword,
+    updateUserData
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
