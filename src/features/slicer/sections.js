@@ -226,10 +226,17 @@ const MIN_SECTION = 30;      // a standalone undetected section thinner than thi
  *  - a piece with no edges that is blank (only background) is spacing: it is
  *    split down the middle between the rows above and below, so the cut stays
  *    in the middle of the whitespace but no empty slice is left;
- *  - a piece with no edges but some content (missed text) stays as its own row.
+ *  - a piece with no edges inside a photo/pattern section that a neighbour
+ *    also covers is more of that picture (the bottom of a hero photo below the
+ *    model's box) and joins that neighbour, the one above first;
+ *  - a piece with no edges but some content on a plain background (missed
+ *    text) stays as its own row.
  * uniform: computeRowStats().uniform (1 = the whole pixel row is one colour).
+ * sections: findSections() (optional; enables the photo-continuation case).
  */
-export function absorbFrames(rows, edges, uniform = null) {
+export function absorbFrames(rows, edges, uniform = null, sections = null) {
+  const sectionAt = y => (sections ? sections.findIndex(s => y >= s.y0 && y < s.y1) : -1);
+  const texturedAt = y => { const k = sectionAt(y); return k >= 0 && sections[k].textured; };
   const out = [];
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
@@ -249,6 +256,10 @@ export function absorbFrames(rows, edges, uniform = null) {
         const mid = Math.round((y0 + y1) / 2);
         out[out.length - 1].y1 = mid;
         toNext.push(mid);
+      } else if (!top && !bottom && texturedAt((y0 + y1) / 2) && hasPrev && sectionAt(y0 - 1) === sectionAt((y0 + y1) / 2)) {
+        out[out.length - 1].y1 = y1;                                   // more of the picture above
+      } else if (!top && !bottom && texturedAt((y0 + y1) / 2) && hasNext && sectionAt(y1) === sectionAt((y0 + y1) / 2)) {
+        toNext.push(y0);                                               // more of the picture below
       } else out.push({ ...r, y0, y1 });
     }
     if (toNext.length) {
@@ -285,6 +296,38 @@ export function absorbStrips(rows, edges, sections, uniform = null) {
     } else if (!top && bottom && prev.y1 - prev.y0 > h / STRIP_SHARE) {
       prev.y1 = r.y1; out.splice(i, 1); i--;
     }
+  }
+  return out;
+}
+
+const MIN_SLICE = 40;        // a slice thinner than this is a sliver (a divider line, a box edge)
+const CTA_CLASS = 2;         // a CTA may be thin (a text link) and keeps its own slice
+
+/**
+ * Rule D: no slivers. A slice thinner than MIN_SLICE joins the neighbour that
+ * shares its background (the section its middle sits in); when it is a section
+ * of its own (a thin divider line between a photo and a colour band) it joins
+ * the slice above. The neighbour keeps its class. Rows containing a detected
+ * CTA are left alone.
+ */
+export function mergeSlivers(rows, sections) {
+  const out = rows.map(r => ({ ...r }));
+  const sectionAt = y => sections.findIndex(s => y >= s.y0 && y < s.y1);
+  for (let i = 0; i < out.length && out.length > 1; i++) {
+    const r = out[i];
+    if (r.y1 - r.y0 >= MIN_SLICE) continue;
+    if ((r.members || []).some(m => m.cls === CTA_CLASS)) continue;
+    const prev = out[i - 1], next = out[i + 1];
+    const own = sectionAt((r.y0 + r.y1) / 2);
+    const prevShares = prev && sectionAt(r.y0 - 1) === own;
+    const nextShares = next && sectionAt(r.y1) === own;
+    if (next && (!prev || (nextShares && !prevShares))) {
+      next.y0 = r.y0;
+    } else {
+      prev.y1 = r.y1;
+    }
+    out.splice(i, 1);
+    i--;
   }
   return out;
 }

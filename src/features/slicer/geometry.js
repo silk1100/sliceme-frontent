@@ -6,7 +6,7 @@
 
 import { CLASSES, DEFAULT_CLASS_ID, MAX_COLUMNS, classIdOf } from './classes';
 import { computeRowStats, findSeparators, layoutRows } from './layoutBands';
-import { absorbFrames, absorbStrips, findSectionEdges, findSections, snapCutsToEdges } from './sections';
+import { absorbFrames, absorbStrips, findSectionEdges, findSections, mergeSlivers, snapCutsToEdges } from './sections';
 
 function colorDist(a, b) {
   return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
@@ -305,8 +305,10 @@ export function proposeSlices(canvas, detections, { tol = 12, minRun = 26 } = {}
     const stats = computeRowStats(canvas, tol);
     const edges = findSectionEdges(canvas);
     let rows = layoutRows(boxes, H, findSeparators(stats));
-    rows = absorbFrames(snapCutsToEdges(rows, edges, stats.uniform), edges, stats.uniform); // edge rules (sections.js)
-    rows = absorbStrips(rows, edges, findSections(canvas, edges), stats.uniform);
+    const sections = findSections(canvas, edges);
+    rows = absorbFrames(snapCutsToEdges(rows, edges, stats.uniform), edges, stats.uniform, sections); // edge rules (sections.js)
+    rows = absorbStrips(rows, edges, sections, stats.uniform);
+    rows = mergeSlivers(rows, sections);
     rows = applyGridRules(rows, canvas, stats);
     rows = applyLogoRule(rows, H, canvas);
     rows = applyFooterRule(rows, H);
