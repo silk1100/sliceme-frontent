@@ -22,8 +22,6 @@ import { getItem as sessionGet, setItem as sessionSet } from '../lib/sessionStor
 import SliceCanvas from '../features/slicer/SliceCanvas';
 import { CLASSES, MAX_COLUMNS, OUTLOOK_LIMIT, classOf } from '../features/slicer/classes';
 import {
-  defaultMeta,
-  detectCuts,
   proposeSlices,
   sliceRects,
   slicesFromSaved,
@@ -31,8 +29,10 @@ import {
 } from '../features/slicer/geometry';
 import './Editor.css';
 
-const DEFAULT_TOL = 12;
-const DEFAULT_MIN_RUN = 26;
+// Fixed slicing settings (tuned by hand; not user-adjustable):
+// TOL: how much a pixel row may vary and still count as "flat" background.
+// MIN_RUN: how tall a flat gap must be (px) before it can hold a cut.
+const SLICING = { tol: 20, minRun: 23 };
 
 function snapshotOf(cuts, meta) {
   return JSON.stringify({ cuts, meta: meta.map(m => ({ cls: m.cls, xCuts: m.xCuts })) });
@@ -83,9 +83,6 @@ export default function Editor() {
   const [saveMessage, setSaveMessage] = useState(null); // { kind: 'ok'|'error', text }
   const [downloading, setDownloading] = useState(false);
 
-  const [showAdvanced, setShowAdvanced] = useState(false);
-  const [tol, setTol] = useState(DEFAULT_TOL);
-  const [minRun, setMinRun] = useState(DEFAULT_MIN_RUN);
 
   const dirty = savedSnapshot !== null && snapshotOf(cuts, meta) !== savedSnapshot;
 
@@ -129,7 +126,7 @@ export default function Editor() {
         if (saved) {
           next = { ...saved, source: 'saved' };
         } else {
-          next = proposeSlices(canvas, result.detections, { tol: DEFAULT_TOL, minRun: DEFAULT_MIN_RUN });
+          next = proposeSlices(canvas, result.detections, SLICING);
         }
 
         setProject({ ...cached, result });
@@ -211,24 +208,15 @@ export default function Editor() {
     }));
   };
 
-  // ---- advanced: local re-proposals (free, no model call) ----
+  // ---- start over from the model's suggestion (free, no model call) ----
   const resetToModel = () => {
     if (!sourceCanvas) return;
-    if (dirty && !window.confirm('Replace your current slices with the model proposal?')) return;
-    const next = proposeSlices(sourceCanvas, project?.result?.detections, { tol, minRun });
+    if (!window.confirm('Replace your current slices with the suggested slices? Your edits will be lost.')) return;
+    const next = proposeSlices(sourceCanvas, project?.result?.detections, SLICING);
     editCuts(next.cuts);
     editMeta(next.meta);
     setProposalSource(next.source);
     setUndetected(next.filled);
-  };
-
-  const detectFromGaps = () => {
-    if (!sourceCanvas) return;
-    if (dirty && !window.confirm('Replace your current slices with gap detection?')) return;
-    const found = detectCuts(sourceCanvas, tol, minRun);
-    editCuts(found);
-    editMeta(defaultMeta(found.length));
-    setProposalSource('pixels');
   };
 
   // ---- save ----
@@ -433,31 +421,6 @@ export default function Editor() {
             })}
           </div>
 
-          <div className="advanced">
-            <button
-              type="button"
-              className="advanced-toggle"
-              onClick={() => setShowAdvanced(v => !v)}
-              aria-expanded={showAdvanced}
-            >
-              {showAdvanced ? '▾' : '▸'} Advanced
-            </button>
-            {showAdvanced && (
-              <div className="advanced-body">
-                <label className="advanced-label" htmlFor="slicer-min-run">Min gap height: {minRun}px</label>
-                <input id="slicer-min-run" type="range" min="8" max="80" value={minRun} onChange={(e) => setMinRun(Number(e.target.value))} />
-                <p className="advanced-help">Cutting through text? Raise this past the line spacing (~40–50).</p>
-                <label className="advanced-label" htmlFor="slicer-tol">Flatness tolerance: {tol}</label>
-                <input id="slicer-tol" type="range" min="4" max="40" value={tol} onChange={(e) => setTol(Number(e.target.value))} />
-                <div className="advanced-actions">
-                  <button type="button" className="editor-btn editor-btn--secondary" onClick={detectFromGaps}>Detect from gaps</button>
-                  <button type="button" className="editor-btn editor-btn--secondary" onClick={resetToModel}>Reset to model</button>
-                </div>
-                <p className="advanced-help">Both replace your current slices. Neither uses a credit.</p>
-              </div>
-            )}
-          </div>
-
           <div className="sidebar-actions">
             {saveMessage && (
               <div className={saveMessage.kind === 'error' ? 'save-error' : 'save-ok'}>{saveMessage.text}</div>
@@ -477,6 +440,9 @@ export default function Editor() {
               disabled={downloading || rects.length === 0}
             >
               {downloading ? 'Creating ZIP...' : 'Download ZIP'}
+            </button>
+            <button type="button" className="reset-link" onClick={resetToModel}>
+              Reset to suggested slices
             </button>
           </div>
         </aside>

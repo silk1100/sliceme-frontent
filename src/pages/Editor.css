@@ -167,54 +167,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---- advanced (collapsed by default) ---- */
-.advanced {
-  border-top: 1px solid rgba(244, 239, 220, 0.1);
-}
-
-.advanced-toggle {
-  width: 100%;
-  padding: 10px 16px;
-  text-align: left;
-  background: none;
-  border: none;
-  color: var(--ink-dim);
-  font-family: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.advanced-toggle:hover {
-  color: var(--ink);
-}
-
-.advanced-body {
-  padding: 0 16px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.advanced-label {
-  font-size: 12px;
-  color: var(--ink);
-}
-
-.advanced-body input[type='range'] {
-  width: 100%;
-  accent-color: var(--slice-blue);
-}
-
-.advanced-help {
-  font-size: 11px;
-  color: var(--ink-dim);
-}
-
-.advanced-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 4px;
-}
 
 /* ---- actions ---- */
 .sidebar-actions {
@@ -314,4 +266,22 @@
 .error-message {
   color: #ff6b6b;
   font-size: 14px;
+}
+
+.reset-link {
+  align-self: center;
+  margin-top: 2px;
+  padding: 4px;
+  background: none;
+  border: none;
+  color: var(--ink-dim);
+  font-family: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.reset-link:hover {
+  color: var(--ink);
 }
