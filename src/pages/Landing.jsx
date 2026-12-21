@@ -34,7 +34,7 @@ export default function Landing() {
 
         <div className="landing-demo"><SliceDemo /></div>
 
-        <section className="landing-steps rule-top" id="how" aria-label="How it works">
+        <section className="landing-steps" id="how" aria-label="How it works">
           <ol>
             {STEPS.map((step, i) => (
               <li key={step.title}>
