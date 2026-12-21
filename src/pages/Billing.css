@@ -83,7 +83,7 @@
 }
 
 .billing-notice.warning {
-  border-color: #ff6b6b;
+  border-color: var(--error-text);
 }
 
 .billing-meter {
@@ -192,6 +192,18 @@
 }
 
 .billing-legal a {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+
+.billing-renewal {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-dim);
+}
+
+.billing-renewal a {
   color: inherit;
   text-underline-offset: 2px;
 }

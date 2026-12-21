@@ -191,7 +191,10 @@ export default function Billing() {
                       >
                         {busy === plan.key ? 'Opening...' : `Upgrade to ${plan.label}`}
                       </button>
-                      <div className="billing-dim">You will see the price before you pay.</div>
+                      <p className="billing-renewal">
+                        Renews automatically every month at the price shown at checkout until you cancel. Cancel any
+                        time from this page (Manage billing). <Link to="/refunds">Refund Policy</Link>.
+                      </p>
                     </>
                   ) : plan.key !== 'free' && !isManaged ? (
                     <div className="billing-dim">Not available yet</div>
@@ -201,8 +204,8 @@ export default function Billing() {
             })}
           </div>
           <p className="billing-legal">
-            Paid plans renew monthly until cancelled; cancel any time here. See the <Link to="/terms">Terms of Service</Link> and{' '}
-            <Link to="/privacy">Privacy Policy</Link>. Billing questions: <a href={supportMailto('Billing question')}>{SUPPORT_EMAIL}</a>.
+            Paid plans renew monthly until cancelled; cancel any time here. See the <Link to="/terms">Terms of Service</Link>,{' '}
+            <Link to="/refunds">Refund Policy</Link> and <Link to="/privacy">Privacy Policy</Link>. Billing questions: <a href={supportMailto('Billing question')}>{SUPPORT_EMAIL}</a>.
           </p>
         </div>
       </main>

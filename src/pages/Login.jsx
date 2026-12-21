@@ -42,16 +42,18 @@ export default function Login() {
 
   return (
     <div className="login-page">
-      <Link to="/" className="logo" aria-label="SLICE home">SLICE</Link>
+      <header><Link to="/" className="logo" aria-label="SLICE home">SLICE</Link></header>
 
       <main>
+        <h1 className="visually-hidden">Sign in to SLICE</h1>
         <form className="form-wrap" onSubmit={handleSubmit}>
           {banner && <div className="banner-message">{banner}</div>}
-          {authError && !banner && <div className="error-message">{authError}</div>}
+          {authError && !banner && <div className="error-message" role="alert">{authError}</div>}
           <input
             className="field"
             type="email"
             placeholder="Email"
+            aria-label="Email"
             autoComplete="email"
             value={email}
             onChange={event => {
@@ -64,6 +66,7 @@ export default function Login() {
             className="field"
             type="password"
             placeholder="Password"
+            aria-label="Password"
             autoComplete="current-password"
             value={password}
             onChange={event => {
@@ -72,7 +75,7 @@ export default function Login() {
             }}
             required
           />
-          {error && <div className="error-message">{error}</div>}
+          {error && <div className="error-message" role="alert">{error}</div>}
           <button className="btn-login" type="submit" disabled={loading}>
             {loading ? 'Logging in...' : 'Login'}
           </button>

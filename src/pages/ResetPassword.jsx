@@ -103,10 +103,10 @@ export default function ResetPassword() {
   if (invalid) {
     return (
       <div className="login-page">
-        <Link to="/" className="logo" aria-label="SLICE home">SLICE</Link>
+        <header><Link to="/" className="logo" aria-label="SLICE home">SLICE</Link></header>
         <main>
           <div className="form-wrap">
-            <div className="error-message">This recovery link is invalid or has expired. Request a new one.</div>
+            <div className="error-message" role="alert">This recovery link is invalid or has expired. Request a new one.</div>
             <div className="auth-links">
               <Link to="/forgot-password">Request a new recovery link</Link>
             </div>
@@ -119,7 +119,7 @@ export default function ResetPassword() {
   if (!ready) {
     return (
       <div className="login-page">
-        <Link to="/" className="logo" aria-label="SLICE home">SLICE</Link>
+        <header><Link to="/" className="logo" aria-label="SLICE home">SLICE</Link></header>
         <main>
           <div className="form-wrap">
             <div>Verifying your recovery link...</div>
@@ -131,7 +131,7 @@ export default function ResetPassword() {
 
   return (
     <div className="login-page">
-      <Link to="/" className="logo" aria-label="SLICE home">SLICE</Link>
+      <header><Link to="/" className="logo" aria-label="SLICE home">SLICE</Link></header>
       <main>
         <form className="form-wrap" onSubmit={handleSubmit}>
           <h1>Choose a new password</h1>
@@ -139,6 +139,7 @@ export default function ResetPassword() {
             className="field"
             type="password"
             placeholder="New password"
+            aria-label="New password"
             autoComplete="new-password"
             required
             minLength={8}
@@ -149,15 +150,16 @@ export default function ResetPassword() {
             className="field"
             type="password"
             placeholder="Confirm new password"
+            aria-label="Confirm new password"
             autoComplete="new-password"
             required
             minLength={8}
             value={confirmPassword}
             onChange={event => setConfirmPassword(event.target.value)}
           />
-          {error && <div className="error-message">{error}</div>}
+          {error && <div className="error-message" role="alert">{error}</div>}
           {success && (
-            <div className="success-message">
+            <div className="success-message" role="status">
               Password updated. <Link to="/login">Return to login</Link>.
             </div>
           )}

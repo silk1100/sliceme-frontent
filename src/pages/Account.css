@@ -170,12 +170,12 @@
 
 .account-ok {
   font-size: 14px;
-  color: var(--slice-green);
+  color: var(--ok-text);
 }
 
 .account-error {
   font-size: 14px;
-  color: #ffb3b3;
+  color: var(--error-text);
 }
 
 .account-dim a {

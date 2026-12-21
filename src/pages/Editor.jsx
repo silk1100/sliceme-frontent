@@ -388,6 +388,7 @@ export default function Editor() {
       <Sidebar confirmLeave={confirmLeave} />
 
       <main className="editor-main">
+        <h1 className="visually-hidden">Slice editor: {project?.filename || 'design'}</h1>
         <SliceCanvas
           image={image}
           sourceCanvas={sourceCanvas}
@@ -397,9 +398,9 @@ export default function Editor() {
           onMetaChange={editMeta}
         />
 
-        <aside className="editor-sidebar">
+        <aside className="editor-sidebar" aria-label="Slices">
           <div className="sidebar-header">
-            <h3>Slices</h3>
+            <h2>Slices</h2>
             <span className="detection-count">{rects.length} pieces</span>
           </div>
           <div className="slicer-source">

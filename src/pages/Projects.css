@@ -327,16 +327,16 @@
 }
 
 .project-status.completed {
-  color: var(--slice-green);
+  color: var(--ok-text);
 }
 
 .project-status.processing,
 .project-status.pending {
-  color: var(--slice-blue);
+  color: var(--info-text);
 }
 
 .project-status.failed {
-  color: #ff6b6b;
+  color: var(--error-text);
 }
 
 .project-card .view-editor-btn {
@@ -352,7 +352,7 @@
 .upload-error-text {
   font-size: 12px;
   line-height: 1.4;
-  color: #ffb3b3;
+  color: var(--error-text);
 }
 
 .remove-btn {
@@ -407,7 +407,7 @@
 
 .slice-btn {
   background: var(--slice-green);
-  color: white;
+  color: var(--on-accent);
   border: none;
   border-radius: var(--radius);
   padding: 8px 16px;
@@ -464,15 +464,15 @@
 }
 
 .status.processing {
-  color: var(--slice-blue);
+  color: var(--info-text);
 }
 
 .status.success {
-  color: var(--slice-green);
+  color: var(--ok-text);
 }
 
 .status.error {
-  color: #ff6b6b;
+  color: var(--error-text);
 }
 
 .spinner {

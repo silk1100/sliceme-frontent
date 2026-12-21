@@ -7,7 +7,7 @@ import Register from './pages/Register';
 import Projects from './pages/Projects';
 import Account from './pages/Account';
 import NotFound from './pages/NotFound';
-import { Terms, Privacy } from './pages/Legal';
+import { Terms, Privacy, Cookies, Refunds } from './pages/Legal';
 import Editor from './pages/Editor';
 import Billing from './pages/Billing';
 import BillingReturn from './pages/BillingReturn';
@@ -90,6 +90,8 @@ function AppRoutes() {
       />
       <Route path="/terms" element={<Terms />} />
       <Route path="/privacy" element={<Privacy />} />
+      <Route path="/cookies" element={<Cookies />} />
+      <Route path="/refunds" element={<Refunds />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

@@ -11,6 +11,7 @@ export default function Register() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const { signUp, authError, clearAuthError } = useAuth();
   const navigate = useNavigate();
 
@@ -31,6 +32,10 @@ export default function Register() {
       setError('Password must be at least 8 characters');
       return;
     }
+    if (!agreed) {
+      setError('Please agree to the Terms of Service and Privacy Policy to create an account');
+      return;
+    }
 
     setLoading(true);
     try {
@@ -49,15 +54,17 @@ export default function Register() {
 
   return (
     <div className="register-page">
-      <Link to="/" className="logo" aria-label="SLICE home">SLICE</Link>
+      <header><Link to="/" className="logo" aria-label="SLICE home">SLICE</Link></header>
 
       <main>
+        <h1 className="visually-hidden">Create a SLICE account</h1>
         <form className="form-wrap" onSubmit={handleSubmit}>
-          {authError && <div className="error-message">{authError}</div>}
+          {authError && <div className="error-message" role="alert">{authError}</div>}
           <input
             className="field"
             type="email"
             placeholder="Email"
+            aria-label="Email"
             autoComplete="email"
             value={email}
             onChange={event => {
@@ -70,6 +77,7 @@ export default function Register() {
             className="field"
             type="password"
             placeholder="Password"
+            aria-label="Password"
             autoComplete="new-password"
             minLength={8}
             value={password}
@@ -83,6 +91,7 @@ export default function Register() {
             className="field"
             type="password"
             placeholder="Confirm Password"
+            aria-label="Confirm Password"
             autoComplete="new-password"
             minLength={8}
             value={confirmPassword}
@@ -92,19 +101,29 @@ export default function Register() {
             }}
             required
           />
-          {error && <div className="error-message">{error}</div>}
+          <label className="auth-consent">
+            <input
+              type="checkbox"
+              checked={agreed}
+              onChange={event => {
+                setAgreed(event.target.checked);
+                setError('');
+              }}
+              required
+            />
+            <span>
+              I agree to the <Link to="/terms">Terms of Service</Link> and <Link to="/privacy">Privacy Policy</Link>.
+            </span>
+          </label>
+          {error && <div className="error-message" role="alert">{error}</div>}
           {success && (
-            <div className="success-message">
+            <div className="success-message" role="status">
               Account created. Check your email to confirm, then <Link to="/login">sign in</Link>.
             </div>
           )}
           <button className="btn-register" type="submit" disabled={loading}>
             {loading ? 'Creating account...' : 'Create Account'}
           </button>
-          <p className="auth-terms">
-            By creating an account you agree to the <Link to="/terms">Terms of Service</Link> and{' '}
-            <Link to="/privacy">Privacy Policy</Link>.
-          </p>
           <div className="auth-links">
             <Link to="/login">Already have an account?</Link>
           </div>

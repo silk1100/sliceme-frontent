@@ -243,6 +243,14 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
 
   const endDrag = () => { setDragIdx(null); setDragV(null); setLoupe(null); };
 
+  // Keyboard: move a cut with the arrow keys (Shift = 10px), within its neighbours.
+  const nudgeCut = (i, delta) => {
+    const lo = (i === 0 ? 0 : cuts[i - 1]) + MIN_GAP;
+    const hi = (i === cuts.length - 1 ? H : cuts[i + 1]) - MIN_GAP;
+    const y = Math.max(lo, Math.min(hi, cuts[i] + delta));
+    onCutsChange(cuts.map((c, k) => (k === i ? Math.round(y) : c)));
+  };
+
   // ---- loupe ----
   useEffect(() => {
     if (!loupe || !loupeRef.current || !sourceCanvas) return;
@@ -383,6 +391,7 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
                   className="slicer-class-select"
                   style={{ borderColor: cls.color, color: cls.color }}
                   title="Slice type"
+                  aria-label={`Slice ${i + 1} type`}
                 >
                   {CLASSES.map(c => (
                     <option key={c.id} value={c.id} disabled={c.id === FOOTER_ID && i !== boundaries.length - 2}>
@@ -390,6 +399,14 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
                     </option>
                   ))}
                 </select>
+                <button
+                  type="button"
+                  className="slicer-split"
+                  onClick={() => addCutAt((boundaries[i] + boundaries[i + 1]) / 2)}
+                  disabled={boundaries[i + 1] - boundaries[i] < 2 * MIN_GAP}
+                >
+                  Split this slice
+                </button>
                 <button
                   type="button"
                   className={`slicer-cols ${m.xCuts.length ? 'active' : ''}`}
@@ -418,13 +435,35 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
               }}
               title="Drag to move this cut"
             >
-              <span>⠿ {y}</span>
+              <span
+                tabIndex={0}
+                role="slider"
+                aria-orientation="vertical"
+                aria-label={`Cut ${i + 1}`}
+                aria-valuemin={0}
+                aria-valuemax={H}
+                aria-valuenow={y}
+                aria-valuetext={`${y} pixels from the top. Arrow keys move it, Delete removes it.`}
+                onKeyDown={(e) => {
+                  const step = e.shiftKey ? 10 : 1;
+                  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    nudgeCut(i, e.key === 'ArrowUp' ? -step : step);
+                  } else if (e.key === 'Delete' || e.key === 'Backspace') {
+                    e.preventDefault();
+                    removeCut(i);
+                  }
+                }}
+              >
+                ⠿ {y}
+              </span>
               <button
                 type="button"
                 className="slicer-cut-remove"
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => { e.stopPropagation(); removeCut(i); }}
                 title="Remove cut (merges into the slice above)"
+                aria-label={`Remove cut ${i + 1}`}
               >
                 ×
               </button>

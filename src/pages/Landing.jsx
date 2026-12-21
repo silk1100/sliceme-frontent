@@ -5,20 +5,20 @@ import './Landing.css';
 export default function Landing() {
   return (
     <div className="landing">
-      <Link to="/" className="logo" aria-label="SLICE home">SLICE</Link>
+      <header><Link to="/" className="logo" aria-label="SLICE home">SLICE</Link></header>
 
       <main>
         <h1 className="headline">Turn email designs into export ready assets</h1>
       </main>
 
-      <div className="landing-cta">
+      <nav className="landing-cta" aria-label="Account">
         <div className="cta-row">
           <span className="arrow"></span>
           <Link to="/register" className="cta-link">Sign Up</Link>
           <span className="divider">|</span>
           <Link to="/login" className="cta-link">Login</Link>
         </div>
-      </div>
+      </nav>
 
       <SiteFooter tone="light" />
     </div>

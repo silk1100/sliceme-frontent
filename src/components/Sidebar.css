@@ -72,7 +72,7 @@
   font-size: 11px;
   line-height: 1;
   text-decoration: none;
-  opacity: 0.6;
+  opacity: 0.8; /* 4.9:1 on the sidebar; was 0.6 (3.5:1) */
   cursor: pointer;
   transition: opacity 0.15s, background 0.15s;
 }

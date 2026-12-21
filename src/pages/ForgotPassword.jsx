@@ -29,7 +29,7 @@ export default function ForgotPassword() {
 
   return (
     <div className="login-page">
-      <Link to="/" className="logo" aria-label="SLICE home">SLICE</Link>
+      <header><Link to="/" className="logo" aria-label="SLICE home">SLICE</Link></header>
       <main>
         <form className="form-wrap" onSubmit={handleSubmit}>
           <h1>Reset password</h1>
@@ -38,14 +38,15 @@ export default function ForgotPassword() {
             className="field"
             type="email"
             placeholder="Email"
+            aria-label="Email"
             autoComplete="email"
             required
             value={email}
             onChange={event => setEmail(event.target.value)}
           />
-          {error && <div className="error-message">{error}</div>}
+          {error && <div className="error-message" role="alert">{error}</div>}
           {success && (
-            <div className="success-message">
+            <div className="success-message" role="status">
               If the account exists, a recovery link has been sent.
             </div>
           )}

@@ -87,7 +87,7 @@
   align-items: center;
 }
 
-.sidebar-header h3 {
+.sidebar-header h2 {
   font-size: 14px;
   font-weight: 600;
   margin: 0;
@@ -196,7 +196,7 @@
 .editor-btn--primary {
   width: 100%;
   background: var(--slice-blue);
-  color: #fff;
+  color: var(--on-accent);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -220,13 +220,13 @@
 
 .save-ok {
   font-size: 12px;
-  color: var(--slice-green);
+  color: var(--ok-text);
   text-align: center;
 }
 
 .save-error {
   font-size: 12px;
-  color: #e74c3c;
+  color: var(--error-text);
   text-align: center;
   padding: 4px 8px;
   background: rgba(231, 76, 60, 0.1);
@@ -236,7 +236,7 @@
 .download-btn {
   width: 100%;
   background: var(--slice-green);
-  color: white;
+  color: var(--on-accent);
   border: none;
   border-radius: var(--radius);
   padding: 12px 16px;
@@ -264,7 +264,7 @@
 }
 
 .error-message {
-  color: #ff6b6b;
+  color: var(--error-text);
   font-size: 14px;
 }
 

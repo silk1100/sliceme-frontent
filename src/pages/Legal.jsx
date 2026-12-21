@@ -25,7 +25,7 @@ const TERMS = [
     <p>Don’t use the Service to break the law, infringe anyone’s rights, upload malware, overload or probe our systems, get around usage limits, or resell the Service without our written permission.</p>
   </>],
   ['Plans, billing and cancellation', <>
-    <p>Free and paid plans include a monthly number of images; the current limits are shown on the Plan page. Paid plans are billed in advance each month through Stripe and renew automatically until you cancel. You can cancel any time from the Plan page; your plan stays active until the end of the period you paid for. Except where the law requires otherwise, payments are non-refundable. We will tell you in advance before changing prices for your plan.</p>
+    <p>Free and paid plans include a monthly number of images; the current limits are shown on the Plan page. Paid plans are billed in advance each month through Stripe and renew automatically until you cancel. You can cancel any time from the Plan page; your plan stays active until the end of the period you paid for. Refunds are covered by our <Link to="/refunds">Refund Policy</Link>. We will tell you in advance before changing prices for your plan.</p>
   </>],
   ['Availability and changes', <>
     <p>We work to keep the Service running and accurate, but it is provided “as is”: section detection is automatic and can be wrong, so check your slices before you use them. We may change or discontinue features, and will give notice of changes that significantly affect paid plans.</p>
@@ -61,7 +61,7 @@ const PRIVACY = [
     </ul>
   </>],
   ['Stored in your browser', <>
-    <p>To open your designs quickly, the app keeps copies of the images you uploaded and your sign-in session in your browser’s storage on that device. Signing out removes the design images from that browser. We don’t use advertising or tracking cookies.</p>
+    <p>To open your designs quickly, the app keeps copies of the images you uploaded and your sign-in session in your browser’s storage on that device. Signing out removes the design images from that browser. We don’t use advertising or tracking cookies, or any analytics. See the <Link to="/cookies">Cookie Policy</Link>.</p>
   </>],
   ['How we use it', <>
     <p>To provide and improve the Service, process payments, enforce plan limits, keep the Service secure, and contact you about your account or important changes.</p>
@@ -75,6 +75,15 @@ const PRIVACY = [
   ['Your choices and rights', <>
     <p>You can see and change your account details on the Account page, and ask us at <Mail /> for a copy of your data, to correct it, or to delete your account. Depending on where you live (for example California or the EU), you may have further rights; we will honour them.</p>
   </>],
+  ['California residents', <>
+    <p>We don’t sell or share your personal information for cross-context behavioural advertising, and we don’t use it to make decisions that have legal or similarly significant effects on you. You can ask to know, correct or delete the personal information we hold about you at <Mail />, and we won’t treat you differently for asking. We verify requests by replying to your account’s email address.</p>
+  </>],
+  ['Do Not Track', <>
+    <p>We don’t track you across other websites, so browser “Do Not Track” and Global Privacy Control signals don’t change how the Service behaves: there is no cross-site tracking to turn off.</p>
+  </>],
+  ['Security', <>
+    <p>Data is sent over encrypted connections (HTTPS) and stored with our providers, who protect it with industry-standard safeguards. No system is perfectly secure; if a breach affects your personal information, we will notify you as the law requires.</p>
+  </>],
   ['Children', <>
     <p>The Service is for business use and isn’t meant for anyone under 16.</p>
   </>],
@@ -83,6 +92,53 @@ const PRIVACY = [
   </>],
   ['Contact', <>
     <p>{COMPANY} · <Mail /></p>
+  </>]
+];
+
+const COOKIES = [
+  ['Summary', <>
+    <p>{PRODUCT} doesn’t use advertising, analytics or tracking cookies. It stores only what it needs to work, and only in your browser.</p>
+  </>],
+  ['What we store and why', <>
+    <ul>
+      <li><strong>Sign-in session</strong> (browser local storage, set by our authentication provider Supabase): keeps you signed in. Strictly necessary. Removed when you sign out.</li>
+      <li><strong>Design images and uploads in progress</strong> (browser IndexedDB): lets you reopen your designs without uploading them again. Part of the service you asked for. Removed when you sign out.</li>
+    </ul>
+    <p>None of these are shared with advertisers or used to follow you across other sites.</p>
+  </>],
+  ['Payment pages', <>
+    <p>When you upgrade, you pay on Stripe’s checkout page. Stripe sets its own cookies there to process the payment and prevent fraud; see <a href="https://stripe.com/legal/cookies-policy" rel="noreferrer">Stripe’s cookie policy</a>.</p>
+  </>],
+  ['Consent', <>
+    <p>Because we only use storage that is strictly necessary to provide the Service you request, we don’t show a cookie banner. If we ever add analytics or other optional cookies, we will ask for your consent first and update this page.</p>
+  </>],
+  ['Your control', <>
+    <p>You can clear this storage at any time by signing out or clearing your browser’s site data; you’ll need to sign in again and re-open designs with their original files.</p>
+  </>],
+  ['Contact', <>
+    <p>{COMPANY} · <Mail /></p>
+  </>]
+];
+
+const REFUNDS = [
+  ['Summary', <>
+    <p>You can cancel a paid plan at any time. Cancelling stops future charges; your plan stays active until the end of the period you already paid for. Payments for a period that has started are generally not refunded, except as described below or where the law requires.</p>
+  </>],
+  ['How to cancel', <>
+    <p>Go to Plan in the app and choose Manage billing, then cancel in Stripe’s billing portal. You can also email <Mail /> from your account’s email address and we will cancel for you.</p>
+  </>],
+  ['When we refund', <>
+    <ul>
+      <li>You were charged by mistake or more than once: we refund the incorrect charge in full.</li>
+      <li>The Service was unavailable or not working for a significant part of your billing period because of a problem on our side: email us within 30 days of the charge and we will refund or credit that period.</li>
+      <li>Where the law where you live gives you a right to a refund.</li>
+    </ul>
+  </>],
+  ['How refunds are paid', <>
+    <p>Approved refunds go back to the original payment method through Stripe. Your bank may take 5–10 business days to show it.</p>
+  </>],
+  ['Contact', <>
+    <p>Billing questions: <Mail /></p>
   </>]
 ];
 
@@ -113,4 +169,12 @@ export function Terms() {
 
 export function Privacy() {
   return <LegalPage title="Privacy Policy" sections={PRIVACY} />;
+}
+
+export function Cookies() {
+  return <LegalPage title="Cookie Policy" sections={COOKIES} />;
+}
+
+export function Refunds() {
+  return <LegalPage title="Refund Policy" sections={REFUNDS} />;
 }

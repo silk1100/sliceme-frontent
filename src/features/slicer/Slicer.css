@@ -63,7 +63,8 @@
 
 .slicer-zoom-preset.active {
   border-color: var(--slice-blue);
-  color: var(--slice-blue);
+  background: var(--slice-blue);
+  color: var(--on-accent);
 }
 
 .slicer-zoom-slider {
@@ -226,7 +227,7 @@
   padding: 2px 6px;
   border-radius: 0 0 var(--radius) var(--radius);
   background: var(--slice-blue);
-  color: #fff;
+  color: var(--on-accent);
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -279,4 +280,38 @@
   text-align: center;
   font-size: 12px;
   color: var(--ink-dim);
+}
+
+/* Cut tabs and the keyboard-only split button */
+.slicer-cut-handle span:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.slicer-split {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.slicer-split:focus-visible {
+  position: static;
+  width: auto;
+  height: 22px;
+  overflow: visible;
+  clip: auto;
+  padding: 0 8px;
+  border: 1px solid var(--ink-dark);
+  border-radius: var(--radius);
+  background: var(--slice-blue);
+  color: var(--on-accent);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
 }
