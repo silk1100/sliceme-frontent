@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import SiteFooter from '../components/SiteFooter';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import './Login.css';
@@ -41,7 +42,7 @@ export default function Login() {
 
   return (
     <div className="login-page">
-      <div className="logo">slice</div>
+      <Link to="/" className="logo" aria-label="SLICE home">SLICE</Link>
 
       <main>
         <form className="form-wrap" onSubmit={handleSubmit}>
@@ -82,6 +83,7 @@ export default function Login() {
           </div>
         </form>
       </main>
+      <SiteFooter />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import Sidebar from '../components/Sidebar';
 import { useAuth } from '../hooks/useAuth';
 import { useSignOut } from '../hooks/useSignOut';
 import { getMe } from '../lib/api';
+import { SUPPORT_EMAIL, supportMailto } from '../lib/site';
 import './Account.css';
 
 const PLAN_NAMES = { free: 'Free', pro: 'Pro' };
@@ -168,6 +169,22 @@ export default function Account() {
               </form>
             </section>
           )}
+
+          <section className="account-panel">
+            <div className="account-row">
+              <div>
+                <h2>Help</h2>
+                <p className="account-dim">
+                  Questions, a problem with a slice, or billing: email <a href={supportMailto('Help with SLICE')}>{SUPPORT_EMAIL}</a>.
+                  {' '}To close your account and delete your data, email us from your account address.
+                </p>
+                <p className="account-dim">
+                  <Link to="/terms">Terms of Service</Link> · <Link to="/privacy">Privacy Policy</Link>
+                </p>
+              </div>
+              <a className="account-btn" href={supportMailto('Help with SLICE')}>Email support</a>
+            </div>
+          </section>
 
           <section className="account-panel">
             <div className="account-row">

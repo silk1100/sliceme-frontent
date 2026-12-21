@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import { getBillingOverview } from '../lib/api';
+import { SUPPORT_EMAIL } from '../lib/site';
 import './Billing.css';
 
 const POLL_INTERVAL_MS = 2000;
@@ -58,7 +59,7 @@ export default function BillingReturn() {
     active: ['Your plan is active', 'Your new image limit is ready to use.'],
     delayed: [
       'Still confirming your plan',
-      'This is taking longer than usual. Check your plan again in a few minutes. You do not need to pay again.'
+      `This is taking longer than usual. Check your plan again in a few minutes. You do not need to pay again. If it still hasn't updated, email ${SUPPORT_EMAIL}.`
     ]
   };
   const state = result === 'cancelled' ? 'cancelled' : phase;
@@ -73,7 +74,7 @@ export default function BillingReturn() {
           <p>{text}</p>
           {state !== 'waiting' && (
             <div className="billing-actions">
-              {state === 'active' && <Link to="/upload" className="billing-btn primary">Upload an image</Link>}
+              {state === 'active' && <Link to="/projects" className="billing-btn primary">Go to your projects</Link>}
               <Link to="/billing" className="billing-btn">View your plan</Link>
             </div>
           )}

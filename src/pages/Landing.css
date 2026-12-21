@@ -17,7 +17,15 @@
   position: relative;
 }
 
+.landing .site-footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
 .logo {
+  text-decoration: none;
   position: absolute;
   top: 28px;
   left: 50%;
@@ -25,7 +33,6 @@
   font-size: 22px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  text-transform: lowercase;
   color: var(--ink-dark);
   user-select: none;
   opacity: 0;
@@ -52,9 +59,9 @@
   animation: fadeUp 0.8s ease forwards 0.35s;
 }
 
-.landing footer {
+.landing .landing-cta {
   position: absolute;
-  bottom: 32px;
+  bottom: 72px;
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;

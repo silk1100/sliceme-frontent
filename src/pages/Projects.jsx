@@ -433,7 +433,7 @@ export default function Projects() {
                             disabled={upload.quotaExceeded}
                             title={upload.quotaExceeded ? upload.error : 'Uses 1 image from your plan'}
                           >
-                            {upload.quotaExceeded ? 'Quota reached' : 'SliceMe'}
+                            {upload.quotaExceeded ? 'Quota reached' : 'SLICE'}
                           </button>
                         )}
                         {upload.status === 'processing' && (

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import SiteFooter from '../components/SiteFooter';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import './Register.css';
@@ -48,7 +49,7 @@ export default function Register() {
 
   return (
     <div className="register-page">
-      <div className="logo">slice</div>
+      <Link to="/" className="logo" aria-label="SLICE home">SLICE</Link>
 
       <main>
         <form className="form-wrap" onSubmit={handleSubmit}>
@@ -100,11 +101,16 @@ export default function Register() {
           <button className="btn-register" type="submit" disabled={loading}>
             {loading ? 'Creating account...' : 'Create Account'}
           </button>
+          <p className="auth-terms">
+            By creating an account you agree to the <Link to="/terms">Terms of Service</Link> and{' '}
+            <Link to="/privacy">Privacy Policy</Link>.
+          </p>
           <div className="auth-links">
             <Link to="/login">Already have an account?</Link>
           </div>
         </form>
       </main>
+      <SiteFooter />
     </div>
   );
 }

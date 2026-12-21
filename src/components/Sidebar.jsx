@@ -6,6 +6,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useSignOut } from '../hooks/useSignOut';
+import { SUPPORT_EMAIL, supportMailto } from '../lib/site';
 import './Sidebar.css';
 
 const stroke = { stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' };
@@ -86,6 +87,19 @@ export default function Sidebar({ confirmLeave }) {
           );
         })}
       </nav>
+
+      <a
+        className="sidebar-item sidebar-help"
+        href={supportMailto('Help with SLICE')}
+        title={`Email ${SUPPORT_EMAIL}`}
+      >
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+          <circle cx="9" cy="9" r="7.25" {...stroke} />
+          <path d="M6.9 7C7.1 5.9 8 5.25 9.05 5.25C10.25 5.25 11.1 6.05 11.1 7.1C11.1 8.6 9 8.7 9 10.4" {...stroke} />
+          <circle cx="9" cy="12.9" r="0.6" fill="currentColor" />
+        </svg>
+        <span>Help</span>
+      </a>
 
       {user && (
         <button

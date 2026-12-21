@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
+import { SUPPORT_EMAIL, supportMailto } from '../lib/site';
 import { getBillingOverview, startCheckout, openBillingPortal } from '../lib/api';
 import './Billing.css';
 
@@ -198,6 +200,10 @@ export default function Billing() {
               );
             })}
           </div>
+          <p className="billing-legal">
+            Paid plans renew monthly until cancelled; cancel any time here. See the <Link to="/terms">Terms of Service</Link> and{' '}
+            <Link to="/privacy">Privacy Policy</Link>. Billing questions: <a href={supportMailto('Billing question')}>{SUPPORT_EMAIL}</a>.
+          </p>
         </div>
       </main>
     </div>

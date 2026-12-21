@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import SiteFooter from '../components/SiteFooter';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import './Login.css';
@@ -28,7 +29,7 @@ export default function ForgotPassword() {
 
   return (
     <div className="login-page">
-      <div className="logo">slice</div>
+      <Link to="/" className="logo" aria-label="SLICE home">SLICE</Link>
       <main>
         <form className="form-wrap" onSubmit={handleSubmit}>
           <h1>Reset password</h1>
@@ -56,6 +57,7 @@ export default function ForgotPassword() {
           </div>
         </form>
       </main>
+      <SiteFooter />
     </div>
   );
 }

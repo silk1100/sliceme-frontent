@@ -177,3 +177,8 @@
   font-size: 14px;
   color: #ffb3b3;
 }
+
+.account-dim a {
+  color: inherit;
+  text-underline-offset: 2px;
+}

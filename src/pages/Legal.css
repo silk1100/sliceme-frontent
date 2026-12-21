@@ -1,0 +1,116 @@
+/* Long-form public pages: Terms, Privacy, 404. Light, readable, on-brand. */
+.legal-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-light);
+  background-image: radial-gradient(circle, var(--dot-color-light) var(--dot-r), transparent var(--dot-r));
+  background-size: var(--dot-size) var(--dot-size);
+  color: var(--ink-dark);
+  font-family: 'ABCOracle', 'Georgia', serif;
+}
+
+.legal-header {
+  display: flex;
+  justify-content: center;
+  padding: 28px 16px 8px;
+}
+
+.legal-logo {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--ink-dark);
+  text-decoration: none;
+}
+
+.legal-main {
+  flex: 1;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 20px 40px;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.legal-main h1 {
+  margin: 0 0 4px;
+  font-size: clamp(28px, 5vw, 40px);
+  line-height: 1.1;
+}
+
+.legal-updated {
+  margin: 0 0 28px;
+  font-size: 14px;
+  opacity: 0.75;
+}
+
+.legal-main section {
+  margin-bottom: 22px;
+}
+
+.legal-main h2 {
+  margin: 0 0 6px;
+  font-size: 19px;
+}
+
+.legal-main p {
+  margin: 0 0 10px;
+}
+
+.legal-main ul {
+  margin: 0 0 10px;
+  padding-left: 20px;
+}
+
+.legal-main li {
+  margin: 4px 0;
+}
+
+.legal-main a,
+.notfound-links a {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+
+.legal-main a:focus-visible,
+.legal-logo:focus-visible,
+.notfound-links a:focus-visible {
+  outline: 2px solid var(--slice-blue);
+  outline-offset: 2px;
+}
+
+/* 404 */
+.notfound-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.notfound-main h1 {
+  margin: 0;
+  font-size: clamp(32px, 6vw, 52px);
+  line-height: 1.05;
+}
+
+.notfound-main p {
+  margin: 0;
+  font-size: 16px;
+  opacity: 0.85;
+}
+
+.notfound-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 10px;
+  font-size: 16px;
+  font-weight: 600;
+}

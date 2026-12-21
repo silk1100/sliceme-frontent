@@ -33,7 +33,7 @@ export default function AuthCallback() {
 
   return (
     <div className="login-page">
-      <div className="logo">slice</div>
+      <Link to="/" className="logo" aria-label="SLICE home">SLICE</Link>
       <main>
         {error ? (
           <div className="form-wrap">

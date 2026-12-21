@@ -6,6 +6,8 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import Projects from './pages/Projects';
 import Account from './pages/Account';
+import NotFound from './pages/NotFound';
+import { Terms, Privacy } from './pages/Legal';
 import Editor from './pages/Editor';
 import Billing from './pages/Billing';
 import BillingReturn from './pages/BillingReturn';
@@ -86,7 +88,9 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="/terms" element={<Terms />} />
+      <Route path="/privacy" element={<Privacy />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }

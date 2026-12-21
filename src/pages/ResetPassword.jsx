@@ -103,7 +103,7 @@ export default function ResetPassword() {
   if (invalid) {
     return (
       <div className="login-page">
-        <div className="logo">slice</div>
+        <Link to="/" className="logo" aria-label="SLICE home">SLICE</Link>
         <main>
           <div className="form-wrap">
             <div className="error-message">This recovery link is invalid or has expired. Request a new one.</div>
@@ -119,7 +119,7 @@ export default function ResetPassword() {
   if (!ready) {
     return (
       <div className="login-page">
-        <div className="logo">slice</div>
+        <Link to="/" className="logo" aria-label="SLICE home">SLICE</Link>
         <main>
           <div className="form-wrap">
             <div>Verifying your recovery link...</div>
@@ -131,7 +131,7 @@ export default function ResetPassword() {
 
   return (
     <div className="login-page">
-      <div className="logo">slice</div>
+      <Link to="/" className="logo" aria-label="SLICE home">SLICE</Link>
       <main>
         <form className="form-wrap" onSubmit={handleSubmit}>
           <h1>Choose a new password</h1>
