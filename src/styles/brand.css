@@ -1,0 +1,149 @@
+/* SLICE brand primitives. Shared by every page; rules are in DESIGN.md.
+   Everything here reads its colours, type and spacing from tokens.css. */
+
+/* The page ground: brown with the dotted grid. */
+.brand-page {
+  min-height: 100vh;
+  background-color: var(--surface);
+  background-image: radial-gradient(circle, var(--dot-color-dark) var(--dot-r), transparent calc(var(--dot-r) + 0.1px));
+  background-size: var(--dot-size) var(--dot-size);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+.brand-container {
+  width: 100%;
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+}
+
+/* Wordmark: the name set in the display face. No symbol beside it. */
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+/* Headings use the display face, one weight, sentence case. */
+.display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.display--h1 { font-size: var(--text-h1); }
+.display--h2 { font-size: var(--text-h2); }
+.display--h3 { font-size: var(--text-h3); font-weight: 500; letter-spacing: 0; }
+
+.lede {
+  font-size: var(--text-lg);
+  line-height: 1.5;
+  color: var(--ink-dim);
+}
+
+/* Buttons: pills. One primary (blue) per screen; the rest are quiet. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+
+.btn--lg { min-height: 52px; padding: var(--space-4) var(--space-8); }
+
+.btn--primary { background-color: var(--accent); color: var(--on-accent); }
+.btn--primary:hover { background-color: var(--accent-hover); }
+.btn--primary:active { background-color: var(--accent-press); transform: scale(0.98); }
+
+.btn--quiet { background-color: transparent; border-color: var(--line-strong); color: var(--ink); }
+.btn--quiet:hover { background-color: var(--surface-sunk); border-color: var(--ink); }
+.btn--quiet:active { transform: scale(0.98); }
+
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  background-color: var(--surface-sunk);
+  border-color: var(--line);
+  color: var(--ink-dim);
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Text links: underlined, body colour. */
+.text-link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.text-link:hover { color: var(--info-text); }
+
+.nav-link {
+  color: var(--ink);
+  text-decoration: none;
+  font-size: var(--text-base);
+}
+
+.nav-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Fields. */
+.brand-field {
+  width: 100%;
+  min-height: 52px;
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--surface-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-field);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.brand-field::placeholder { color: var(--ink-placeholder); }
+.brand-field:hover { border-color: var(--ink); }
+
+/* Panels and hairlines. */
+.panel {
+  background-color: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+}
+
+.rule-top { border-top: 1px solid var(--line); }
+
+/* Focus: the same ring everywhere, instantly. */
+.wordmark:focus-visible,
+.btn:focus-visible,
+.text-link:focus-visible,
+.nav-link:focus-visible,
+.brand-field:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .text-link, .brand-field { transition: none; }
+  .btn:active { transform: none; }
+}

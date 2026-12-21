@@ -45,6 +45,52 @@
   /* Layout */
   --radius:          2px;
   --sidebar-w:       71px;
+
+  /* ── Brand system (Dec 2026). See DESIGN.md. New work uses these. ── */
+
+  /* Type: Unbounded for display, Geist for everything else. Self-hosted. */
+  --font-display: 'Unbounded Variable', 'Arial Black', sans-serif;
+  --font-body:    'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono:    ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --text-xs:   13px;
+  --text-sm:   15px;
+  --text-base: 17px;
+  --text-lg:   21px;
+  --text-h3:   20px;                       /* display face */
+  --text-h2:   32px;                       /* display face */
+  --text-h1:   clamp(36px, 4.4vw, 60px);   /* display face */
+
+  /* Surfaces: brown only. Cream is for text and the odd light button. */
+  --surface:        #725656;
+  --surface-raised: #694D4D;
+  --surface-sunk:   #5e4545;
+  --line:           rgba(244, 239, 220, 0.18);
+  --line-strong:    rgba(244, 239, 220, 0.4);
+
+  /* One accent: the cut-line blue. Primary actions, selection, cut lines. */
+  --accent:        #00A6F4;
+  --accent-hover:  #38bbf7;
+  --accent-press:  #0094da;
+  --shadow-lift:   0 24px 60px rgba(40, 24, 24, 0.35);
+
+  /* Spacing: 4px scale only. */
+  --space-1: 4px;   --space-2: 8px;   --space-3: 12px;  --space-4: 16px;
+  --space-5: 20px;  --space-6: 24px;  --space-8: 32px;  --space-10: 40px;
+  --space-12: 48px; --space-16: 64px; --space-20: 80px;
+
+  /* Radius: pills for buttons, 8 for fields and tags, 12 for panels. */
+  --radius-pill:  999px;
+  --radius-field: 8px;
+  --radius-panel: 12px;
+
+  /* Motion: one curve, two speeds. Only colour, opacity and transform move. */
+  --ease:     cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur:      240ms;
+
+  --page-max:    1280px;
+  --page-gutter: clamp(20px, 5.5vw, 80px);
 }
 
 * {
@@ -56,8 +102,10 @@
 html, body {
   width: 100%;
   height: 100%;
-  font-family: 'ABCOracle', 'Georgia', serif;
+  font-family: var(--font-body);
 }
+
+html, body { overflow-x: clip; }
 /* Hidden visually, still read by screen readers. */
 .visually-hidden {
   position: absolute !important;
