@@ -162,18 +162,19 @@
   color: var(--ink-dim);
 }
 
-/* Point at the control each step is about. */
-.how-canvas[data-focus='move'] .slicer-cut-handle,
-.how-canvas[data-focus='remove'] .slicer-cut-remove,
-.how-canvas[data-focus='type'] .slicer-class-select,
-.how-canvas[data-focus='columns'] .slicer-cols,
+/* Point at one control for each step (not all of them, or nothing stands
+   out), pulse three times, then hold a steady ring. */
+.how-canvas[data-focus='move'] .slicer-cut:nth-child(1 of .slicer-cut) .slicer-cut-handle,
+.how-canvas[data-focus='remove'] .slicer-cut:nth-child(1 of .slicer-cut) .slicer-cut-remove,
+.how-canvas[data-focus='type'] .slicer-band:nth-child(2 of .slicer-band) .slicer-class-select,
+.how-canvas[data-focus='columns'] .slicer-band:nth-child(2 of .slicer-band) .slicer-cols,
 .how-canvas[data-focus='zoom'] .slicer-zoom {
   box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--ok-text);
-  animation: how-point 1.6s var(--ease) infinite;
+  animation: how-point 1.4s var(--ease) 3;
 }
 
 @keyframes how-point {
-  50% { box-shadow: 0 0 0 3px var(--surface), 0 0 0 7px var(--ok-text); }
+  50% { box-shadow: 0 0 0 3px var(--surface), 0 0 0 8px var(--ok-text); }
 }
 
 /* Closing call to action */

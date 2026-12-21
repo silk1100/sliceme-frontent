@@ -196,7 +196,6 @@
 
 .sidebar-actions .btn { width: 100%; }
 
-.save-ok,
 .save-error {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-field);
@@ -205,7 +204,6 @@
   text-align: center;
 }
 
-.save-ok { color: var(--ok-text); }
 .save-error { color: var(--error-text); }
 
 .loading {

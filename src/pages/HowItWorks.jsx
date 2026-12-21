@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import MarketingHeader from '../components/MarketingHeader';
+import CheckIcon from '../components/CheckIcon';
 import SiteFooter from '../components/SiteFooter';
 import { REEL } from '../components/sliceReelData';
 import SliceCanvas from '../features/slicer/SliceCanvas';
@@ -246,10 +247,10 @@ export default function HowItWorks() {
 
             {loadError && <p className="how-error" role="alert">{loadError}</p>}
 
-            <p className={`how-status ${done ? 'is-done' : ''}`} role="status">
+            <p key={`${step.id}-${done}`} className={`how-status ${done ? 'is-done is-confirmed' : ''}`} role="status">
               {done ? (
                 <>
-                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.25 3.25L13 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  <CheckIcon />
                   {last ? 'That’s the whole tool' : 'Done'}
                 </>
               ) : (

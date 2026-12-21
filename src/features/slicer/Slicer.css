@@ -143,7 +143,8 @@
   font-family: var(--font-body);
   font-size: 12px;
   font-weight: 600;
-  padding: 2px 4px;
+  min-height: 28px;
+  padding: 2px var(--space-2);
   border: 1px solid;
   border-radius: var(--radius);
   background: var(--overlay-chip);
@@ -151,8 +152,9 @@
 }
 
 .slicer-cols {
-  height: 22px;
-  padding: 0 6px;
+  position: relative;
+  height: 28px;
+  padding: 0 var(--space-2);
   border: 1px solid;
   border-radius: var(--radius);
   background: var(--overlay-chip);
@@ -237,8 +239,9 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 6px;
-  border-radius: 0 0 var(--radius) var(--radius);
+  min-height: 28px;
+  padding: 0 var(--space-1) 0 var(--space-3);
+  border-radius: 0 0 6px 6px;
   background: var(--accent);
   color: var(--on-accent);
   font-family: var(--font-body);
@@ -249,14 +252,24 @@
 }
 
 .slicer-cut-remove {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
   border: none;
   background: var(--on-accent-soft);
   color: var(--on-accent);
-  font-size: 13px;
+  padding: 0;
   line-height: 1;
-  padding: 0 5px;
   border-radius: var(--radius);
   cursor: pointer;
+}
+
+.slicer-cut-remove:focus-visible {
+  outline: 2px solid var(--on-accent);
+  outline-offset: 1px;
 }
 
 .slicer-cut-remove:hover {
@@ -334,4 +347,36 @@
 
 @media (prefers-reduced-motion: reduce) {
   .slicer-zoom-btn, .slicer-zoom-preset { transition: none; }
+}
+
+/* Hit areas: the visible controls stay compact on the design, but each one
+   catches the pointer in at least a 44px tall area (Fitts's law). */
+.slicer-cut-handle::before,
+.slicer-cols::before,
+.slicer-cut-remove::before {
+  content: '';
+  position: absolute;
+}
+
+.slicer-cut-handle::before { inset: -8px -4px -8px -8px; }
+.slicer-cols::before { inset: -8px -4px; }
+.slicer-cut-remove::before { inset: -10px -8px -10px -2px; }
+
+/* While a cut or column divider is dragged, dim every slice except the ones
+   it changes, so the eye stays on the edit. */
+.slicer-band::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background-color: var(--dim-overlay);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.slicer-stage.is-dragging .slicer-band:not(.is-near)::after { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .slicer-band::after { transition: none; }
 }

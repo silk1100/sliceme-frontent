@@ -14,6 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import CheckIcon from '../components/CheckIcon';
 import Sidebar from '../components/Sidebar';
 import { useAuth } from '../hooks/useAuth';
 import { getPredictionByTaskId, saveSlices } from '../lib/api';
@@ -83,6 +84,9 @@ export default function Editor() {
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState(null); // { kind: 'ok'|'error', text }
   const [downloading, setDownloading] = useState(false);
+  const [downloaded, setDownloaded] = useState(false); // brief confirmed state on the button
+  const downloadedTimer = useRef(null);
+  useEffect(() => () => clearTimeout(downloadedTimer.current), []);
 
 
   const dirty = savedSnapshot !== null && snapshotOf(cuts, meta) !== savedSnapshot;
@@ -285,6 +289,9 @@ export default function Editor() {
     setDownloading(true);
     try {
       await downloadSlicesZip({ source, width: image.width, height: image.height, cuts, meta, filename: project?.filename });
+      setDownloaded(true);
+      clearTimeout(downloadedTimer.current);
+      downloadedTimer.current = setTimeout(() => setDownloaded(false), 2400);
     } catch (zipError) {
       console.error('Download error:', zipError);
       setSaveMessage({ kind: 'error', text: 'Failed to create the ZIP file.' });
@@ -430,24 +437,26 @@ export default function Editor() {
           </div>
 
           <div className="sidebar-actions">
-            {saveMessage && (
-              <div className={saveMessage.kind === 'error' ? 'save-error' : 'save-ok'} role="status">{saveMessage.text}</div>
-            )}
+            {saveMessage?.kind === 'error' && <div className="save-error" role="alert">{saveMessage.text}</div>}
+            {/* Success is shown on the buttons themselves; this tells screen readers. */}
+            <div className="visually-hidden" role="status">
+              {saveMessage?.kind === 'ok' ? 'Slices saved' : ''}{downloaded ? ' ZIP downloaded' : ''}
+            </div>
             <button
               type="button"
-              className="btn btn--quiet"
+              className={`btn btn--quiet ${saveMessage?.kind === 'ok' && !dirty ? 'is-confirmed' : ''}`}
               onClick={handleSave}
               disabled={saving || !dirty}
             >
-              {saving ? 'Saving…' : dirty ? 'Save' : 'Saved'}
+              {saving ? 'Saving…' : dirty ? 'Save' : saveMessage?.kind === 'ok' ? <><CheckIcon />Saved</> : 'Saved'}
             </button>
             <button
               type="button"
-              className="btn btn--primary download-btn"
+              className={`btn btn--primary download-btn ${downloaded ? 'is-confirmed' : ''}`}
               onClick={handleDownloadZip}
               disabled={downloading || rects.length === 0}
             >
-              {downloading ? 'Creating ZIP…' : 'Download ZIP'}
+              {downloading ? 'Creating ZIP…' : downloaded ? <><CheckIcon />Downloaded</> : 'Download ZIP'}
             </button>
             <button type="button" className="reset-link" onClick={resetToModel}>
               Reset to suggested slices

@@ -337,7 +337,7 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
       >
       <div
         ref={wrapRef}
-        className="slicer-stage"
+        className={`slicer-stage ${dragIdx !== null || dragV !== null ? "is-dragging" : ""}`}
         style={{ width: W * scale, touchAction: dragging ? 'none' : 'auto' }}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
@@ -363,7 +363,9 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
           return (
             <div
               key={`band-${i}`}
-              className="slicer-band"
+              className={`slicer-band ${
+                (dragIdx !== null && (i === dragIdx || i === dragIdx + 1)) || (dragV !== null && dragV.slice === i) ? 'is-near' : ''
+              }`}
               style={{ top: y0 * scale, height: (y1 - y0) * scale, background: `${cls.color}1F`, boxShadow: `inset 4px 0 0 ${cls.color}` }}
             >
               {m.xCuts.map((x, j) => (
@@ -469,7 +471,7 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
                 title="Remove cut (merges into the slice above)"
                 aria-label={`Remove cut ${i + 1}`}
               >
-                ×
+                <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" /></svg>
               </button>
             </div>
           </div>

@@ -98,6 +98,34 @@
   transform: none;
 }
 
+/* Confirmed: the element that did the work pulses once and shows a tick,
+   instead of a message appearing somewhere else. */
+.is-confirmed {
+  animation: confirm-pulse 620ms var(--ease);
+}
+
+.btn--quiet.is-confirmed {
+  border-color: var(--ok-text);
+  color: var(--ok-text);
+}
+
+@keyframes confirm-pulse {
+  0%   { box-shadow: 0 0 0 0 var(--ok-ring); transform: scale(1); }
+  30%  { transform: scale(1.035); }
+  100% { box-shadow: 0 0 0 12px transparent; transform: scale(1); }
+}
+
+/* Icons that change state arrive out of a blur, so the swap reads as a morph. */
+.icon-in {
+  display: inline-block;
+  flex-shrink: 0;
+  animation: icon-in 260ms var(--ease) both;
+}
+
+@keyframes icon-in {
+  from { opacity: 0; filter: blur(4px); transform: scale(0.6); }
+}
+
 /* Text links: underlined, body colour. */
 .text-link {
   color: var(--ink);
@@ -153,6 +181,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .is-confirmed, .icon-in { animation: none; }
   .btn, .text-link, .brand-field { transition: none; }
   .btn:active { transform: none; }
 }
