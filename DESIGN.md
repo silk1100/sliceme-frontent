@@ -14,8 +14,8 @@ dotted grid, wide confident type, and one bright thing: the blue cut line.
 - Signature: the blue cut line with its round handle. It appears where cuts
   are shown and on the primary action, and nowhere else as decoration.
 - No symbol next to the name on marketing and sign-in pages. The wordmark is
-  the logo. (The diamond mark stays as the browser tab icon and may stay in
-  the app's narrow sidebar, where a wordmark does not fit.)
+  the logo, including at the top of the app's sidebar (set small to fit the
+  rail). The diamond mark is used only as the browser tab icon.
 
 ## Files
 

@@ -69,8 +69,8 @@ export default function Sidebar({ confirmLeave }) {
 
   return (
     <aside className="sidebar" aria-label="App navigation">
-      <Link to="/projects" className="sidebar-logo" onClick={guard} aria-label="Slice: go to projects">
-        <div className="logo-mark"><span></span></div>
+      <Link to="/projects" className="sidebar-logo" onClick={guard} aria-label="SLICE: go to projects">
+        <span className="sidebar-wordmark" aria-hidden="true">SLICE</span>
       </Link>
 
       <nav className="sidebar-nav" aria-label="Main">
