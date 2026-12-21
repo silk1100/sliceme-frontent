@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import CheckIcon from '../components/CheckIcon';
+import ExportSettings from '../components/ExportSettings';
 import Sidebar from '../components/Sidebar';
 import { useAuth } from '../hooks/useAuth';
 import { getPredictionByTaskId, saveSlices } from '../lib/api';
@@ -28,7 +29,7 @@ import {
   slicesFromSaved,
   toSavePayload
 } from '../features/slicer/geometry';
-import { downloadSlicesZip } from '../features/slicer/exportZip';
+import { downloadSlicesZip, EXPORT_FORMATS, EXPORT_SCALES } from '../features/slicer/exportZip';
 import './Editor.css';
 
 // Fixed slicing settings (tuned by hand; not user-adjustable):
@@ -36,6 +37,18 @@ import './Editor.css';
 // MIN_RUN: how tall a flat gap must be (px) before it can hold a cut.
 const SLICING = { tol: 20, minRun: 23 };
 const AUTOSAVE_DELAY_MS = 800;
+
+// Export size and format are remembered per browser (a light convenience;
+// storage can be unavailable, so every read and write is guarded).
+const EXPORT_KEY = 'slice:export-settings';
+const DEFAULT_EXPORT = { scale: 1, format: 'png' };
+function readExportSettings() {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(EXPORT_KEY) || 'null');
+    if (saved && EXPORT_SCALES.includes(saved.scale) && EXPORT_FORMATS.includes(saved.format)) return saved;
+  } catch { /* storage unavailable */ }
+  return DEFAULT_EXPORT;
+}
 
 function snapshotOf(cuts, meta) {
   return JSON.stringify({ cuts, meta: meta.map(m => ({ cls: m.cls, xCuts: m.xCuts })) });
@@ -89,6 +102,11 @@ export default function Editor() {
   const saveNowRef = useRef(null);
   const [saveMessage, setSaveMessage] = useState(null); // { kind: 'ok'|'error', text }
   const [downloading, setDownloading] = useState(false);
+  const [exportSettings, setExportSettings] = useState(readExportSettings);
+  const changeExportSettings = next => {
+    setExportSettings(next);
+    try { window.localStorage.setItem(EXPORT_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
+  };
   const [downloaded, setDownloaded] = useState(false); // brief confirmed state on the button
   const downloadedTimer = useRef(null);
   useEffect(() => () => clearTimeout(downloadedTimer.current), []);
@@ -327,7 +345,7 @@ export default function Editor() {
     if (!source || !image) return;
     setDownloading(true);
     try {
-      await downloadSlicesZip({ source, width: image.width, height: image.height, cuts, meta, filename: project?.filename });
+      await downloadSlicesZip({ source, width: image.width, height: image.height, cuts, meta, filename: project?.filename, ...exportSettings });
       setDownloaded(true);
       clearTimeout(downloadedTimer.current);
       downloadedTimer.current = setTimeout(() => setDownloaded(false), 2400);
@@ -490,6 +508,7 @@ export default function Editor() {
             >
               {saving ? 'Saving…' : dirty ? 'Save' : saveMessage?.kind === 'ok' ? <><CheckIcon />Saved</> : 'Saved'}
             </button>
+            <ExportSettings width={image?.width} settings={exportSettings} onChange={changeExportSettings} />
             <button
               type="button"
               className={`btn btn--primary download-btn ${downloaded ? 'is-confirmed' : ''}`}
