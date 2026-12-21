@@ -11,6 +11,7 @@ import { Terms, Privacy, Cookies, Refunds } from './pages/Legal';
 import Editor from './pages/Editor';
 import Billing from './pages/Billing';
 import BillingReturn from './pages/BillingReturn';
+import HowItWorks from './pages/HowItWorks';
 import AuthCallback from './pages/AuthCallback';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
@@ -40,6 +41,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
+      <Route path="/how-it-works" element={<HowItWorks />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />

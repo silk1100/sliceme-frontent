@@ -4,20 +4,6 @@
   flex-direction: column;
 }
 
-.landing-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  min-height: 88px;
-}
-
-.landing-nav {
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-}
-
 /* Text on the left, the product on the right, steps under the text. */
 .landing-main {
   flex: 1;
@@ -91,7 +77,3 @@
   .landing-steps ol { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
 }
 
-@media (max-width: 480px) {
-  .landing-header { min-height: 72px; }
-  .landing-nav { gap: var(--space-4); }
-}

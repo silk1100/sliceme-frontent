@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import MarketingHeader from '../components/MarketingHeader';
 import SiteFooter from '../components/SiteFooter';
 import SliceReel from '../components/SliceReel';
 import './Landing.css';
@@ -12,13 +13,7 @@ const STEPS = [
 export default function Landing() {
   return (
     <div className="landing brand-page">
-      <header className="landing-header brand-container">
-        <Link to="/" className="wordmark" aria-label="SLICE home">SLICE</Link>
-        <nav className="landing-nav" aria-label="Account">
-          <Link to="/login" className="nav-link">Log in</Link>
-          <Link to="/register" className="btn btn--primary">Start free</Link>
-        </nav>
-      </header>
+      <MarketingHeader />
 
       <main className="landing-main brand-container">
         <section className="landing-hero">
@@ -28,7 +23,7 @@ export default function Landing() {
           </p>
           <div className="landing-actions">
             <Link to="/register" className="btn btn--primary btn--lg">Slice your first design</Link>
-            <a href="#how" className="text-link">How it works</a>
+            <Link to="/how-it-works" className="text-link">Try the editor</Link>
           </div>
         </section>
 

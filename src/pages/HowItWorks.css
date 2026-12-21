@@ -1,0 +1,209 @@
+/* How it works: guided tour around the real editor canvas.
+   Layout here; colour and type from tokens and brand.css (DESIGN.md). */
+.how-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.how-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  padding-bottom: var(--space-16);
+}
+
+.how-intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-8);
+}
+
+/* Step card and list on the left, the canvas on the right. */
+.how-tour {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  grid-template-areas:
+    'card canvas'
+    'steps canvas';
+  grid-template-rows: auto 1fr;
+  gap: var(--space-5) var(--space-8);
+  align-items: start;
+}
+
+.how-card {
+  grid-area: card;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+.how-card h2:focus { outline: none; }
+.how-card h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+.how-keys,
+.how-note {
+  font-size: var(--text-sm);
+  color: var(--ink-dim);
+}
+
+.how-error {
+  font-size: var(--text-sm);
+  color: var(--error-text);
+}
+
+.how-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.how-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-field);
+  background-color: var(--surface-sunk);
+  font-size: var(--text-sm);
+  color: var(--ink-dim);
+}
+
+.how-status.is-done { color: var(--ok-text); }
+
+.how-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+/* Step list */
+.how-steps { grid-area: steps; }
+
+.how-progress {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--ink-dim);
+}
+
+.how-steps ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  list-style: none;
+}
+
+.how-step-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 40px;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-field);
+  background: none;
+  color: var(--ink-dim);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.how-step-name:hover { background-color: var(--surface-sunk); color: var(--ink); }
+
+.how-step-n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.how-steps li.is-current .how-step-name {
+  background-color: var(--surface-raised);
+  color: var(--ink);
+}
+
+.how-steps li.is-current .how-step-n {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.how-step-name:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The canvas: the editor's own component, given a fixed height. */
+.how-canvas {
+  grid-area: canvas;
+  display: flex;
+  height: clamp(540px, calc(100vh - 140px), 820px);
+  min-width: 0;
+}
+
+.how-loading {
+  margin: auto;
+  color: var(--ink-dim);
+}
+
+/* Point at the control each step is about. */
+.how-canvas[data-focus='move'] .slicer-cut-handle,
+.how-canvas[data-focus='remove'] .slicer-cut-remove,
+.how-canvas[data-focus='type'] .slicer-class-select,
+.how-canvas[data-focus='columns'] .slicer-cols,
+.how-canvas[data-focus='zoom'] .slicer-zoom {
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--ok-text);
+  animation: how-point 1.6s var(--ease) infinite;
+}
+
+@keyframes how-point {
+  50% { box-shadow: 0 0 0 3px var(--surface), 0 0 0 7px var(--ok-text); }
+}
+
+/* Closing call to action */
+.how-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-10);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background-color: var(--surface-raised);
+}
+
+@media (max-width: 960px) {
+  .how-tour {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'card' 'canvas' 'steps';
+    grid-template-rows: auto;
+  }
+  .how-canvas { height: 620px; }
+}
+
+@media (max-width: 600px) {
+  .how-card { padding: var(--space-5); }
+  .how-cta { padding: var(--space-6); }
+  .how-canvas { height: 560px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .how-canvas [class] { animation: none; }
+  .how-step-name { transition: none; }
+}
