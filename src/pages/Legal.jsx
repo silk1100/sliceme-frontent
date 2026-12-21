@@ -36,6 +36,9 @@ const TERMS = [
   ['Liability', <>
     <p>To the extent the law allows, {COMPANY} is not liable for indirect or consequential losses, lost profits or lost data, and our total liability for any claim is limited to the amount you paid us in the 12 months before it.</p>
   </>],
+  ['Governing law', <>
+    <p>These Terms are governed by the laws of the State of California, without regard to its conflict-of-law rules. Disputes will be handled in the state or federal courts located in California, unless the law where you live requires otherwise.</p>
+  </>],
   ['Changes to these Terms', <>
     <p>We may update these Terms. We will post the new version here with a new date, and tell you by email or in the app before significant changes take effect. Continuing to use the Service after that means you accept them.</p>
   </>],
@@ -64,7 +67,7 @@ const PRIVACY = [
     <p>To provide and improve the Service, process payments, enforce plan limits, keep the Service secure, and contact you about your account or important changes.</p>
   </>],
   ['Who we share it with', <>
-    <p>Only with providers that run parts of the Service for us: Supabase (accounts and data), Stripe (payments), Netlify (website hosting) and our API hosting provider. They may only use your data to provide their services to us. We may also share data if the law requires it.</p>
+    <p>Only with providers that run parts of the Service for us: Supabase (accounts and data), Stripe (payments), Netlify (website hosting) and Render (API hosting). They may only use your data to provide their services to us. We may also share data if the law requires it.</p>
   </>],
   ['How long we keep it', <>
     <p>While your account is open. When you ask us to close your account, we delete your designs, results and account data within 30 days, except records we must keep by law (such as billing records).</p>
