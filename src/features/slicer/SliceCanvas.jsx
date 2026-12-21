@@ -17,6 +17,8 @@ const COLUMN_SNAP = 0.02; // a dragged column divider snaps to the even position
 // Zoom: 1 = actual pixels. `null` zoom means "fit to width" (follows resizes).
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 4;
+// Below this zoom the slice labels would cover the design, so only cuts show.
+const OVERVIEW_SCALE = 0.35;
 const ZOOM_STEPS = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4];
 const clampZoom = (z) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 const stepZoom = (z, dir) => (dir > 0
@@ -29,14 +31,16 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
   const wrapRef = useRef(null);
   const loupeRef = useRef(null);
   const [containerWidth, setContainerWidth] = useState(0);
+  const [containerHeight, setContainerHeight] = useState(0);
   const [dragIdx, setDragIdx] = useState(null);
   const [dragV, setDragV] = useState(null);
   const [loupe, setLoupe] = useState(null);
-  const [zoom, setZoom] = useState(null); // null = fit to width
+  const [zoom, setZoom] = useState(null); // null = fit width, 'all' = whole design in view, or a number
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [panning, setPanning] = useState(false);
   const scaleRef = useRef(1);
   const fitScaleRef = useRef(1);
+  const fitAllRef = useRef(1);
   const pendingAnchor = useRef(null); // keeps the point under the cursor fixed while zooming
   const panRef = useRef(null);
 
@@ -47,7 +51,7 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return undefined;
-    const update = () => setContainerWidth(el.clientWidth);
+    const update = () => { setContainerWidth(el.clientWidth); setContainerHeight(el.clientHeight); };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
@@ -56,18 +60,21 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
 
   const available = Math.max(280, containerWidth - 40);
   const fitScale = Math.min(1, available / W);
-  const scale = zoom ?? fitScale;
+  // Fit all: the whole design in view (emails are tall, so this is usually
+  // much smaller than fit width).
+  const fitAllScale = Math.max(MIN_ZOOM, Math.min(fitScale, Math.max(120, containerHeight - 40) / H));
+  const scale = zoom === null ? fitScale : zoom === 'all' ? fitAllScale : zoom;
   const boundaries = [0, ...cuts, H];
 
   // ---- zoom ----
-  // next: a zoom level, or null for "fit". anchor: client point to keep fixed
+  // next: a zoom level, null for "fit width" or 'all' for "fit all". anchor: client point to keep fixed
   // (defaults to the centre of the viewport).
   const zoomTo = useCallback((next, anchor) => {
     const wrap = wrapRef.current;
     const vp = viewportRef.current;
     if (!wrap || !vp) return;
-    const target = next === null ? fitScaleRef.current : clampZoom(next);
-    const nextZoom = next === null ? null : target;
+    const target = next === null ? fitScaleRef.current : next === 'all' ? fitAllRef.current : clampZoom(next);
+    const nextZoom = next === null || next === 'all' ? next : target;
     if (Math.abs(target - scaleRef.current) < 1e-4) { setZoom(nextZoom); return; }
 
     let cx, cy;
@@ -90,13 +97,14 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
   useLayoutEffect(() => {
     scaleRef.current = scale;
     fitScaleRef.current = fitScale;
+    fitAllRef.current = fitAllScale;
     const a = pendingAnchor.current;
     if (!a || !wrapRef.current || !viewportRef.current) return;
     pendingAnchor.current = null;
     const rect = wrapRef.current.getBoundingClientRect();
     viewportRef.current.scrollLeft += rect.left + a.imgX * scale - a.cx;
     viewportRef.current.scrollTop += rect.top + a.imgY * scale - a.cy;
-  }, [scale, fitScale]);
+  }, [scale, fitScale, fitAllScale]);
 
   // Trackpad pinch (arrives as ctrl+wheel) and ctrl/cmd+mouse wheel; Safari pinch gestures.
   useEffect(() => {
@@ -129,7 +137,7 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
     };
   }, [zoomTo]);
 
-  // Keyboard: cmd/ctrl + = / - / 0, shift+1 fit, shift+0 100%, hold space to pan.
+  // Keyboard: cmd/ctrl + = / - / 0, shift+1 fit width, shift+2 fit all, shift+0 100%, hold space to pan.
   useEffect(() => {
     const onKeyDown = (e) => {
       const mod = e.metaKey || e.ctrlKey;
@@ -138,6 +146,7 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
       if (mod && e.key === '0') { e.preventDefault(); zoomTo(null); return; }
       if (isTypingTarget(e.target) || mod || e.altKey) return;
       if (e.shiftKey && e.code === 'Digit1') { e.preventDefault(); zoomTo(null); return; }
+      if (e.shiftKey && e.code === 'Digit2') { e.preventDefault(); zoomTo('all'); return; }
       if (e.shiftKey && e.code === 'Digit0') { e.preventDefault(); zoomTo(1); return; }
       if (e.code === 'Space') { e.preventDefault(); setSpaceHeld(true); }
     };
@@ -312,14 +321,25 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
             type="button"
             className={`slicer-zoom-preset ${zoom === null ? 'active' : ''}`}
             onClick={() => zoomTo(null)}
-            title="Fit to width (Shift+1 or ⌘/Ctrl 0)"
+            aria-pressed={zoom === null}
+            title="Fit the width of the design (Shift+1 or ⌘/Ctrl 0)"
           >
-            Fit
+            Fit width
           </button>
           <button
             type="button"
-            className={`slicer-zoom-preset ${zoom !== null && Math.abs(zoom - 1) < 1e-3 ? 'active' : ''}`}
+            className={`slicer-zoom-preset ${zoom === 'all' ? 'active' : ''}`}
+            onClick={() => zoomTo('all')}
+            aria-pressed={zoom === 'all'}
+            title="Show the whole design (Shift+2)"
+          >
+            Fit all
+          </button>
+          <button
+            type="button"
+            className={`slicer-zoom-preset ${typeof zoom === 'number' && Math.abs(zoom - 1) < 1e-3 ? 'active' : ''}`}
             onClick={() => zoomTo(1)}
+            aria-pressed={typeof zoom === 'number' && Math.abs(zoom - 1) < 1e-3}
             title="Actual size (Shift+0)"
           >
             100%
@@ -337,7 +357,7 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
       >
       <div
         ref={wrapRef}
-        className={`slicer-stage ${dragIdx !== null || dragV !== null ? "is-dragging" : ""}`}
+        className={`slicer-stage ${dragIdx !== null || dragV !== null ? 'is-dragging' : ''} ${scale < OVERVIEW_SCALE ? 'is-overview' : ''}`}
         style={{ width: W * scale, touchAction: dragging ? 'none' : 'auto' }}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}

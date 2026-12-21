@@ -71,8 +71,8 @@ const STEPS = [
   {
     id: 'zoom',
     title: 'Zoom in',
-    text: 'Use the slider, the 100% button, or pinch to zoom. Hold Space and drag to move around.',
-    keys: 'Trackpad or mouse: ⌘ or Ctrl and scroll.',
+    text: 'Fit all shows the whole email, 100% shows real pixels, and the slider goes anywhere between. Hold Space and drag to move around.',
+    keys: 'Trackpad: pinch. Mouse: ⌘ or Ctrl and scroll. Keys: Shift+1 fit width, Shift+2 fit all, Shift+0 100%.',
     done: ({ zoomed }) => zoomed
   },
   {

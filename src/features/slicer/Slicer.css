@@ -380,3 +380,7 @@
 @media (prefers-reduced-motion: reduce) {
   .slicer-band::after { transition: none; }
 }
+
+/* Zoomed far out (Fit all): hide the slice type and column chips, keep the
+   cuts. They come back on zooming in; the side panel always has them. */
+.slicer-stage.is-overview .slicer-band-tag { display: none; }
