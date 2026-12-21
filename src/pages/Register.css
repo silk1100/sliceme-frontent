@@ -147,31 +147,20 @@
   to { opacity: 1; transform: translateY(0); }
 }
 .auth-consent {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin: 2px 0;
+  margin: 4px 0 0;
   font-size: 14px;
   line-height: 1.45;
+  text-align: center;
   color: var(--ink);
-  cursor: pointer;
-}
-
-.auth-consent input {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 1px 0 0;
-  accent-color: var(--slice-blue);
-  cursor: pointer;
-}
-
-.auth-consent input:focus-visible {
-  outline: 2px solid var(--slice-blue);
-  outline-offset: 2px;
 }
 
 .auth-consent a {
   color: inherit;
+  text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+.auth-consent a:focus-visible {
+  outline: 2px solid var(--slice-blue);
+  outline-offset: 2px;
 }

@@ -11,7 +11,6 @@ export default function Register() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
-  const [agreed, setAgreed] = useState(false);
   const { signUp, authError, clearAuthError } = useAuth();
   const navigate = useNavigate();
 
@@ -30,10 +29,6 @@ export default function Register() {
     }
     if (password.length < 8) {
       setError('Password must be at least 8 characters');
-      return;
-    }
-    if (!agreed) {
-      setError('Please agree to the Terms of Service and Privacy Policy to create an account');
       return;
     }
 
@@ -101,27 +96,18 @@ export default function Register() {
             }}
             required
           />
-          <label className="auth-consent">
-            <input
-              type="checkbox"
-              checked={agreed}
-              onChange={event => {
-                setAgreed(event.target.checked);
-                setError('');
-              }}
-              required
-            />
-            <span>
-              I agree to the <Link to="/terms">Terms of Service</Link> and <Link to="/privacy">Privacy Policy</Link>.
-            </span>
-          </label>
           {error && <div className="error-message" role="alert">{error}</div>}
           {success && (
             <div className="success-message" role="status">
               Account created. Check your email to confirm, then <Link to="/login">sign in</Link>.
             </div>
           )}
-          <button className="btn-register" type="submit" disabled={loading}>
+          {/* Agreement notice directly above the button: creating an account = agreeing. */}
+          <p className="auth-consent" id="signup-terms">
+            By creating an account, you agree to the <Link to="/terms">Terms of Service</Link> and{' '}
+            <Link to="/privacy">Privacy Policy</Link>.
+          </p>
+          <button className="btn-register" type="submit" disabled={loading} aria-describedby="signup-terms">
             {loading ? 'Creating account...' : 'Create Account'}
           </button>
           <div className="auth-links">
