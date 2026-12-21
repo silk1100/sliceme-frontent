@@ -35,6 +35,7 @@ import './Editor.css';
 // TOL: how much a pixel row may vary and still count as "flat" background.
 // MIN_RUN: how tall a flat gap must be (px) before it can hold a cut.
 const SLICING = { tol: 20, minRun: 23 };
+const AUTOSAVE_DELAY_MS = 800;
 
 function snapshotOf(cuts, meta) {
   return JSON.stringify({ cuts, meta: meta.map(m => ({ cls: m.cls, xCuts: m.xCuts })) });
@@ -82,6 +83,10 @@ export default function Editor() {
   const [reloadKey, setReloadKey] = useState(0);
   const attachInputRef = useRef(null);
   const [saving, setSaving] = useState(false);
+  const [edited, setEdited] = useState(false); // the user changed something since opening
+  const savingRef = useRef(false);
+  const latest = useRef({}); // newest values, for saves started from timers and page exits
+  const saveNowRef = useRef(null);
   const [saveMessage, setSaveMessage] = useState(null); // { kind: 'ok'|'error', text }
   const [downloading, setDownloading] = useState(false);
   const [downloaded, setDownloaded] = useState(false); // brief confirmed state on the button
@@ -151,13 +156,22 @@ export default function Editor() {
     return () => { active = false; };
   }, [taskId, userId, location.state, reloadKey]);
 
-  // Warn before leaving with unsaved edits.
   useEffect(() => {
-    if (!dirty) return undefined;
-    const onBeforeUnload = (e) => { e.preventDefault(); e.returnValue = ''; };
+    latest.current = { cuts, meta, image, project, dirty, edited };
+  });
+
+  // Closing the tab with a change not yet saved: start the save now and let
+  // the browser ask, which gives it time to land.
+  useEffect(() => {
+    if (!dirty || !edited) return undefined;
+    const onBeforeUnload = (e) => {
+      saveNowRef.current?.({ keepalive: true });
+      e.preventDefault();
+      e.returnValue = '';
+    };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [dirty]);
+  }, [dirty, edited]);
 
   // ---- debug (add ?debug to the URL): copy the model's raw output + slices ----
   const debug = new URLSearchParams(location.search).has('debug');
@@ -183,7 +197,13 @@ export default function Editor() {
     }
   };
 
-  const confirmLeave = () => !dirty || window.confirm('You have unsaved changes. Leave without saving?');
+  // Leaving from the sidebar: save on the way out instead of asking.
+  // Returns true, or a promise of true once the save is done (sign out waits).
+  const confirmLeave = () => (
+    latest.current.dirty && latest.current.edited
+      ? saveNowRef.current({ keepalive: true }).then(() => true)
+      : true
+  );
 
   // ---- open with the original file (image not cached in this browser) ----
   const handleAttach = async file => {
@@ -220,8 +240,8 @@ export default function Editor() {
     }
   };
 
-  const editCuts = useCallback((next) => { setCuts(next); setSaveMessage(null); }, []);
-  const editMeta = useCallback((next) => { setMeta(onlyLastFooter(next)); setSaveMessage(null); }, []);
+  const editCuts = useCallback((next) => { setCuts(next); setSaveMessage(null); setEdited(true); }, []);
+  const editMeta = useCallback((next) => { setMeta(onlyLastFooter(next)); setSaveMessage(null); setEdited(true); }, []);
 
   const setClassOf = (i, clsId) => editMeta(meta.map((m, k) => (k === i ? { ...m, cls: clsId } : m)));
 
@@ -246,20 +266,22 @@ export default function Editor() {
     setUndetected(next.filled);
   };
 
-  // ---- save ----
-  const handleSave = async () => {
-    if (!image) return;
+  // ---- save: automatic after each change, on the way out, or by the button ----
+  const saveNow = useCallback(async ({ manual = false, keepalive = false } = {}) => {
+    const { cuts: c, meta: m, image: img, project: proj, dirty: d } = latest.current;
+    if (!img || savingRef.current || (!d && !manual)) return;
+    savingRef.current = true;
     setSaving(true);
-    setSaveMessage(null);
+    const snapshot = snapshotOf(c, m); // edits made while saving stay unsaved and save next
     try {
-      const payload = toSavePayload(cuts, meta, image.width, image.height);
-      const response = await saveSlices(taskId, payload);
+      const payload = toSavePayload(c, m, img.width, img.height);
+      const response = await saveSlices(taskId, payload, undefined, { keepalive });
       const slices = response?.slices || payload;
-      setSavedSnapshot(snapshotOf(cuts, meta));
+      setSavedSnapshot(snapshot);
       setProposalSource('saved');
-      setSaveMessage({ kind: 'ok', text: 'Saved' });
-      if (userId && project) {
-        const updated = { ...project, result: { ...(project.result || {}), slices } };
+      setSaveMessage({ kind: 'ok', text: 'Saved', manual });
+      if (userId && proj) {
+        const updated = { ...proj, result: { ...(proj.result || {}), slices } };
         setProject(updated);
         sessionSet(userId, taskId, {
           taskId,
@@ -271,11 +293,28 @@ export default function Editor() {
       }
     } catch (saveError) {
       console.error('Failed to save slices:', saveError);
-      setSaveMessage({ kind: 'error', text: saveError.message || 'Failed to save. Please try again.' });
+      setSaveMessage({ kind: 'error', text: "Couldn't save your changes. Press Save to try again." });
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
-  };
+  }, [taskId, userId]);
+  useEffect(() => { saveNowRef.current = saveNow; }, [saveNow]);
+
+  // Autosave shortly after the last change, so a run of nudges is one save.
+  // After a failed save, wait for the next edit or the Save button.
+  useEffect(() => {
+    if (!edited || !dirty || saving || saveMessage?.kind === 'error') return undefined;
+    const timer = setTimeout(() => saveNow(), AUTOSAVE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [edited, dirty, saving, saveMessage, cuts, meta, saveNow]);
+
+  // Leaving by any other route (Back button, a link): save what is pending.
+  useEffect(() => () => {
+    if (latest.current.dirty && latest.current.edited) saveNow({ keepalive: true });
+  }, [saveNow]);
+
+  const handleSave = () => saveNow({ manual: true });
 
   // ---- download ZIP: one PNG per slice/column + manifest.json ----
   const rects = useMemo(
@@ -440,11 +479,12 @@ export default function Editor() {
             {saveMessage?.kind === 'error' && <div className="save-error" role="alert">{saveMessage.text}</div>}
             {/* Success is shown on the buttons themselves; this tells screen readers. */}
             <div className="visually-hidden" role="status">
-              {saveMessage?.kind === 'ok' ? 'Slices saved' : ''}{downloaded ? ' ZIP downloaded' : ''}
+              {saveMessage?.kind === 'ok' && saveMessage.manual ? 'Slices saved' : ''}{downloaded ? ' ZIP downloaded' : ''}
             </div>
+            <p className="autosave-note">Changes save automatically</p>
             <button
               type="button"
-              className={`btn btn--quiet ${saveMessage?.kind === 'ok' && !dirty ? 'is-confirmed' : ''}`}
+              className={`btn btn--quiet ${saveMessage?.kind === 'ok' && saveMessage.manual && !dirty ? 'is-confirmed' : ''}`}
               onClick={handleSave}
               disabled={saving || !dirty}
             >

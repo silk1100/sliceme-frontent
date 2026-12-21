@@ -1,7 +1,8 @@
 // App navigation rail, shown on every signed-in page.
 //
 // confirmLeave (optional): called before any navigation from the rail; return
-// false to stay on the page (the editor uses it to protect unsaved slices).
+// false to stay on the page, or a promise to finish work first (the editor
+// uses it to save pending slices).
 
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
@@ -55,12 +56,14 @@ export default function Sidebar({ confirmLeave }) {
   const { pathname } = useLocation();
   const { signOut, busy, error } = useSignOut();
 
+  // confirmLeave may return a promise (the editor saving on the way out):
+  // links go ahead at once, sign out waits for it.
   const guard = event => {
-    if (confirmLeave && !confirmLeave()) event.preventDefault();
+    if (confirmLeave && confirmLeave() === false) event.preventDefault();
   };
 
-  const handleSignOut = () => {
-    if (confirmLeave && !confirmLeave()) return;
+  const handleSignOut = async () => {
+    if (confirmLeave && !(await confirmLeave())) return;
     signOut();
   };
 

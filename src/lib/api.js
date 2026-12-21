@@ -53,7 +53,7 @@ async function parseError(response) {
   return detail;
 }
 
-export async function request({ path, method = 'GET', body, headers, signal, retryOn401 = true }) {
+export async function request({ path, method = 'GET', body, headers, signal, keepalive = false, retryOn401 = true }) {
   if (!API_URL) {
     throw new ApiError('VITE_API_URL is not configured');
   }
@@ -73,7 +73,9 @@ export async function request({ path, method = 'GET', body, headers, signal, ret
       method,
       headers: buildHeaders(token),
       body: payload,
-      signal
+      signal,
+      // keepalive lets a save started as the page closes finish in the background.
+      keepalive
     });
   };
 
@@ -163,12 +165,13 @@ export async function updateDetections(taskId, detections, signal) {
  * Save the slice editor's result. Body: { width, height, cuts, sections: [{ cls, x_cuts }] }.
  * Returns { success, slices } where slices is what the backend stored in results.slices.
  */
-export async function saveSlices(taskId, payload, signal) {
+export async function saveSlices(taskId, payload, signal, { keepalive = false } = {}) {
   return request({
     path: `/predictions/${encodeURIComponent(taskId)}/slices`,
     method: 'PUT',
     body: payload,
-    signal
+    signal,
+    keepalive
   });
 }
 

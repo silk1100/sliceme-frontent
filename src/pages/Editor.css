@@ -196,6 +196,12 @@
 
 .sidebar-actions .btn { width: 100%; }
 
+.autosave-note {
+  font-size: var(--text-xs);
+  color: var(--ink-dim);
+  text-align: center;
+}
+
 .save-error {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-field);
