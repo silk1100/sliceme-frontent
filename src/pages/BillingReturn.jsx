@@ -55,7 +55,7 @@ export default function BillingReturn() {
 
   const messages = {
     cancelled: ['Checkout cancelled', 'Your plan has not changed and you have not been charged.'],
-    waiting: ['Confirming your plan...', 'This usually takes a few seconds.'],
+    waiting: ['Confirming your plan…', 'This usually takes a few seconds.'],
     active: ['Your plan is active', 'Your new image limit is ready to use.'],
     delayed: [
       'Still confirming your plan',
@@ -70,12 +70,12 @@ export default function BillingReturn() {
       <Sidebar />
       <main>
         <div className="billing-content billing-result" role="status">
-          <h1>{title}</h1>
+          <h1 className="display display--h2">{title}</h1>
           <p>{text}</p>
           {state !== 'waiting' && (
             <div className="billing-actions">
-              {state === 'active' && <Link to="/projects" className="billing-btn primary">Go to your projects</Link>}
-              <Link to="/billing" className="billing-btn">View your plan</Link>
+              {state === 'active' && <Link to="/projects" className="btn btn--primary">Go to your projects</Link>}
+              <Link to="/billing" className="btn btn--quiet btn--sm">View your plan</Link>
             </div>
           )}
         </div>

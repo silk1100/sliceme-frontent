@@ -1,32 +1,36 @@
+/* App navigation rail (DESIGN.md: the diamond mark stays here, where a
+   wordmark does not fit). Colours and type come from tokens. */
 .sidebar {
   width: var(--sidebar-w);
   height: 100vh;
   position: sticky;
   top: 0;
-  background: var(--bg-sidebar);
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  padding: 16px 0;
-  gap: 8px;
-  flex-shrink: 0;
+  gap: var(--space-1);
+  padding: var(--space-4) 0;
+  background-color: var(--surface-raised);
+  border-right: 1px solid var(--line);
+  font-family: var(--font-body);
 }
 
 .sidebar-logo {
   display: flex;
   justify-content: center;
-  padding: 6px 0 14px;
-  opacity: 0.85;
+  margin: 0 var(--space-2) var(--space-3);
+  padding: var(--space-2) 0 var(--space-3);
+  border-radius: var(--radius-field);
+  color: var(--ink);
 }
 
-.sidebar-logo:hover {
-  opacity: 1;
-}
+.sidebar-logo:hover { background-color: var(--surface-sunk); }
 
 .logo-mark {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--space-1);
   width: 40px;
   height: 12px;
 }
@@ -35,80 +39,76 @@
 .logo-mark::after {
   content: '';
   display: block;
-  height: 1.5px;
-  width: 14px;
-  background: var(--ink);
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background-color: var(--accent);
 }
 
 .logo-mark span {
   display: block;
-  width: 7px;
-  height: 7px;
-  border: 1.5px solid var(--ink);
-  transform: rotate(45deg);
   flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 1px;
+  transform: rotate(45deg);
 }
 
 .sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 /* One labelled destination: icon above a short label. */
 .sidebar-item {
-  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  margin: 0 6px;
-  padding: 10px 0 8px;
-  border: none;
-  border-radius: 4px;
+  gap: var(--space-2);
+  min-height: 56px;
+  margin: 0 var(--space-2);
+  padding: var(--space-3) 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-field);
   background: none;
-  color: var(--ink);
+  color: var(--ink-dim);
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 500;
   line-height: 1;
   text-decoration: none;
-  opacity: 0.8; /* 4.9:1 on the sidebar; was 0.6 (3.5:1) */
   cursor: pointer;
-  transition: opacity 0.15s, background 0.15s;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
 .sidebar-item:hover {
-  opacity: 1;
-  background: rgba(244, 239, 220, 0.06);
-}
-
-.sidebar-item:focus-visible {
-  outline: 2px solid var(--slice-blue);
-  outline-offset: 1px;
-  opacity: 1;
+  background-color: var(--surface-sunk);
+  color: var(--ink);
 }
 
 .sidebar-item.active {
-  opacity: 1;
-  background: rgba(244, 239, 220, 0.1);
+  background-color: var(--surface);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
-.sidebar-item.active::before {
-  content: '';
-  position: absolute;
-  left: -6px;
-  top: 8px;
-  bottom: 8px;
-  width: 2px;
-  border-radius: 0 2px 2px 0;
-  background: var(--slice-blue);
+.sidebar-item.active svg { color: var(--accent); }
+
+.sidebar-item:focus-visible,
+.sidebar-logo:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
-.sidebar-help {
-  margin-top: auto;
-}
+.sidebar-help { margin-top: auto; }
 
 .sidebar-signout:disabled {
+  color: var(--ink-muted);
   cursor: not-allowed;
-  opacity: 0.3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-item { transition: none; }
 }

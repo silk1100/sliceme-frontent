@@ -338,24 +338,24 @@ export default function Editor() {
         <Sidebar />
         <main className="editor-main editor-main--message">
           {loading ? (
-            <div className="loading">Loading...</div>
+            <div className="loading" role="status">Loading…</div>
           ) : missingImage ? (
             <div className="editor-error editor-attach">
-              <h2>Choose the original image</h2>
+              <h1 className="display display--h3">Choose the original image</h1>
               <p>
-                This project's slices are saved in your account, but the design image is only kept in the
-                browser it was uploaded from. Pick the same file to keep editing. It won't use a credit.
+                This project’s slices are saved in your account, but the design image is only kept in the
+                browser it was uploaded from. Pick the same file to keep editing. It won’t use a credit.
               </p>
               {attachError && <div className="error-message" role="alert">{attachError}</div>}
               <div className="editor-attach-actions">
                 <button
-                  className="editor-btn editor-btn--primary"
+                  className="btn btn--primary"
                   onClick={() => attachInputRef.current?.click()}
                   disabled={attaching}
                 >
-                  {attaching ? 'Opening...' : 'Choose file'}
+                  {attaching ? 'Opening…' : 'Choose file'}
                 </button>
-                <button className="editor-btn editor-btn--secondary" onClick={() => navigate('/projects')}>Back to projects</button>
+                <button className="btn btn--quiet" onClick={() => navigate('/projects')}>Back to projects</button>
               </div>
               <input
                 ref={attachInputRef}
@@ -367,8 +367,9 @@ export default function Editor() {
             </div>
           ) : (
             <div className="editor-error">
-              <div className="error-message">{error}</div>
-              <button className="editor-btn" onClick={() => navigate('/projects')}>Back to projects</button>
+              <h1 className="display display--h3">This project could not be opened</h1>
+              <div className="error-message" role="alert">{error}</div>
+              <button className="btn btn--quiet" onClick={() => navigate('/projects')}>Back to projects</button>
             </div>
           )}
         </main>
@@ -400,11 +401,12 @@ export default function Editor() {
 
         <aside className="editor-sidebar" aria-label="Slices">
           <div className="sidebar-header">
-            <h2>Slices</h2>
+            <h2 className="display display--h3">Slices</h2>
             <span className="detection-count">{rects.length} pieces</span>
           </div>
           <div className="slicer-source">
-            {project?.filename} · {image.width}×{image.height}px
+            <div className="slicer-source-file">{project?.filename}</div>
+            <div className="slicer-source-dims">{image.width} × {image.height}px</div>
             {sourceLabel && <div className="slicer-source-state">{sourceLabel}</div>}
             {proposalSource === 'model' && undetected > 0 && (
               <div className="slicer-source-state">
@@ -420,7 +422,8 @@ export default function Editor() {
               const cls = classOf(m.cls);
               const columns = m.xCuts.length + 1;
               return (
-                <div key={i} className="slice-item" style={{ borderLeftColor: cls.color }}>
+                <div key={i} className="slice-item">
+                  <span className="slice-item-dot" style={{ backgroundColor: cls.color }} aria-hidden="true" />
                   <select
                     value={m.cls}
                     onChange={(e) => setClassOf(i, Number(e.target.value))}
@@ -437,12 +440,27 @@ export default function Editor() {
                     type="button"
                     className={`slice-item-cols ${columns > 1 ? 'active' : ''}`}
                     onClick={() => cycleColumns(i)}
-                    title={`Split into columns (click to cycle 1–${MAX_COLUMNS}); drag dividers on the image`}
+                    title={`Split into columns (click to cycle 1 to ${MAX_COLUMNS}); drag dividers on the image`}
+                    aria-label={`Slice ${i + 1}: ${columns} ${columns === 1 ? 'column' : 'columns'}. Change columns`}
                   >
-                    ⫼ {columns}
+                    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                      <rect x="1.75" y="2.25" width="10.5" height="9.5" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                      <path d="M5.25 2.5v9M8.75 2.5v9" stroke="currentColor" strokeWidth="1.5" />
+                    </svg>
+                    {columns}
                   </button>
                   <span className="slice-item-size">
-                    {y1 - y0}px{y1 - y0 > OUTLOOK_LIMIT ? ' ⚠' : ''}
+                    {y1 - y0}px
+                    {y1 - y0 > OUTLOOK_LIMIT && (
+                      <span className="slice-item-warn" title={`Taller than ${OUTLOOK_LIMIT}px; Outlook may crop it`}>
+                        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                          <path d="M7 1.75L12.75 12H1.25L7 1.75Z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+                          <path d="M7 5.5v3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                          <circle cx="7" cy="10.25" r="0.75" fill="currentColor" />
+                        </svg>
+                        <span className="visually-hidden">Taller than {OUTLOOK_LIMIT}px; Outlook may crop it</span>
+                      </span>
+                    )}
                   </span>
                 </div>
               );
@@ -451,23 +469,23 @@ export default function Editor() {
 
           <div className="sidebar-actions">
             {saveMessage && (
-              <div className={saveMessage.kind === 'error' ? 'save-error' : 'save-ok'}>{saveMessage.text}</div>
+              <div className={saveMessage.kind === 'error' ? 'save-error' : 'save-ok'} role="status">{saveMessage.text}</div>
             )}
             <button
               type="button"
-              className="editor-btn editor-btn--primary"
+              className="btn btn--quiet"
               onClick={handleSave}
               disabled={saving || !dirty}
             >
-              {saving ? 'Saving...' : dirty ? 'Save' : 'Saved'}
+              {saving ? 'Saving…' : dirty ? 'Save' : 'Saved'}
             </button>
             <button
               type="button"
-              className="download-btn"
+              className="btn btn--primary download-btn"
               onClick={handleDownloadZip}
               disabled={downloading || rects.length === 0}
             >
-              {downloading ? 'Creating ZIP...' : 'Download ZIP'}
+              {downloading ? 'Creating ZIP…' : 'Download ZIP'}
             </button>
             <button type="button" className="reset-link" onClick={resetToModel}>
               Reset to suggested slices

@@ -20,6 +20,14 @@
   padding-inline: var(--page-gutter);
 }
 
+/* Full-screen loading state while the session is checked. */
+.app-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-dim);
+}
+
 /* Wordmark: the name set in the display face. No symbol beside it. */
 .wordmark {
   font-family: var(--font-display);
@@ -71,6 +79,7 @@
 }
 
 .btn--lg { min-height: 52px; padding: var(--space-4) var(--space-8); }
+.btn--sm { padding: var(--space-2) var(--space-4); font-size: var(--text-sm); }
 
 .btn--primary { background-color: var(--accent); color: var(--on-accent); }
 .btn--primary:hover { background-color: var(--accent-hover); }

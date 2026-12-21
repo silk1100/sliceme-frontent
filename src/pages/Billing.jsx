@@ -94,10 +94,10 @@ export default function Billing() {
           {loadError ? (
             <div className="billing-notice warning" role="alert">
               <span>{loadError}</span>
-              <button className="billing-btn" onClick={load}>Try again</button>
+              <button className="btn btn--quiet btn--sm" onClick={load}>Try again</button>
             </div>
           ) : (
-            <div className="billing-dim">Loading...</div>
+            <div className="billing-dim">Loading…</div>
           )}
         </main>
       </div>
@@ -118,7 +118,7 @@ export default function Billing() {
       <Sidebar />
       <main>
         <div className="billing-content">
-          <h1>Plan and billing</h1>
+          <h1 className="display display--h2">Plan and billing</h1>
 
           {notice && (
             <div className={`billing-notice ${notice.warning ? 'warning' : ''}`} role="status">
@@ -136,8 +136,8 @@ export default function Billing() {
                 <div className="billing-plan-name">{activePlan?.label ?? activePlanKey}</div>
               </div>
               {overview.stripe_portal_available && (
-                <button className="billing-btn" onClick={openPortal} disabled={busy !== null}>
-                  {busy === 'portal' ? 'Opening...' : 'Manage billing'}
+                <button className="btn btn--quiet btn--sm" onClick={openPortal} disabled={busy !== null}>
+                  {busy === 'portal' ? 'Opening…' : 'Manage billing'}
                 </button>
               )}
             </div>
@@ -171,7 +171,7 @@ export default function Billing() {
               const canBuy = plan.checkout_enabled && overview.billing_configured && !isManaged;
               return (
                 <section key={plan.key} className={`billing-panel billing-plan ${isActive ? 'active' : ''}`}>
-                  <h2>{plan.label}</h2>
+                  <h2 className="display display--h3">{plan.label}</h2>
                   <div className="billing-quota">
                     <strong>{plan.monthly_quota}</strong> images per month
                   </div>
@@ -185,11 +185,11 @@ export default function Billing() {
                   ) : canBuy ? (
                     <>
                       <button
-                        className="billing-btn primary"
+                        className="btn btn--primary"
                         onClick={() => goToStripe(plan.key, () => startCheckout(plan.key))}
                         disabled={busy !== null}
                       >
-                        {busy === plan.key ? 'Opening...' : `Upgrade to ${plan.label}`}
+                        {busy === plan.key ? 'Opening…' : `Upgrade to ${plan.label}`}
                       </button>
                       <p className="billing-renewal">
                         Renews automatically every month at the price shown at checkout until you cancel. Cancel any

@@ -7,8 +7,9 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: rgba(0, 0, 0, 0.1);
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background-color: var(--surface-sunk);
 }
 
 /* Zoom toolbar. */
@@ -16,60 +17,66 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 8px 12px;
-  border-bottom: 1px solid rgba(244, 239, 220, 0.12);
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  background-color: var(--surface-raised);
   color: var(--ink);
-  font-size: 12px;
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
 }
 
 .slicer-zoom,
 .slicer-zoom-presets {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .slicer-zoom-btn,
 .slicer-zoom-preset {
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  min-width: 26px;
-  height: 26px;
-  padding: 0 8px;
-  border: 1px solid rgba(244, 239, 220, 0.25);
-  border-radius: var(--radius);
-  background: var(--bg-btn);
+  min-width: 32px;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: none;
   color: var(--ink);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  font-weight: 500;
   cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
 
 .slicer-zoom-btn {
-  font-size: 15px;
-  line-height: 1;
   padding: 0;
+  font-size: var(--text-base);
+  line-height: 1;
 }
 
 .slicer-zoom-btn:hover:not(:disabled),
 .slicer-zoom-preset:hover {
-  background: var(--bg-btn-hover);
+  border-color: var(--ink);
+  background-color: var(--surface-sunk);
 }
 
 .slicer-zoom-btn:disabled {
-  opacity: 0.4;
+  border-color: var(--line);
+  color: var(--ink-muted);
   cursor: default;
 }
 
 .slicer-zoom-preset.active {
-  border-color: var(--slice-blue);
-  background: var(--slice-blue);
+  border-color: var(--accent);
+  background-color: var(--accent);
   color: var(--on-accent);
 }
 
 .slicer-zoom-slider {
   width: 160px;
-  accent-color: var(--slice-blue);
+  accent-color: var(--accent);
   cursor: pointer;
 }
 
@@ -85,7 +92,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 20px;
+  padding: var(--space-5);
 }
 
 .slicer-viewport.is-pan-ready,
@@ -106,7 +113,7 @@
 
 .slicer-image {
   display: block;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--shadow-lift);
 }
 
 /* Show real pixels when zoomed in, so cuts can be placed exactly. */
@@ -133,13 +140,13 @@
 }
 
 .slicer-class-select {
-  font-family: inherit;
+  font-family: var(--font-body);
   font-size: 12px;
   font-weight: 600;
   padding: 2px 4px;
   border: 1px solid;
   border-radius: var(--radius);
-  background: rgba(244, 239, 220, 0.95);
+  background: var(--overlay-chip);
   cursor: pointer;
 }
 
@@ -148,8 +155,11 @@
   padding: 0 6px;
   border: 1px solid;
   border-radius: var(--radius);
-  background: rgba(244, 239, 220, 0.95);
-  font-family: inherit;
+  background: var(--overlay-chip);
+  font-family: var(--font-body);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -161,17 +171,20 @@
   box-shadow: inset 0 0 0 1px currentColor;
 }
 
+.slicer-zoom-btn:focus-visible,
+.slicer-zoom-preset:focus-visible,
 .slicer-cols:focus-visible {
-  outline: 2px solid var(--slice-blue);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
 .slicer-warning {
-  font-size: 11px;
-  padding: 2px 5px;
-  border-radius: var(--radius);
-  background: rgba(105, 77, 77, 0.9);
-  color: var(--ink);
+  padding: 2px var(--space-2);
+  border-radius: 4px;
+  background-color: var(--surface-raised);
+  color: var(--error-text);
+  font-family: var(--font-body);
+  font-size: 12px;
 }
 
 /* Column dividers inside a slice. */
@@ -214,7 +227,7 @@
 
 .slicer-cut-line {
   height: 2px;
-  background: var(--slice-blue);
+  background: var(--accent);
 }
 
 .slicer-cut-handle {
@@ -226,18 +239,19 @@
   gap: 4px;
   padding: 2px 6px;
   border-radius: 0 0 var(--radius) var(--radius);
-  background: var(--slice-blue);
+  background: var(--accent);
   color: var(--on-accent);
+  font-family: var(--font-body);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   cursor: row-resize;
 }
 
 .slicer-cut-remove {
   border: none;
-  background: rgba(0, 0, 0, 0.15);
-  color: #fff;
+  background: var(--on-accent-soft);
+  color: var(--on-accent);
   font-size: 13px;
   line-height: 1;
   padding: 0 5px;
@@ -246,7 +260,7 @@
 }
 
 .slicer-cut-remove:hover {
-  background: rgba(0, 0, 0, 0.3);
+  background: var(--on-accent-strong);
 }
 
 /* Magnifier shown while dragging. */
@@ -256,8 +270,8 @@
   height: 150px;
   border-radius: 50%;
   overflow: hidden;
-  border: 2px solid var(--slice-blue);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  border: 2px solid var(--accent);
+  box-shadow: var(--shadow-loupe);
   pointer-events: none;
   z-index: 50;
 }
@@ -267,18 +281,20 @@
   bottom: 8px;
   width: 100%;
   text-align: center;
-  font-size: 11px;
-  font-weight: 700;
-  color: #fff;
-  text-shadow: 0 1px 3px #000;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  text-shadow: 0 1px 3px var(--on-accent);
 }
 
 .slicer-hint {
-  margin: 0;
-  padding: 8px 12px 10px;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  border-top: 1px solid var(--line);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
   line-height: 1.6;
   text-align: center;
-  font-size: 12px;
   color: var(--ink-dim);
 }
 
@@ -307,11 +323,15 @@
   padding: 0 8px;
   border: 1px solid var(--ink-dark);
   border-radius: var(--radius);
-  background: var(--slice-blue);
+  background: var(--accent);
   color: var(--on-accent);
-  font-family: inherit;
+  font-family: var(--font-body);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   outline: 2px solid var(--ink);
   outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slicer-zoom-btn, .slicer-zoom-preset { transition: none; }
 }

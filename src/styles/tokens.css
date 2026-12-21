@@ -74,6 +74,12 @@
   --accent-press:  #0094da;
   --shadow-lift:   0 24px 60px rgba(40, 24, 24, 0.35);
 
+  /* Editor overlay: chips on top of the design, and the cut handle. */
+  --overlay-chip:      rgba(244, 239, 220, 0.95);
+  --on-accent-soft:    rgba(13, 27, 38, 0.15);
+  --on-accent-strong:  rgba(13, 27, 38, 0.3);
+  --shadow-loupe:      0 6px 20px rgba(0, 0, 0, 0.45);
+
   /* Spacing: 4px scale only. */
   --space-1: 4px;   --space-2: 8px;   --space-3: 12px;  --space-4: 16px;
   --space-5: 20px;  --space-6: 24px;  --space-8: 32px;  --space-10: 40px;

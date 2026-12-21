@@ -412,10 +412,14 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
                   className={`slicer-cols ${m.xCuts.length ? 'active' : ''}`}
                   onClick={() => setColumns(i, ((m.xCuts.length + 1) % MAX_COLUMNS) + 1)}
                   style={{ borderColor: cls.color, color: cls.color }}
-                  title={`Columns: click to cycle 1–${MAX_COLUMNS} (always equal widths)`}
+                  title={`Columns: click to cycle 1 to ${MAX_COLUMNS} (always equal widths)`}
                   aria-label={`Slice ${i + 1}: ${m.xCuts.length + 1} column${m.xCuts.length ? 's' : ''}. Click for more.`}
                 >
-                  ⫼ {m.xCuts.length + 1}
+                  <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true">
+                    <rect x="1.75" y="2.25" width="10.5" height="9.5" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                    <path d="M5.25 2.5v9M8.75 2.5v9" stroke="currentColor" strokeWidth="1.5" />
+                  </svg>
+                  {m.xCuts.length + 1}
                 </button>
                 {tall && <span className="slicer-warning" title={`Taller than ${OUTLOOK_LIMIT}px; Outlook may crop it`}>&gt;{OUTLOOK_LIMIT}px</span>}
               </div>
@@ -479,16 +483,17 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
               top: loupe.dy > LOUPE_SIZE + 45 ? loupe.dy - LOUPE_SIZE - 24 : loupe.dy + 28
             }}
           >
-            <canvas ref={loupeRef} width={LOUPE_SIZE} height={LOUPE_SIZE} />
-            <div className="slicer-loupe-label">{loupe.axis === 'h' ? 'y' : 'x'} {loupe.val} · {LOUPE_ZOOM}×</div>
+            <canvas ref={loupeRef} width={LOUPE_SIZE} height={LOUPE_SIZE} aria-hidden="true" />
+            <div className="slicer-loupe-label">{loupe.axis === 'h' ? 'y' : 'x'} {loupe.val}, {LOUPE_ZOOM}×</div>
           </div>
         )}
       </div>
       </div>
       <p className="slicer-hint">
-        Drag the blue tabs to move cuts · double-click to add a cut · × merges a slice upward · ⫼ on a slice cycles its columns (max {MAX_COLUMNS})
+        Drag the blue tabs to move cuts, double-click to add one, and press × on a tab to merge that slice upward.
+        The columns button on a slice cycles 1 to {MAX_COLUMNS} columns.
         <br />
-        Pinch or ⌘/Ctrl + scroll to zoom · hold Space and drag to pan
+        Pinch or ⌘/Ctrl + scroll to zoom. Hold Space and drag to pan.
       </p>
     </div>
   );

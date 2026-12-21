@@ -109,20 +109,27 @@ issues, keyboard reachable, one h1), the legal links in the footer, the
 agreement notice above "Create account", and the auto-renewal note beside
 each Upgrade button. Restyle them; do not remove or reword them.
 
-## Rollout: pages still on the old look
+## Rollout status
 
-Convert in this order. For each page: use `.brand-page` and the shared
-blocks, replace typed colours, fonts and off-scale spacing with tokens, set
-labels and buttons in sentence case, then screenshot at 1440, 1280 and 390
-wide and run the accessibility check.
+Done on `feat/redesign` (December 21, 2026): landing, all sign-in pages
+(shared `AuthLayout`), footer, legal pages, 404, sidebar, Projects, Account,
+Billing and its return page, and the editor chrome. Every page passes the
+accessibility check at 1440, 1280 and 390 wide.
 
-1. Sign-in group: Login, Register, ForgotPassword, ResetPassword,
-   AuthCallback (wordmark top left, form in a centred column, pill buttons).
-2. SiteFooter (drop the middle-dot separators; use spacing) and the Legal
-   pages and 404.
-3. App shell: Sidebar, then Projects, Account, Billing.
-4. Editor last, and carefully: restyle the chrome only. Do not change
-   slicing behaviour, cut handles' keyboard support, or the canvas.
+Deliberate exceptions (do not "fix" these):
 
-Work happens on the `feat/redesign` branch. Nothing goes to `master` until
-Jordan says "go live".
+- `SliceDemo.css` declares the sample email's own colours. They are the
+  content being sliced, not SLICE's look.
+- The editor's canvas overlay (cut handles, slice type chips, column
+  dividers, magnifier) keeps its original sizes so placing cuts feels the
+  same. Only its colours and type were brought onto tokens.
+- The coloured dots and canvas chips use the per-section-type colours from
+  the slicer, so types stay recognisable on the design.
+- Legal text is unchanged word for word.
+
+Not converted because nothing uses them: `src/components/DeleteModal.*` and
+`src/legacy/Catalog.*`. Delete them or convert them before reusing them.
+
+New pages: start from `.brand-page`, `AuthLayout` (sign-in style pages) or
+the Account page (signed-in pages with the sidebar), and reuse the blocks
+in `brand.css`. Nothing goes to `master` until Jordan says "go live".

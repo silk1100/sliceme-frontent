@@ -78,10 +78,10 @@ export default function Account() {
       <Sidebar />
       <main>
         <div className="account-content">
-          <h1>Account</h1>
+          <h1 className="display display--h2">Account</h1>
 
           <section className="account-panel">
-            <h2>Profile</h2>
+            <h2 className="display display--h3">Profile</h2>
             <dl className="account-fields">
               <div>
                 <dt>Email</dt>
@@ -104,8 +104,8 @@ export default function Account() {
 
           <section className="account-panel">
             <div className="account-row">
-              <h2>Plan and usage</h2>
-              <Link to="/billing" className="account-btn">Manage plan</Link>
+              <h2 className="display display--h3">Plan and usage</h2>
+              <Link to="/billing" className="btn btn--quiet btn--sm">Manage plan</Link>
             </div>
             {me ? (
               <>
@@ -126,17 +126,18 @@ export default function Account() {
                 </div>
               </>
             ) : (
-              <div className="account-dim">{meError ? 'Could not load your usage right now.' : 'Loading...'}</div>
+              <div className="account-dim">{meError ? 'Could not load your usage right now.' : 'Loading…'}</div>
             )}
           </section>
 
           {usesPassword && (
             <section className="account-panel">
-              <h2>Change password</h2>
+              <h2 className="display display--h3">Change password</h2>
               <form className="account-form" onSubmit={handlePassword}>
                 <label>
                   <span>New password</span>
                   <input
+                    className="brand-field"
                     id="account-new-password"
                     type="password"
                     autoComplete="new-password"
@@ -149,6 +150,7 @@ export default function Account() {
                 <label>
                   <span>Confirm new password</span>
                   <input
+                    className="brand-field"
                     id="account-confirm-password"
                     type="password"
                     autoComplete="new-password"
@@ -162,8 +164,8 @@ export default function Account() {
                   <div className={pwMessage.kind === 'ok' ? 'account-ok' : 'account-error'} role="status">{pwMessage.text}</div>
                 )}
                 <div>
-                  <button type="submit" className="account-btn primary" disabled={pwBusy}>
-                    {pwBusy ? 'Updating...' : 'Update password'}
+                  <button type="submit" className="btn btn--primary" disabled={pwBusy}>
+                    {pwBusy ? 'Updating…' : 'Update password'}
                   </button>
                 </div>
               </form>
@@ -173,27 +175,29 @@ export default function Account() {
           <section className="account-panel">
             <div className="account-row">
               <div>
-                <h2>Help</h2>
+                <h2 className="display display--h3">Help</h2>
                 <p className="account-dim">
                   Questions, a problem with a slice, or billing: email <a href={supportMailto('Help with SLICE')}>{SUPPORT_EMAIL}</a>.
                   {' '}To close your account and delete your data, email us from your account address.
                 </p>
-                <p className="account-dim">
-                  <Link to="/terms">Terms of Service</Link> · <Link to="/privacy">Privacy Policy</Link>
+                <p className="account-dim account-links">
+                  <Link to="/terms">Terms of Service</Link>
+                  <Link to="/privacy">Privacy Policy</Link>
+                  <Link to="/refunds">Refund Policy</Link>
                 </p>
               </div>
-              <a className="account-btn" href={supportMailto('Help with SLICE')}>Email support</a>
+              <a className="btn btn--quiet btn--sm" href={supportMailto('Help with SLICE')}>Email support</a>
             </div>
           </section>
 
           <section className="account-panel">
             <div className="account-row">
               <div>
-                <h2>Sign out</h2>
+                <h2 className="display display--h3">Sign out</h2>
                 <p className="account-dim">This also removes your design images from this browser. Your projects stay in your account.</p>
               </div>
-              <button type="button" className="account-btn" onClick={signOut} disabled={signingOut}>
-                {signingOut ? 'Signing out...' : 'Sign out'}
+              <button type="button" className="btn btn--quiet btn--sm" onClick={signOut} disabled={signingOut}>
+                {signingOut ? 'Signing out…' : 'Sign out'}
               </button>
             </div>
             {signOutError && <div className="account-error" role="alert">{signOutError}</div>}

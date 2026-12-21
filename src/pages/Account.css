@@ -1,53 +1,40 @@
+/* Account: profile, plan and usage, password, help, sign out.
+   Layout here; colour and type from tokens and brand.css (DESIGN.md). */
 .account-page {
-  width: 100%;
-  height: 100vh;
   display: flex;
-  background-color: var(--bg);
-  background-image: radial-gradient(
-    circle,
-    var(--dot-color-dark) var(--dot-r),
-    transparent var(--dot-r)
-  );
+  min-height: 100vh;
+  background-color: var(--surface);
+  background-image: radial-gradient(circle, var(--dot-color-dark) var(--dot-r), transparent calc(var(--dot-r) + 0.1px));
   background-size: var(--dot-size) var(--dot-size);
   color: var(--ink);
-  font-family: 'ABCOracle', 'Georgia', serif;
+  font-family: var(--font-body);
+  font-size: var(--text-base);
 }
 
 .account-page main {
   flex: 1;
   min-width: 0;
-  padding: 36px 28px 60px;
-  overflow-y: auto;
+  padding: var(--space-10) var(--space-8) var(--space-16);
 }
 
 .account-content {
-  max-width: 640px;
-  margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-5);
+  max-width: 720px;
+  margin: 0 auto;
 }
 
-.account-page h1 {
-  margin: 0;
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.account-page h2 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-}
+.account-content h1 { margin-bottom: var(--space-2); }
 
 .account-panel {
-  padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  background: var(--bg-sidebar);
-  border-radius: var(--radius);
+  gap: var(--space-4);
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background-color: var(--surface-raised);
 }
 
 .account-row {
@@ -55,130 +42,103 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: var(--space-3) var(--space-6);
 }
 
+.account-row > div { flex: 1 1 280px; display: flex; flex-direction: column; gap: var(--space-2); }
+
 .account-dim {
-  margin: 4px 0 0;
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--ink-dim);
 }
 
+.account-dim a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.account-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
 .account-fields {
-  margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-6);
 }
 
 .account-fields dt {
-  font-size: 13px;
+  font-size: var(--text-xs);
   color: var(--ink-dim);
 }
 
 .account-fields dd {
-  margin: 4px 0 0;
-  font-size: 15px;
+  margin-top: var(--space-1);
+  font-size: var(--text-base);
   overflow-wrap: anywhere;
 }
 
 .account-plan {
-  font-size: 22px;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--text-h3);
 }
 
 .account-meter {
   height: 8px;
-  background: var(--bg);
-  border-radius: var(--radius);
   overflow: hidden;
+  border-radius: var(--radius-pill);
+  background-color: var(--surface-sunk);
 }
 
 .account-meter-fill {
   height: 100%;
-  background: var(--slice-green);
+  border-radius: var(--radius-pill);
+  background-color: var(--accent);
 }
 
-.account-meter-fill.full {
-  background: #ff6b6b;
-}
+.account-meter-fill.full { background-color: var(--error-text); }
+
+.account-page .account-row.account-dim { font-variant-numeric: tabular-nums; }
 
 .account-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-4);
+  max-width: 420px;
 }
 
 .account-form label {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--ink-dim);
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
 }
 
-.account-form input {
-  max-width: 360px;
-  padding: 10px 12px;
-  background: var(--bg);
-  color: var(--ink);
-  border: 1px solid rgba(244, 239, 220, 0.2);
-  border-radius: var(--radius);
-  font-family: inherit;
-  font-size: 16px;
-}
-
-.account-form input:focus-visible,
-.account-btn:focus-visible {
-  outline: 2px solid var(--slice-blue);
-  outline-offset: 2px;
-}
-
-.account-btn {
-  display: inline-block;
-  padding: 10px 18px;
-  background: var(--bg);
-  color: var(--ink);
-  border: none;
-  border-radius: var(--radius);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.account-btn:hover {
-  background: var(--bg-btn-hover);
-}
-
-.account-btn.primary {
-  background: var(--ink);
-  color: var(--bg-sidebar);
-}
-
-.account-btn.primary:hover {
-  background: #fff;
-}
-
-.account-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.account-ok {
-  font-size: 14px;
-  color: var(--ok-text);
-}
-
+.account-ok,
 .account-error {
-  font-size: 14px;
-  color: var(--error-text);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  background-color: var(--surface-sunk);
+  font-size: var(--text-sm);
 }
 
-.account-dim a {
-  color: inherit;
-  text-underline-offset: 2px;
+.account-ok { color: var(--ok-text); }
+.account-error { color: var(--error-text); }
+
+.account-dim a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .account-page main { padding: var(--space-6) var(--space-4) var(--space-12); }
+  .account-panel { padding: var(--space-5); }
+  .account-fields { grid-template-columns: minmax(0, 1fr); }
 }

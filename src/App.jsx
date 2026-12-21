@@ -19,7 +19,7 @@ function ProtectedRoute({ children }) {
   const { session, loading } = useAuth();
 
   if (loading) {
-    return <div style={{ background: '#725656', height: '100vh' }}>Loading...</div>;
+    return <div className="brand-page app-loading" role="status">Loading…</div>;
   }
 
   if (!session) {

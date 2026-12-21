@@ -358,7 +358,7 @@ export default function Projects() {
     return (
       <div className="projects-page">
         <Sidebar />
-        <main className="projects-main"><div className="projects-dim">Loading...</div></main>
+        <main className="projects-main"><div className="projects-dim">Loading…</div></main>
       </div>
     );
   }
@@ -370,8 +370,8 @@ export default function Projects() {
       <main className="projects-main">
         <div className="projects-content">
           <header className="projects-header">
-            <h1>Projects</h1>
-            <button type="button" className="projects-btn primary" onClick={() => fileInputRef.current?.click()}>
+            <h1 className="display display--h2">Projects</h1>
+            <button type="button" className="btn btn--primary" onClick={() => fileInputRef.current?.click()}>
               Upload designs
             </button>
           </header>
@@ -383,7 +383,7 @@ export default function Projects() {
                     quota.enforced && quota.plan === 'free' ? '. Upgrade your plan to continue.' : '.'
                   }`
                 : `${quota.remaining} of ${quota.total} images left this period`}
-              {quota.periodEnd && <span className="quota-reset"> · resets {formatDate(quota.periodEnd)}</span>}
+              {quota.periodEnd && <span className="quota-reset">Resets {formatDate(quota.periodEnd)}</span>}
               {quota.plan === 'free' && <Link to="/billing" className="quota-link">View plans</Link>}
             </div>
           )}
@@ -405,9 +405,9 @@ export default function Projects() {
           {activeUploads.length > 0 && (
             <section className="projects-section">
               <div className="projects-section-head">
-                <h2>Uploads</h2>
+                <h2 className="display display--h3">Uploads</h2>
                 {pendingCount > 1 && (
-                  <button type="button" className="projects-btn" onClick={sliceAll}>
+                  <button type="button" className="btn btn--quiet btn--sm" onClick={sliceAll}>
                     Slice all {pendingCount}
                   </button>
                 )}
@@ -419,7 +419,7 @@ export default function Projects() {
                       <img src={upload.imageDataUrl} alt="" />
                       {upload.status !== 'processing' && (
                         <button className="remove-btn" onClick={() => removeUpload(upload.id)} title="Remove from uploads" aria-label={`Remove ${upload.file?.name}`}>
-                          ×
+                          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
                         </button>
                       )}
                     </div>
@@ -428,12 +428,12 @@ export default function Projects() {
                       <div className="upload-status-row">
                         {upload.status === 'pending' && (
                           <button
-                            className="slice-btn"
+                            className="btn btn--primary btn--sm slice-btn"
                             onClick={() => startSlicing(upload.id)}
                             disabled={upload.quotaExceeded}
                             title={upload.quotaExceeded ? upload.error : 'Uses 1 image from your plan'}
                           >
-                            {upload.quotaExceeded ? 'Quota reached' : 'SLICE'}
+                            {upload.quotaExceeded ? 'Quota reached' : 'Slice'}
                           </button>
                         )}
                         {upload.status === 'processing' && (
@@ -444,7 +444,7 @@ export default function Projects() {
                           </div>
                         )}
                         {upload.status === 'success' && (
-                          <button className="view-editor-btn" onClick={() => navigate(`/editor/${upload.taskId}`, {
+                          <button className="btn btn--quiet btn--sm view-editor-btn" onClick={() => navigate(`/editor/${upload.taskId}`, {
                             state: { imageDataUrl: upload.imageDataUrl, filename: upload.file?.name, result: upload.result }
                           })}>
                             Open editor
@@ -453,7 +453,7 @@ export default function Projects() {
                         {upload.status === 'error' && (
                           <div className="upload-error">
                             <span className="status error">Failed</span>
-                            <button className="view-editor-btn" onClick={() => retry(upload.id)}>Try again</button>
+                            <button className="btn btn--quiet btn--sm view-editor-btn" onClick={() => retry(upload.id)}>Try again</button>
                           </div>
                         )}
                       </div>
@@ -467,14 +467,14 @@ export default function Projects() {
 
           <section className="projects-section">
             <div className="projects-section-head">
-              <h2>
+              <h2 className="display display--h3">
                 History
                 {historyState === 'ready' && <span className="projects-count">{keptHistory.length}</span>}
               </h2>
               {keptHistory.length > 6 && (
                 <input
                   type="search"
-                  className="projects-search"
+                  className="brand-field projects-search"
                   placeholder="Search by file name"
                   aria-label="Search projects by file name"
                   value={query}
@@ -483,15 +483,15 @@ export default function Projects() {
               )}
             </div>
 
-            {historyState === 'loading' && <div className="projects-dim">Loading your projects...</div>}
+            {historyState === 'loading' && <div className="projects-dim">Loading your projects…</div>}
             {historyState === 'error' && (
               <div className="projects-notice" role="alert">
                 <span>Could not load your projects.</span>
-                <button type="button" className="projects-btn" onClick={() => { setHistoryState('loading'); loadHistory(); }}>Try again</button>
+                <button type="button" className="btn btn--quiet btn--sm" onClick={() => { setHistoryState('loading'); loadHistory(); }}>Try again</button>
               </div>
             )}
             {historyState === 'ready' && keptHistory.length === 0 && (
-              <div className="projects-dim">No projects yet. Add an email design above and press SliceMe to get started.</div>
+              <div className="projects-dim">No projects yet. Add an email design above and press Slice to get started.</div>
             )}
             {historyState === 'ready' && keptHistory.length > 0 && visibleHistory.length === 0 && (
               <div className="projects-dim">No projects match “{query}”.</div>
@@ -539,7 +539,7 @@ export default function Projects() {
                           </span>
                         </div>
                         {ready && (
-                          <button type="button" className="view-editor-btn" onClick={() => openProject(project)}>
+                          <button type="button" className="btn btn--quiet btn--sm view-editor-btn" onClick={() => openProject(project)}>
                             {thumb ? 'Open editor' : 'Open with original file'}
                           </button>
                         )}
@@ -568,7 +568,7 @@ export default function Projects() {
                         <span className="projects-dim">{formatDate(project.created_at)}</span>
                         <button
                           type="button"
-                          className="projects-btn"
+                          className="btn btn--quiet btn--sm"
                           onClick={() => restoreProject(project.task_id, project.original_filename)}
                         >
                           Restore
