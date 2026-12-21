@@ -3,7 +3,7 @@
 Locked on December 21, 2026. This file is the source of truth for how SLICE
 looks and reads. It overrides habit, older page styles and any outside design
 skill. The reference implementation is the landing page
-(`src/pages/Landing.jsx`, `src/pages/Landing.css`, `src/components/SliceDemo.*`).
+(`src/pages/Landing.jsx`, `src/pages/Landing.css`, `src/components/SliceReel.*`).
 
 ## The idea
 
@@ -81,8 +81,8 @@ dotted grid, wide confident type, and one bright thing: the blue cut line.
 
 - Only colour, opacity and transform animate, using `--ease` with
   `--dur-fast` (feedback) or `--dur` (entrances). Never `transition: all`.
-- At most one entrance per page (on the landing page, the cut lines draw
-  in). Everything has a `prefers-reduced-motion` fallback and is visible
+- At most one entrance per page (on the landing page, the reel). Anything that
+  moves on its own for more than 5 seconds has a pause button. Everything has a `prefers-reduced-motion` fallback and is visible
   without it.
 
 ## Words
@@ -98,9 +98,12 @@ dotted grid, wide confident type, and one bright thing: the blue cut line.
 
 ## Pictures
 
-- Marketing pages show the product, not decoration. The sample email in
-  `SliceDemo` is built in code and belongs to SLICE. Never ship a client's
-  or another brand's email design as a sample.
+- Marketing pages show the product, not decoration. The landing reel
+  (`SliceReel`) cycles four sample emails for invented brands, each with
+  the cuts SLICE really made on it. They belong to SLICE; their sources
+  and the script that rebuilds them are in `tools/sample-emails/`.
+- Never ship a client's or another brand's email design as a sample
+  without their written permission.
 
 ## Keep these working
 
@@ -118,8 +121,8 @@ accessibility check at 1440, 1280 and 390 wide.
 
 Deliberate exceptions (do not "fix" these):
 
-- `SliceDemo.css` declares the sample email's own colours. They are the
-  content being sliced, not SLICE's look.
+- The sample emails in `src/assets/samples` have their own brand colours
+  and fonts. They are the content being sliced, not SLICE's look.
 - The editor's canvas overlay (cut handles, slice type chips, column
   dividers, magnifier) keeps its original sizes so placing cuts feels the
   same. Only its colours and type were brought onto tokens.

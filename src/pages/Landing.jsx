@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import SiteFooter from '../components/SiteFooter';
-import SliceDemo from '../components/SliceDemo';
+import SliceReel from '../components/SliceReel';
 import './Landing.css';
 
 const STEPS = [
@@ -32,7 +32,7 @@ export default function Landing() {
           </div>
         </section>
 
-        <div className="landing-demo"><SliceDemo /></div>
+        <div className="landing-demo"><SliceReel /></div>
 
         <section className="landing-steps" id="how" aria-label="How it works">
           <ol>

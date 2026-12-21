@@ -1,0 +1,51 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="node_modules/@fontsource/bebas-neue/400.css">
+<link rel="stylesheet" href="node_modules/@fontsource/space-grotesk/400.css">
+<link rel="stylesheet" href="node_modules/@fontsource/space-grotesk/600.css">
+<link rel="stylesheet" href="base.css">
+<style>
+.email { background: #141210; color: #f4ede2; font-family: 'Space Grotesk', sans-serif; }
+.bar { height: 44px; background: #ff7a2e; color: #1b0f08; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; }
+.logo { height: 96px; display: flex; align-items: center; justify-content: center; font-family: 'Bebas Neue', sans-serif; font-size: 40px; letter-spacing: 3px; }
+.logo span { color: #ff7a2e; }
+.hero { height: 600px; background: #1f1b18; overflow: hidden; padding: 56px 48px; }
+.hero h1 { margin: 0; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 104px; line-height: 0.88; letter-spacing: 1px; }
+.hero h1 em { font-style: normal; color: #ff7a2e; }
+.hero p { margin-top: 20px; font-size: 17px; line-height: 1.5; max-width: 250px; color: #c9bfb2; }
+.hero svg { position: absolute; right: 28px; bottom: 0; }
+.products { padding: 56px 32px 24px; grid-template-columns: 1fr 1fr 1fr; gap: 16px; background: #141210; }
+.card { background: #24201c; border-radius: 6px; padding: 20px 12px 18px; text-align: center; }
+.card h3 { margin: 12px 0 2px; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 26px; letter-spacing: 1px; }
+.card p { font-size: 14px; color: #b3a898; }
+.body { padding: 40px 64px 32px; font-size: 17px; line-height: 1.6; text-align: center; color: #d8cfc2; }
+.cta { padding: 16px 0 72px; text-align: center; }
+.btn { background: #f4ede2; color: #141210; font-weight: 600; font-size: 16px; padding: 18px 44px; border-radius: 4px; }
+.footer { background: #0c0b0a; color: #8f8578; padding: 36px 48px 44px; font-size: 13px; line-height: 1.7; text-align: center; }
+.footer b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 26px; letter-spacing: 2px; color: #f4ede2; margin-bottom: 6px; font-weight: 400; }
+</style></head>
+<body><div class="email">
+  <div class="sec bar" data-cls="Body">Free shipping on two bags or more this week</div>
+  <div class="sec logo" data-cls="Logo">NIGHT<span>/</span>SHIFT</div>
+  <div class="sec hero" data-cls="Hero">
+    <h1>New roast.<br><em>Same night</em><br>owls.</h1>
+    <p>Meet Graveyard, a dark roast with notes of cocoa, molasses and late emails.</p>
+    <svg width="230" height="400" viewBox="0 0 230 400" aria-hidden="true">
+      <circle cx="170" cy="70" r="44" fill="#f4ede2" opacity="0.9"/>
+      <circle cx="188" cy="58" r="40" fill="#1f1b18"/>
+      <path d="M30 150 L200 150 L214 400 L16 400 Z" fill="#ff7a2e"/>
+      <path d="M30 150 L60 120 L170 120 L200 150 Z" fill="#d9611c"/>
+      <rect x="44" y="210" width="142" height="128" rx="4" fill="#141210"/>
+      <text x="115" y="262" text-anchor="middle" font-family="Bebas Neue" font-size="38" fill="#f4ede2" letter-spacing="2">GRAVEYARD</text>
+      <text x="115" y="300" text-anchor="middle" font-family="Space Grotesk" font-size="15" fill="#ff7a2e">dark roast, 12 oz</text>
+    </svg>
+  </div>
+  <div class="sec grid products" data-cls="Product">
+    <div class="card"><svg width="92" height="118" viewBox="0 0 92 118" aria-hidden="true"><path d="M10 26 L82 26 L88 118 L4 118 Z" fill="#ff7a2e"/><path d="M10 26 L22 12 L70 12 L82 26 Z" fill="#d9611c"/><rect x="18" y="52" width="56" height="44" rx="2" fill="#141210"/></svg><h3>Graveyard</h3><p>$19</p></div>
+    <div class="card"><svg width="92" height="118" viewBox="0 0 92 118" aria-hidden="true"><path d="M10 26 L82 26 L88 118 L4 118 Z" fill="#9fb8a0"/><path d="M10 26 L22 12 L70 12 L82 26 Z" fill="#7f9c80"/><rect x="18" y="52" width="56" height="44" rx="2" fill="#141210"/></svg><h3>Swing shift</h3><p>$18</p></div>
+    <div class="card"><svg width="92" height="118" viewBox="0 0 92 118" aria-hidden="true"><path d="M10 26 L82 26 L88 118 L4 118 Z" fill="#e8d36f"/><path d="M10 26 L22 12 L70 12 L82 26 Z" fill="#cdb84f"/><rect x="18" y="52" width="56" height="44" rx="2" fill="#141210"/></svg><h3>First light</h3><p>$18</p></div>
+  </div>
+  <div class="sec body" data-cls="Body"><p>Roasted on Tuesdays, shipped on Wednesdays. Every bag is whole bean unless you tell us otherwise.</p></div>
+  <div class="sec cta" data-cls="CTA"><a class="btn">Get Graveyard</a></div>
+  <div class="sec footer" data-cls="Footer"><b>NIGHT/SHIFT</b>Roasted in Oakland, CA<br>Unsubscribe · Manage preferences</div>
+</div></body></html>

@@ -51,9 +51,8 @@
   grid-column: 2;
   grid-row: 1 / span 2;
   align-self: start;
-  max-height: calc(100vh - 88px);
-  padding-top: var(--space-8);
-  overflow: hidden;
+  min-width: 0;
+  padding-top: var(--space-6);
 }
 
 .landing-steps {
@@ -87,7 +86,7 @@
 @media (max-width: 900px) {
   .landing-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
   .landing-hero { padding-block: var(--space-8); }
-  .landing-demo { grid-column: 1; grid-row: auto; max-height: 480px; padding-top: 0; }
+  .landing-demo { grid-column: 1; grid-row: auto; padding-top: 0; }
   .landing-steps { margin-top: var(--space-10); }
   .landing-steps ol { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
 }

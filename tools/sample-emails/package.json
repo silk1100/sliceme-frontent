@@ -1,0 +1,16 @@
+{
+  "name": "slice-sample-emails",
+  "private": true,
+  "type": "module",
+  "description": "Renders the landing reel's sample emails and runs SLICE's slicer on them.",
+  "devDependencies": {
+    "@fontsource/archivo-black": "^5.3.1",
+    "@fontsource/bebas-neue": "^5.3.1",
+    "@fontsource/dm-serif-display": "^5.3.1",
+    "@fontsource/fraunces": "^5.3.2",
+    "@fontsource/instrument-serif": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/space-grotesk": "^5.3.1",
+    "pngjs": "^7.0.0"
+  }
+}

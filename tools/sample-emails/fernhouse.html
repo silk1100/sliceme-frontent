@@ -1,0 +1,58 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="node_modules/@fontsource/fraunces/400.css">
+<link rel="stylesheet" href="node_modules/@fontsource/fraunces/600.css">
+<link rel="stylesheet" href="node_modules/@fontsource/inter/400.css">
+<link rel="stylesheet" href="node_modules/@fontsource/inter/600.css">
+<link rel="stylesheet" href="base.css">
+<style>
+.email { background: #f3ede0; color: #1f3d2b; font-family: Inter, sans-serif; }
+.logo { height: 84px; display: flex; align-items: center; justify-content: center; font-family: Fraunces, serif; font-weight: 600; font-size: 30px; letter-spacing: -0.5px; }
+.hero { height: 560px; background: #1f3d2b; color: #f3ede0; overflow: hidden; padding: 64px 48px; }
+.hero h1 { margin: 0; font-family: Fraunces, serif; font-weight: 400; font-size: 58px; line-height: 0.98; letter-spacing: -1.5px; max-width: 300px; }
+.hero p { margin-top: 20px; font-size: 17px; line-height: 1.5; max-width: 260px; color: #cfdcc9; }
+.hero svg { position: absolute; right: -70px; bottom: -20px; }
+.body { padding: 56px 72px 48px; font-size: 17px; line-height: 1.6; text-align: center; color: #36533f; }
+.body h2 { margin: 0 0 12px; font-family: Fraunces, serif; font-weight: 600; font-size: 28px; color: #1f3d2b; }
+.products { padding: 8px 40px 48px; grid-template-columns: 1fr 1fr; gap: 24px; }
+.card { background: #fbf8f1; border-radius: 4px; padding: 24px 20px 20px; text-align: center; }
+.card h3 { margin: 14px 0 4px; font-family: Fraunces, serif; font-weight: 600; font-size: 20px; }
+.card p { font-size: 15px; color: #5b7462; }
+.cta { padding: 16px 0 64px; text-align: center; }
+.btn { background: #c4623a; color: #fbf3e8; font-weight: 600; font-size: 16px; padding: 18px 40px; border-radius: 999px; }
+.footer { background: #1f3d2b; color: #a9bfa9; padding: 40px 48px; font-size: 13px; line-height: 1.7; text-align: center; }
+.footer b { display: block; font-family: Fraunces, serif; font-size: 22px; color: #f3ede0; margin-bottom: 8px; }
+</style></head>
+<body><div class="email">
+  <div class="sec logo" data-cls="Logo">fernhouse</div>
+  <div class="sec hero" data-cls="Hero">
+    <h1>Slow growing, fast loved</h1>
+    <p>Twelve new plants that ask for little and give back a lot.</p>
+    <svg width="320" height="374" viewBox="0 0 360 420" aria-hidden="true">
+      <path d="M180 420 C180 320 170 250 150 170" stroke="#6f9a6b" stroke-width="6" fill="none"/>
+      <path d="M150 170 C60 160 20 80 60 20 C110 30 170 90 150 170Z" fill="#4f7d52"/>
+      <path d="M150 170 C80 120 70 70 60 20" stroke="#2f5a35" stroke-width="3" fill="none"/>
+      <path d="M176 290 C260 270 330 200 330 120 C270 110 190 170 176 290Z" fill="#6f9a6b"/>
+      <path d="M176 290 C240 230 290 170 330 120" stroke="#3f6b45" stroke-width="3" fill="none"/>
+      <path d="M182 360 C120 350 70 310 50 250 C110 240 170 280 182 360Z" fill="#8bb486"/>
+      <path d="M120 420 h140 l-16 -90 h-108 z" fill="#c4623a"/>
+      <rect x="128" y="318" width="124" height="18" rx="3" fill="#d9774f"/>
+    </svg>
+  </div>
+  <div class="sec body" data-cls="Body">
+    <h2>Meet the low-light crew</h2>
+    <p>Every plant in this drop is happy in a north-facing room, forgiving when you forget to water, and potted in our hand-thrown terracotta.</p>
+  </div>
+  <div class="sec grid products" data-cls="Product">
+    <div class="card">
+      <svg width="140" height="150" viewBox="0 0 140 150" aria-hidden="true"><path d="M70 100 C70 60 60 40 40 20" stroke="#4f7d52" stroke-width="4" fill="none"/><ellipse cx="38" cy="28" rx="22" ry="12" transform="rotate(-30 38 28)" fill="#4f7d52"/><ellipse cx="96" cy="40" rx="26" ry="13" transform="rotate(25 96 40)" fill="#6f9a6b"/><path d="M70 100 C80 70 90 55 96 40" stroke="#4f7d52" stroke-width="4" fill="none"/><ellipse cx="60" cy="62" rx="18" ry="9" transform="rotate(-15 60 62)" fill="#8bb486"/><path d="M30 100 h80 l-10 50 h-60 z" fill="#c4623a"/></svg>
+      <h3>Snake plant</h3><p>$38</p>
+    </div>
+    <div class="card">
+      <svg width="140" height="150" viewBox="0 0 140 150" aria-hidden="true"><path d="M70 100 V20" stroke="#3f6b45" stroke-width="4"/><circle cx="70" cy="34" r="22" fill="#4f7d52"/><circle cx="46" cy="58" r="18" fill="#6f9a6b"/><circle cx="94" cy="62" r="20" fill="#8bb486"/><circle cx="68" cy="80" r="16" fill="#4f7d52"/><path d="M28 100 h84 l-8 50 h-68 z" fill="#e1c9a3"/></svg>
+      <h3>Pilea, large</h3><p>$46</p>
+    </div>
+  </div>
+  <div class="sec cta" data-cls="CTA"><a class="btn">Shop the drop</a></div>
+  <div class="sec footer" data-cls="Footer"><b>fernhouse</b>12 Orchard Lane, Portland, OR<br>You're getting this because you signed up at fernhouse.co<br>Unsubscribe · Preferences</div>
+</div></body></html>

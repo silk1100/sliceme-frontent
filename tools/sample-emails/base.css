@@ -1,0 +1,8 @@
+html, body { margin: 0; padding: 0; background: #ffffff; }
+.email { width: 600px; margin: 0; overflow: hidden; -webkit-font-smoothing: antialiased; }
+.email * { box-sizing: border-box; }
+.sec { position: relative; }
+.center { text-align: center; }
+p { margin: 0; }
+.btn { display: inline-block; text-decoration: none; }
+.grid { display: grid; }
