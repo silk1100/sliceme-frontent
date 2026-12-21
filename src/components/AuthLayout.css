@@ -1,0 +1,106 @@
+/* Sign-in pages. Layout only; colours and type come from tokens and brand.css. */
+.auth-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-header {
+  display: flex;
+  align-items: center;
+  min-height: 88px;
+}
+
+.auth-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-10) var(--page-gutter) var(--space-16);
+}
+
+.auth-column {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.auth-column h1 { margin-bottom: var(--space-1); }
+
+.auth-intro {
+  margin-top: calc(-1 * var(--space-2));
+  font-size: var(--text-base);
+  line-height: 1.5;
+  color: var(--ink-dim);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.auth-field label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.auth-form .btn { width: 100%; margin-top: var(--space-1); }
+
+/* Messages: a quiet panel with the status text colour. */
+.auth-msg {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  background-color: var(--surface-sunk);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.auth-msg--error { color: var(--error-text); }
+.auth-msg--ok { color: var(--ok-text); }
+.auth-msg--info { color: var(--ink); }
+
+.auth-msg a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The agreement notice above Create account. */
+.auth-consent {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--ink-dim);
+}
+
+.auth-consent a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Other routes: plain links in one row, spaced, no separators. */
+.auth-alt {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+  font-size: var(--text-sm);
+}
+
+.auth-alt--center { justify-content: center; }
+
+.auth-msg a:focus-visible,
+.auth-consent a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}

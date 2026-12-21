@@ -3,20 +3,17 @@ import { Link } from 'react-router-dom';
 import { COMPANY, COMPANY_LOCATION, SUPPORT_EMAIL, supportMailto } from '../lib/site';
 import './SiteFooter.css';
 
-export default function SiteFooter({ tone = 'dark' }) {
+export default function SiteFooter() {
   return (
-    <footer className={`site-footer site-footer--${tone}`} aria-label="Legal and contact">
-      <Link to="/terms">Terms</Link>
-      <span aria-hidden="true">·</span>
-      <Link to="/privacy">Privacy</Link>
-      <span aria-hidden="true">·</span>
-      <Link to="/cookies">Cookies</Link>
-      <span aria-hidden="true">·</span>
-      <Link to="/refunds">Refunds</Link>
-      <span aria-hidden="true">·</span>
-      <a href={supportMailto()}>{SUPPORT_EMAIL}</a>
-      <span aria-hidden="true">·</span>
-      <span>© {new Date().getFullYear()} {COMPANY}, {COMPANY_LOCATION}</span>
+    <footer className="site-footer brand-container" aria-label="Legal and contact">
+      <nav className="site-footer-links" aria-label="Legal">
+        <Link to="/terms">Terms</Link>
+        <Link to="/privacy">Privacy</Link>
+        <Link to="/cookies">Cookies</Link>
+        <Link to="/refunds">Refunds</Link>
+        <a href={supportMailto()}>{SUPPORT_EMAIL}</a>
+      </nav>
+      <p className="site-footer-legal">© {new Date().getFullYear()} {COMPANY}, {COMPANY_LOCATION}</p>
     </footer>
   );
 }

@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import SiteFooter from '../components/SiteFooter';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import './Login.css';
+import AuthLayout, { AuthField, AuthMessage } from '../components/AuthLayout';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -28,37 +27,25 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="login-page">
-      <header><Link to="/" className="logo" aria-label="SLICE home">SLICE</Link></header>
-      <main>
-        <form className="form-wrap" onSubmit={handleSubmit}>
-          <h1>Reset password</h1>
-          <p>Enter your email and we will send you a recovery link.</p>
-          <input
-            className="field"
-            type="email"
-            placeholder="Email"
-            aria-label="Email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={event => setEmail(event.target.value)}
-          />
-          {error && <div className="error-message" role="alert">{error}</div>}
-          {success && (
-            <div className="success-message" role="status">
-              If the account exists, a recovery link has been sent.
-            </div>
-          )}
-          <button className="btn-login" type="submit" disabled={loading}>
-            {loading ? 'Sending...' : 'Send recovery link'}
-          </button>
-          <div className="auth-links">
-            <Link to="/login">Back to login</Link>
-          </div>
-        </form>
-      </main>
-      <SiteFooter />
-    </div>
+    <AuthLayout title="Reset your password" intro="Enter your email and we will send you a recovery link.">
+      <form className="auth-form" onSubmit={handleSubmit}>
+        <AuthField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          required
+          value={email}
+          onChange={event => setEmail(event.target.value)}
+        />
+        {error && <AuthMessage tone="error">{error}</AuthMessage>}
+        {success && <AuthMessage tone="ok">If the account exists, a recovery link has been sent.</AuthMessage>}
+        <button className="btn btn--primary btn--lg" type="submit" disabled={loading}>
+          {loading ? 'Sending…' : 'Send recovery link'}
+        </button>
+      </form>
+      <div className="auth-alt auth-alt--center">
+        <Link to="/login" className="text-link">Back to log in</Link>
+      </div>
+    </AuthLayout>
   );
 }

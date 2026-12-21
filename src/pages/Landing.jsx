@@ -47,7 +47,7 @@ export default function Landing() {
         </section>
       </main>
 
-      <SiteFooter tone="dark" />
+      <SiteFooter />
     </div>
   );
 }

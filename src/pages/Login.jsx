@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import SiteFooter from '../components/SiteFooter';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import './Login.css';
+import AuthLayout, { AuthField, AuthMessage } from '../components/AuthLayout';
 
 const REASON_TEXT = {
   'session-expired': 'Your session expired. Please sign in again.',
@@ -41,52 +40,41 @@ export default function Login() {
   };
 
   return (
-    <div className="login-page">
-      <header><Link to="/" className="logo" aria-label="SLICE home">SLICE</Link></header>
-
-      <main>
-        <h1 className="visually-hidden">Sign in to SLICE</h1>
-        <form className="form-wrap" onSubmit={handleSubmit}>
-          {banner && <div className="banner-message">{banner}</div>}
-          {authError && !banner && <div className="error-message" role="alert">{authError}</div>}
-          <input
-            className="field"
-            type="email"
-            placeholder="Email"
-            aria-label="Email"
-            autoComplete="email"
-            value={email}
-            onChange={event => {
-              setEmail(event.target.value);
-              setError('');
-            }}
-            required
-          />
-          <input
-            className="field"
-            type="password"
-            placeholder="Password"
-            aria-label="Password"
-            autoComplete="current-password"
-            value={password}
-            onChange={event => {
-              setPassword(event.target.value);
-              setError('');
-            }}
-            required
-          />
-          {error && <div className="error-message" role="alert">{error}</div>}
-          <button className="btn-login" type="submit" disabled={loading}>
-            {loading ? 'Logging in...' : 'Login'}
-          </button>
-          <div className="auth-links">
-            <Link to="/forgot-password">Forgot password?</Link>
-            <span aria-hidden="true">|</span>
-            <Link to="/register">Create an account</Link>
-          </div>
-        </form>
-      </main>
-      <SiteFooter />
-    </div>
+    <AuthLayout title="Log in">
+      <form className="auth-form" onSubmit={handleSubmit}>
+        {banner && <AuthMessage tone="info">{banner}</AuthMessage>}
+        {authError && !banner && <AuthMessage tone="error">{authError}</AuthMessage>}
+        <AuthField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={event => {
+            setEmail(event.target.value);
+            setError('');
+          }}
+          required
+        />
+        <AuthField
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={event => {
+            setPassword(event.target.value);
+            setError('');
+          }}
+          required
+        />
+        {error && <AuthMessage tone="error">{error}</AuthMessage>}
+        <button className="btn btn--primary btn--lg" type="submit" disabled={loading}>
+          {loading ? 'Logging in…' : 'Log in'}
+        </button>
+      </form>
+      <div className="auth-alt">
+        <Link to="/forgot-password" className="text-link">Forgot password?</Link>
+        <Link to="/register" className="text-link">Create an account</Link>
+      </div>
+    </AuthLayout>
   );
 }

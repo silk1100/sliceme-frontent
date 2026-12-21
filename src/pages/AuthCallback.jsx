@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
-import './Login.css';
+import AuthLayout, { AuthMessage } from '../components/AuthLayout';
 
 export default function AuthCallback() {
   const [error, setError] = useState('');
@@ -32,20 +32,17 @@ export default function AuthCallback() {
   }, [navigate]);
 
   return (
-    <div className="login-page">
-      <header><Link to="/" className="logo" aria-label="SLICE home">SLICE</Link></header>
-      <main>
-        {error ? (
-          <div className="form-wrap">
-            <div className="error-message">{error}</div>
-            <div className="auth-links">
-              <Link to="/login">Go to login</Link>
-            </div>
+    <AuthLayout title={error ? 'We could not confirm your email' : 'Confirming your email'}>
+      {error ? (
+        <>
+          <AuthMessage tone="error">{error}</AuthMessage>
+          <div className="auth-alt auth-alt--center">
+            <Link to="/login" className="text-link">Go to log in</Link>
           </div>
-        ) : (
-          <div>Confirming your email...</div>
-        )}
-      </main>
-    </div>
+        </>
+      ) : (
+        <AuthMessage tone="info">One moment while we sign you in…</AuthMessage>
+      )}
+    </AuthLayout>
   );
 }

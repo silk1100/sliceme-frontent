@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import SiteFooter from '../components/SiteFooter';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import './Register.css';
+import AuthLayout, { AuthField, AuthMessage } from '../components/AuthLayout';
 
 export default function Register() {
   const [email, setEmail] = useState('');
@@ -48,74 +47,62 @@ export default function Register() {
   };
 
   return (
-    <div className="register-page">
-      <header><Link to="/" className="logo" aria-label="SLICE home">SLICE</Link></header>
-
-      <main>
-        <h1 className="visually-hidden">Create a SLICE account</h1>
-        <form className="form-wrap" onSubmit={handleSubmit}>
-          {authError && <div className="error-message" role="alert">{authError}</div>}
-          <input
-            className="field"
-            type="email"
-            placeholder="Email"
-            aria-label="Email"
-            autoComplete="email"
-            value={email}
-            onChange={event => {
-              setEmail(event.target.value);
-              setError('');
-            }}
-            required
-          />
-          <input
-            className="field"
-            type="password"
-            placeholder="Password"
-            aria-label="Password"
-            autoComplete="new-password"
-            minLength={8}
-            value={password}
-            onChange={event => {
-              setPassword(event.target.value);
-              setError('');
-            }}
-            required
-          />
-          <input
-            className="field"
-            type="password"
-            placeholder="Confirm Password"
-            aria-label="Confirm Password"
-            autoComplete="new-password"
-            minLength={8}
-            value={confirmPassword}
-            onChange={event => {
-              setConfirmPassword(event.target.value);
-              setError('');
-            }}
-            required
-          />
-          {error && <div className="error-message" role="alert">{error}</div>}
-          {success && (
-            <div className="success-message" role="status">
-              Account created. Check your email to confirm, then <Link to="/login">sign in</Link>.
-            </div>
-          )}
-          {/* Agreement notice directly above the button: creating an account = agreeing. */}
-          <p className="auth-consent" id="signup-terms">
-            By creating an account, you agree to the <Link to="/terms">Terms of Service</Link> and{' '}
-            <Link to="/privacy">Privacy Policy</Link>.
-          </p>
-          <button className="btn-register" type="submit" disabled={loading} aria-describedby="signup-terms">
-            {loading ? 'Creating account...' : 'Create Account'}
-          </button>
-          <div className="auth-links">
-            <Link to="/login">Already have an account?</Link>
-          </div>
-        </form>
-      </main>
-      <SiteFooter />
-    </div>
+    <AuthLayout title="Create your account" intro="The free plan covers 10 designs a month. No card needed.">
+      <form className="auth-form" onSubmit={handleSubmit}>
+        {authError && <AuthMessage tone="error">{authError}</AuthMessage>}
+        <AuthField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={event => {
+            setEmail(event.target.value);
+            setError('');
+          }}
+          required
+        />
+        <AuthField
+          label="Password"
+          type="password"
+          autoComplete="new-password"
+          minLength={8}
+          value={password}
+          onChange={event => {
+            setPassword(event.target.value);
+            setError('');
+          }}
+          required
+        />
+        <AuthField
+          label="Confirm password"
+          type="password"
+          autoComplete="new-password"
+          minLength={8}
+          value={confirmPassword}
+          onChange={event => {
+            setConfirmPassword(event.target.value);
+            setError('');
+          }}
+          required
+        />
+        {error && <AuthMessage tone="error">{error}</AuthMessage>}
+        {success && (
+          <AuthMessage tone="ok">
+            Account created. Check your email to confirm, then <Link to="/login">log in</Link>.
+          </AuthMessage>
+        )}
+        {/* Agreement notice directly above the button: creating an account = agreeing. */}
+        <p className="auth-consent" id="signup-terms">
+          By creating an account, you agree to the <Link to="/terms">Terms of Service</Link> and{' '}
+          <Link to="/privacy">Privacy Policy</Link>.
+        </p>
+        <button className="btn btn--primary btn--lg" type="submit" disabled={loading} aria-describedby="signup-terms">
+          {loading ? 'Creating account…' : 'Create account'}
+        </button>
+      </form>
+      <div className="auth-alt auth-alt--center">
+        <Link to="/login" className="text-link">Already have an account? Log in</Link>
+      </div>
+    </AuthLayout>
   );
 }

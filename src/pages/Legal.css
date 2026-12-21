@@ -1,84 +1,67 @@
-/* Long-form public pages: Terms, Privacy, 404. Light, readable, on-brand. */
+/* Long-form public pages (Terms, Privacy, Cookies, Refunds) and the 404.
+   Layout only: colours and type come from tokens.css and brand.css. */
 .legal-page {
-  min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: var(--bg-light);
-  background-image: radial-gradient(circle, var(--dot-color-light) var(--dot-r), transparent var(--dot-r));
-  background-size: var(--dot-size) var(--dot-size);
-  color: var(--ink-dark);
-  font-family: 'ABCOracle', 'Georgia', serif;
 }
 
 .legal-header {
   display: flex;
-  justify-content: center;
-  padding: 28px 16px 8px;
+  align-items: center;
+  min-height: 88px;
 }
 
-.legal-logo {
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--ink-dark);
-  text-decoration: none;
-}
-
+/* A readable measure on a solid panel, so the dots never sit behind text. */
 .legal-main {
   flex: 1;
-  width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 24px 20px 40px;
-  font-size: 16px;
-  line-height: 1.6;
+  width: calc(100% - 2 * var(--page-gutter));
+  max-width: 760px;
+  margin: var(--space-8) auto var(--space-16);
+  padding: var(--space-12) var(--space-12) var(--space-10);
+  background-color: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  font-size: var(--text-base);
+  line-height: 1.65;
 }
 
-.legal-main h1 {
-  margin: 0 0 4px;
-  font-size: clamp(28px, 5vw, 40px);
-  line-height: 1.1;
-}
+.legal-main h1 { margin-bottom: var(--space-2); }
 
 .legal-updated {
-  margin: 0 0 28px;
-  font-size: 14px;
-  opacity: 0.75;
+  margin-bottom: var(--space-10);
+  font-size: var(--text-sm);
+  color: var(--ink-dim);
 }
 
-.legal-main section {
-  margin-bottom: 22px;
-}
+.legal-main section { margin-bottom: var(--space-8); }
+.legal-main section:last-child { margin-bottom: 0; }
 
-.legal-main h2 {
-  margin: 0 0 6px;
-  font-size: 19px;
-}
+.legal-main h2 { margin-bottom: var(--space-3); }
 
-.legal-main p {
-  margin: 0 0 10px;
-}
+.legal-main p { margin-bottom: var(--space-3); }
 
 .legal-main ul {
-  margin: 0 0 10px;
-  padding-left: 20px;
+  margin-bottom: var(--space-3);
+  padding-left: var(--space-5);
 }
 
-.legal-main li {
-  margin: 4px 0;
+.legal-main li { margin-block: var(--space-1); }
+
+.legal-main a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.legal-main a,
-.notfound-links a {
-  color: inherit;
-  text-underline-offset: 2px;
+.legal-main a:hover { color: var(--info-text); }
+
+.legal-main a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
-.legal-main a:focus-visible,
-.legal-logo:focus-visible,
-.notfound-links a:focus-visible {
-  outline: 2px solid var(--slice-blue);
-  outline-offset: 2px;
+@media (max-width: 600px) {
+  .legal-main { padding: var(--space-8) var(--space-5); }
 }
 
 /* 404 */
@@ -86,31 +69,24 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 40px 20px;
-  text-align: center;
+  gap: var(--space-5);
+  padding-block: var(--space-16);
 }
 
-.notfound-main h1 {
-  margin: 0;
-  font-size: clamp(32px, 6vw, 52px);
-  line-height: 1.05;
-}
+.notfound-main .lede { max-width: 560px; }
 
-.notfound-main p {
-  margin: 0;
-  font-size: 16px;
-  opacity: 0.85;
+.notfound-main code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 .notfound-links {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 18px;
-  margin-top: 10px;
-  font-size: 16px;
-  font-weight: 600;
+  align-items: center;
+  gap: var(--space-6);
+  margin-top: var(--space-3);
 }

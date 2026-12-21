@@ -144,21 +144,21 @@ const REFUNDS = [
 
 function LegalPage({ title, sections }) {
   return (
-    <div className="legal-page">
-      <header className="legal-header">
-        <Link to="/" className="legal-logo" aria-label={`${PRODUCT} home`}>{PRODUCT}</Link>
+    <div className="legal-page brand-page">
+      <header className="legal-header brand-container">
+        <Link to="/" className="wordmark" aria-label={`${PRODUCT} home`}>{PRODUCT}</Link>
       </header>
       <main className="legal-main">
-        <h1>{title}</h1>
+        <h1 className="display display--h1">{title}</h1>
         <p className="legal-updated">Last updated {LEGAL_UPDATED}</p>
         {sections.map(([heading, body]) => (
           <section key={heading}>
-            <h2>{heading}</h2>
+            <h2 className="display display--h3">{heading}</h2>
             {body}
           </section>
         ))}
       </main>
-      <SiteFooter tone="light" />
+      <SiteFooter />
     </div>
   );
 }

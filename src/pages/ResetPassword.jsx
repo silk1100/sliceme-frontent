@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
-import './Login.css';
+import AuthLayout, { AuthField, AuthMessage } from '../components/AuthLayout';
 
 const RECOVERY_TIMEOUT_MS = 5000;
 
@@ -102,79 +102,57 @@ export default function ResetPassword() {
 
   if (invalid) {
     return (
-      <div className="login-page">
-        <header><Link to="/" className="logo" aria-label="SLICE home">SLICE</Link></header>
-        <main>
-          <div className="form-wrap">
-            <div className="error-message" role="alert">This recovery link is invalid or has expired. Request a new one.</div>
-            <div className="auth-links">
-              <Link to="/forgot-password">Request a new recovery link</Link>
-            </div>
-          </div>
-        </main>
-      </div>
+      <AuthLayout title="This link has expired">
+        <AuthMessage tone="error">This recovery link is invalid or has expired. Request a new one.</AuthMessage>
+        <div className="auth-alt auth-alt--center">
+          <Link to="/forgot-password" className="text-link">Request a new recovery link</Link>
+        </div>
+      </AuthLayout>
     );
   }
 
   if (!ready) {
     return (
-      <div className="login-page">
-        <header><Link to="/" className="logo" aria-label="SLICE home">SLICE</Link></header>
-        <main>
-          <div className="form-wrap">
-            <div>Verifying your recovery link...</div>
-          </div>
-        </main>
-      </div>
+      <AuthLayout title="Choose a new password">
+        <AuthMessage tone="info">Checking your recovery link…</AuthMessage>
+      </AuthLayout>
     );
   }
 
   return (
-    <div className="login-page">
-      <header><Link to="/" className="logo" aria-label="SLICE home">SLICE</Link></header>
-      <main>
-        <form className="form-wrap" onSubmit={handleSubmit}>
-          <h1>Choose a new password</h1>
-          <input
-            className="field"
-            type="password"
-            placeholder="New password"
-            aria-label="New password"
-            autoComplete="new-password"
-            required
-            minLength={8}
-            value={password}
-            onChange={event => setPassword(event.target.value)}
-          />
-          <input
-            className="field"
-            type="password"
-            placeholder="Confirm new password"
-            aria-label="Confirm new password"
-            autoComplete="new-password"
-            required
-            minLength={8}
-            value={confirmPassword}
-            onChange={event => setConfirmPassword(event.target.value)}
-          />
-          {error && <div className="error-message" role="alert">{error}</div>}
-          {success && (
-            <div className="success-message" role="status">
-              Password updated. <Link to="/login">Return to login</Link>.
-            </div>
-          )}
-          <button
-            className="btn-login"
-            type="submit"
-            disabled={loading || success || !ready}
-          >
-            {loading ? 'Updating...' : 'Update password'}
-          </button>
-          <div className="auth-links">
-            <Link to="/forgot-password">Request a new recovery link</Link>
-          </div>
-        </form>
-      </main>
-    </div>
+    <AuthLayout title="Choose a new password">
+      <form className="auth-form" onSubmit={handleSubmit}>
+        <AuthField
+          label="New password"
+          type="password"
+          autoComplete="new-password"
+          required
+          minLength={8}
+          value={password}
+          onChange={event => setPassword(event.target.value)}
+        />
+        <AuthField
+          label="Confirm new password"
+          type="password"
+          autoComplete="new-password"
+          required
+          minLength={8}
+          value={confirmPassword}
+          onChange={event => setConfirmPassword(event.target.value)}
+        />
+        {error && <AuthMessage tone="error">{error}</AuthMessage>}
+        {success && (
+          <AuthMessage tone="ok">
+            Password updated. <Link to="/login">Log in</Link> with your new password.
+          </AuthMessage>
+        )}
+        <button className="btn btn--primary btn--lg" type="submit" disabled={loading || success || !ready}>
+          {loading ? 'Updating…' : 'Update password'}
+        </button>
+      </form>
+      <div className="auth-alt auth-alt--center">
+        <Link to="/forgot-password" className="text-link">Request a new recovery link</Link>
+      </div>
+    </AuthLayout>
   );
 }
