@@ -29,7 +29,9 @@ import {
   slicesFromSaved,
   toSavePayload
 } from '../features/slicer/geometry';
-import { autoFormats, downloadSlicesZip, EXPORT_FORMATS, EXPORT_SCALES, formatOfSlice } from '../features/slicer/exportZip';
+import {
+  autoFormats, downloadSlicesZip, estimateSizes, EXPORT_FORMATS, EXPORT_SCALES, formatBytes, formatOfSlice, HEAVY_SLICE_BYTES
+} from '../features/slicer/exportZip';
 import './Editor.css';
 
 // Fixed slicing settings (tuned by hand; not user-adjustable):
@@ -41,7 +43,7 @@ const AUTOSAVE_DELAY_MS = 800;
 // Export size and format are remembered per browser (a light convenience;
 // storage can be unavailable, so every read and write is guarded).
 const EXPORT_KEY = 'slice:export-settings';
-const DEFAULT_EXPORT = { scale: 1, format: 'png' };
+const DEFAULT_EXPORT = { scale: 1, format: 'auto' }; // Auto: JPG for photos, PNG for the rest
 function readExportSettings() {
   try {
     const saved = JSON.parse(window.localStorage.getItem(EXPORT_KEY) || 'null');
@@ -393,6 +395,41 @@ export default function Editor() {
     [sourceCanvas, image, cuts, exportSettings.format]
   );
   const perSlice = exportSettings.format === 'per-slice';
+
+  // Real download size, worked out in the browser a moment after edits stop.
+  // Unchanged slices come from the cache, so this stays quick while editing.
+  const [sizes, setSizes] = useState(null);
+  const sizeCache = useRef(new Map());
+  useEffect(() => {
+    if (!sourceCanvas || !image) return undefined;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const result = await estimateSizes({
+          source: sourceCanvas, width: image.width, height: image.height, cuts, meta,
+          scale: exportSettings.scale, format: exportSettings.format,
+          cache: sizeCache.current, isCancelled: () => cancelled
+        });
+        if (!cancelled && result) setSizes(result);
+      } catch { /* an estimate is optional */ }
+    }, 600);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [sourceCanvas, image, cuts, meta, exportSettings.scale, exportSettings.format]);
+
+  // One line by the Download button: the total and what the format saves.
+  const sizeLine = (() => {
+    if (!sizes || sizes.total === 0) return null;
+    const total = `About ${formatBytes(sizes.total)}`;
+    const vsPng = sizes.png - sizes.total;
+    if ((exportSettings.format === 'auto' || perSlice) && vsPng > sizes.png * 0.05) {
+      return `${total}, ${Math.round((vsPng / sizes.png) * 100)}% lighter than all PNG`;
+    }
+    const autoSaves = sizes.total - sizes.auto;
+    if (exportSettings.format !== 'auto' && autoSaves > sizes.total * 0.1) {
+      return `${total}. Auto would make it ${formatBytes(autoSaves)} lighter`;
+    }
+    return total;
+  })();
   const setFormatOf = (i, format) => editMeta(meta.map((m, k) => {
     if (k !== i) return m;
     const next = { ...m };
@@ -587,6 +624,16 @@ export default function Editor() {
                   })()}
                   <span className="slice-item-size" title={`${y1 - y0}px tall`}>
                     {m.excluded ? 'Skipped' : perSlice ? null : `${y1 - y0}px`}
+                    {!m.excluded && sizes?.perSlice[i] > HEAVY_SLICE_BYTES && (
+                      <span className="slice-item-warn" title={`About ${formatBytes(sizes.perSlice[i])}; large images load slowly on phones`}>
+                        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                          <path d="M7 1.75L12.75 12H1.25L7 1.75Z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+                          <path d="M7 5.5v3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                          <circle cx="7" cy="10.25" r="0.75" fill="currentColor" />
+                        </svg>
+                        <span className="visually-hidden">About {formatBytes(sizes.perSlice[i])}; large images load slowly on phones</span>
+                      </span>
+                    )}
                     {y1 - y0 > OUTLOOK_LIMIT && (
                       <span className="slice-item-warn" title={`Taller than ${OUTLOOK_LIMIT}px; Outlook may crop it`}>
                         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
@@ -631,7 +678,9 @@ export default function Editor() {
                   ? <><CheckIcon />Downloaded</>
                   : someExcluded ? `Download ${includedCount} of ${sliceCount} slices` : 'Download ZIP'}
             </button>
-            {includedCount === 0 && <p className="autosave-note">Tick at least one slice to download.</p>}
+            {includedCount === 0
+              ? <p className="autosave-note">Tick at least one slice to download.</p>
+              : sizeLine && <p className="size-note" aria-live="polite">{sizeLine}</p>}
             <button type="button" className="reset-link" onClick={resetToModel}>
               Reset to suggested slices
             </button>

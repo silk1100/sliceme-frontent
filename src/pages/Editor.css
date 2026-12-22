@@ -232,6 +232,16 @@
 .slice-item-format.is-set { border-color: var(--accent); color: var(--ink); }
 .slice-item-format:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* Download size and what the format saves, under the Download button. */
+.size-note {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  text-align: center;
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+
 /* The All tick box above the slice list. */
 .slice-list-all {
   display: flex;

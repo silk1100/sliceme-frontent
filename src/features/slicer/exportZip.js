@@ -4,10 +4,10 @@
 // scale: 1 or 2. 2 redraws each slice at double size (a design built at
 //   600px wide exports at 1200px). It enlarges the pixels that are there; it
 //   can't add detail the design file doesn't have.
-// format: 'png' (default, keeps transparency), 'jpg' (smaller; transparent
-//   areas become white, since JPG has no transparency), 'auto' (each slice
-//   gets whichever suits it, see autoFormatFor), or 'per-slice' (a slice's
-//   meta.format if set, else the auto pick).
+// format: 'auto' (default: each slice gets whichever suits it, see
+//   autoFormatFor), 'png' (keeps transparency), 'jpg' (smaller; transparent
+//   areas become white, since JPG has no transparency), or 'per-slice' (a
+//   slice's meta.format if set, else the auto pick).
 // Slices whose meta has excluded: true are left out. The others keep their
 // numbers (slice_02 stays slice_02 when slice_01 is left out), so file names
 // still match images already uploaded to an email platform.
@@ -21,6 +21,14 @@ export const EXPORT_FORMATS = ['png', 'jpg', 'auto', 'per-slice'];
 const MIME = { png: 'image/png', jpg: 'image/jpeg' };
 const JPG_QUALITY = 0.92;
 const JPG_BACKGROUND = '#ffffff';
+
+export const HEAVY_SLICE_BYTES = 1_000_000; // rows warn above this
+
+// "430 KB", "1.4 MB" (no-break space, so a number never wraps from its unit)
+export function formatBytes(bytes) {
+  if (bytes < 1_000_000) return `${Math.max(1, Math.round(bytes / 1000))}\u00a0KB`;
+  return `${(bytes / 1_000_000).toFixed(1)}\u00a0MB`;
+}
 
 // Auto format: JPG for photographic slices, PNG for flat graphics, text,
 // logos and anything with transparency. A slice counts as a photo when it has
@@ -81,9 +89,60 @@ export function formatOfSlice(setting, sliceMeta, autoPick) {
   return autoPick || 'png';
 }
 
-export async function downloadSlicesZip({ source, width, height, cuts, meta, filename, scale = 1, format = 'png' }) {
+// Draw one slice (or column) into `canvas` at the export size and encode it.
+// The ZIP and the size estimate both use this, so the estimate is the real size.
+function encodeRect(canvas, ctx, source, r, scale, fileFormat) {
+  const w = r.x1 - r.x0;
+  const h = r.y1 - r.y0;
+  canvas.width = Math.round(w * scale);
+  canvas.height = Math.round(h * scale);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  if (fileFormat === 'jpg') {
+    ctx.fillStyle = JPG_BACKGROUND;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  } else {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  ctx.drawImage(source, r.x0, r.y0, w, h, 0, 0, canvas.width, canvas.height);
+  return new Promise(resolve => canvas.toBlob(resolve, MIME[fileFormat], fileFormat === 'jpg' ? JPG_QUALITY : undefined));
+}
+
+// Real file sizes for the slices that will be downloaded: the chosen setting,
+// plus all-PNG and all-Auto for comparison. Encodes in the browser, nothing is
+// uploaded. `cache` (a Map kept by the caller) remembers each slice's encoded
+// size, so after an edit only the slices that changed are encoded again.
+// Returns null if `isCancelled()` turns true part-way.
+export async function estimateSizes({ source, width, height, cuts, meta, scale = 1, format = 'auto', cache, isCancelled = () => false }) {
+  const rects = sliceRects(cuts, meta, width, height).filter(r => !meta[r.sliceIndex]?.excluded);
+  const picks = autoFormats(source, cuts, width, height);
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const sizeOf = async (r, fileFormat) => {
+    const key = `${r.x0},${r.y0},${r.x1},${r.y1}@${scale}${fileFormat}`;
+    if (!cache.has(key)) {
+      const blob = await encodeRect(canvas, ctx, source, r, scale, fileFormat);
+      cache.set(key, blob ? blob.size : 0);
+    }
+    return cache.get(key);
+  };
+  let total = 0, png = 0, auto = 0;
+  const perSlice = [];
+  for (const r of rects) {
+    if (isCancelled()) return null;
+    const chosen = formatOfSlice(format, meta[r.sliceIndex], picks[r.sliceIndex]);
+    const bytes = await sizeOf(r, chosen);
+    total += bytes;
+    png += await sizeOf(r, 'png');
+    auto += await sizeOf(r, picks[r.sliceIndex] || 'png');
+    perSlice[r.sliceIndex] = (perSlice[r.sliceIndex] || 0) + bytes;
+  }
+  return { total, png, auto, perSlice };
+}
+
+export async function downloadSlicesZip({ source, width, height, cuts, meta, filename, scale = 1, format = 'auto' }) {
   if (!EXPORT_SCALES.includes(scale)) scale = 1;
-  if (!EXPORT_FORMATS.includes(format)) format = 'png';
+  if (!EXPORT_FORMATS.includes(format)) format = 'auto';
   const rects = sliceRects(cuts, meta, width, height).filter(r => !meta[r.sliceIndex]?.excluded);
   if (rects.length === 0) throw new Error('No slices are selected for download.');
   const zip = new JSZip();
@@ -102,20 +161,7 @@ export async function downloadSlicesZip({ source, width, height, cuts, meta, fil
     const index = String(r.sliceIndex + 1).padStart(2, '0');
     const column = r.columns > 1 ? `_col${r.column + 1}` : '';
     const file = `${base}_${index}_${className}${column}.${fileFormat}`;
-    const w = r.x1 - r.x0;
-    const h = r.y1 - r.y0;
-    canvas.width = Math.round(w * scale);
-    canvas.height = Math.round(h * scale);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    if (fileFormat === 'jpg') {
-      ctx.fillStyle = JPG_BACKGROUND;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-    } else {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-    }
-    ctx.drawImage(source, r.x0, r.y0, w, h, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, MIME[fileFormat], fileFormat === 'jpg' ? JPG_QUALITY : undefined));
+    const blob = await encodeRect(canvas, ctx, source, r, scale, fileFormat);
     zip.file(file, blob);
 
     let entry = manifestSlices[r.sliceIndex];
