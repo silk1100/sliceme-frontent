@@ -51,7 +51,28 @@ function readExportSettings() {
 }
 
 function snapshotOf(cuts, meta) {
-  return JSON.stringify({ cuts, meta: meta.map(m => ({ cls: m.cls, xCuts: m.xCuts })) });
+  return JSON.stringify({ cuts, meta: meta.map(m => ({ cls: m.cls, xCuts: m.xCuts, excluded: !!m.excluded })) });
+}
+
+// Which slices are left out of the download is saved with the project. Until
+// the backend keeps that field, a copy is kept in this browser too and used
+// when the saved slices come back without it.
+const excludedKey = taskId => `slice:excluded:${taskId}`;
+function rememberExcluded(taskId, meta) {
+  try {
+    const excluded = meta.flatMap((m, i) => (m.excluded ? [i] : []));
+    window.localStorage.setItem(excludedKey(taskId), JSON.stringify({ count: meta.length, excluded }));
+  } catch { /* storage unavailable */ }
+}
+function withRememberedExcluded(taskId, savedSections, meta) {
+  if (savedSections?.some(s => 'excluded' in s)) return meta; // the backend has it
+  try {
+    const local = JSON.parse(window.localStorage.getItem(excludedKey(taskId)) || 'null');
+    if (!local || local.count !== meta.length || !Array.isArray(local.excluded)) return meta;
+    return meta.map((m, i) => (local.excluded.includes(i) ? { ...m, excluded: true } : m));
+  } catch {
+    return meta;
+  }
 }
 
 function readFile(file) {
@@ -152,7 +173,7 @@ export default function Editor() {
         const saved = slicesFromSaved(result.slices, W, H);
         let next;
         if (saved) {
-          next = { ...saved, source: 'saved' };
+          next = { ...saved, meta: withRememberedExcluded(taskId, result.slices?.sections, saved.meta), source: 'saved' };
         } else {
           next = proposeSlices(canvas, result.detections, SLICING);
         }
@@ -261,6 +282,12 @@ export default function Editor() {
   const editCuts = useCallback((next) => { setCuts(next); setSaveMessage(null); setEdited(true); }, []);
   const editMeta = useCallback((next) => { setMeta(onlyLastFooter(next)); setSaveMessage(null); setEdited(true); }, []);
 
+  const toggleExcluded = (i) => editMeta(meta.map((m, k) => {
+    if (k !== i) return m;
+    const { excluded, ...rest } = m;
+    return excluded ? rest : { ...rest, excluded: true };
+  }));
+
   const setClassOf = (i, clsId) => editMeta(meta.map((m, k) => (k === i ? { ...m, cls: clsId } : m)));
 
   // Each click adds an evenly spaced column (max MAX_COLUMNS), then back to one.
@@ -296,6 +323,7 @@ export default function Editor() {
       const response = await saveSlices(taskId, payload, undefined, { keepalive });
       const slices = response?.slices || payload;
       setSavedSnapshot(snapshot);
+      rememberExcluded(taskId, m);
       setProposalSource('saved');
       setSaveMessage({ kind: 'ok', text: 'Saved', manual });
       if (userId && proj) {
@@ -404,6 +432,9 @@ export default function Editor() {
   }
 
   const boundaries = [0, ...cuts, image.height];
+  const sliceCount = boundaries.length - 1;
+  const includedCount = meta.slice(0, sliceCount).filter(m => !m?.excluded).length;
+  const someExcluded = includedCount < sliceCount;
   const sourceLabel = {
     saved: 'Your saved slices',
     model: "Model's proposal (not saved yet)",
@@ -448,7 +479,25 @@ export default function Editor() {
               const cls = classOf(m.cls);
               const columns = m.xCuts.length + 1;
               return (
-                <div key={i} className="slice-item">
+                <div
+                  key={i}
+                  className={`slice-item ${m.excluded ? 'is-excluded' : ''}`}
+                  onKeyDown={(e) => {
+                    // X includes or leaves out the slice whose row has focus.
+                    if ((e.key === 'x' || e.key === 'X') && !e.metaKey && !e.ctrlKey && !e.altKey && e.target.tagName !== 'SELECT') {
+                      e.preventDefault();
+                      toggleExcluded(i);
+                    }
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    className="slice-item-include"
+                    checked={!m.excluded}
+                    onChange={() => toggleExcluded(i)}
+                    aria-label={`Include slice ${i + 1} in the download`}
+                    title="Include in the download (X)"
+                  />
                   <span className="slice-item-dot" style={{ backgroundColor: cls.color }} aria-hidden="true" />
                   <select
                     value={m.cls}
@@ -476,7 +525,7 @@ export default function Editor() {
                     {columns}
                   </button>
                   <span className="slice-item-size">
-                    {y1 - y0}px
+                    {m.excluded ? 'Skipped' : `${y1 - y0}px`}
                     {y1 - y0 > OUTLOOK_LIMIT && (
                       <span className="slice-item-warn" title={`Taller than ${OUTLOOK_LIMIT}px; Outlook may crop it`}>
                         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
@@ -513,10 +562,15 @@ export default function Editor() {
               type="button"
               className={`btn btn--primary download-btn ${downloaded ? 'is-confirmed' : ''}`}
               onClick={handleDownloadZip}
-              disabled={downloading || rects.length === 0}
+              disabled={downloading || rects.length === 0 || includedCount === 0}
             >
-              {downloading ? 'Creating ZIP…' : downloaded ? <><CheckIcon />Downloaded</> : 'Download ZIP'}
+              {downloading
+                ? 'Creating ZIP…'
+                : downloaded
+                  ? <><CheckIcon />Downloaded</>
+                  : someExcluded ? `Download ${includedCount} of ${sliceCount} slices` : 'Download ZIP'}
             </button>
+            {includedCount === 0 && <p className="autosave-note">Tick at least one slice to download.</p>}
             <button type="button" className="reset-link" onClick={resetToModel}>
               Reset to suggested slices
             </button>

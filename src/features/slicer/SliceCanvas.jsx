@@ -199,7 +199,11 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
     nextCuts.splice(insertAt, 0, y);
     const nextMeta = [...meta];
     const source = nextMeta[insertAt] || { cls: 1, xCuts: [] };
-    nextMeta.splice(insertAt + 1, 0, { cls: source.cls, xCuts: [...source.xCuts] });
+    nextMeta.splice(insertAt + 1, 0, {
+      cls: source.cls,
+      xCuts: [...source.xCuts],
+      ...(source.excluded ? { excluded: true } : {}) // both halves keep the choice
+    });
     onCutsChange(nextCuts);
     onMetaChange(onlyLastFooter(nextMeta)); // splitting the footer: the upper part becomes Body
   };
@@ -216,6 +220,15 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
 
   const setClassOf = (i, clsId) => {
     onMetaChange(meta.map((m, k) => (k === i ? { ...m, cls: clsId } : m)));
+  };
+
+  // Include or leave a slice out of the download.
+  const toggleExcluded = (i) => {
+    onMetaChange(meta.map((m, k) => {
+      if (k !== i) return m;
+      const { excluded, ...rest } = m;
+      return excluded ? rest : { ...rest, excluded: true };
+    }));
   };
 
   // Columns are always equal widths: changing the count re-spaces every divider.
@@ -385,7 +398,7 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
               key={`band-${i}`}
               className={`slicer-band ${
                 (dragIdx !== null && (i === dragIdx || i === dragIdx + 1)) || (dragV !== null && dragV.slice === i) ? 'is-near' : ''
-              }`}
+              } ${m.excluded ? 'is-excluded' : ''}`}
               style={{ top: y0 * scale, height: (y1 - y0) * scale, background: `${cls.color}1F`, boxShadow: `inset 4px 0 0 ${cls.color}` }}
             >
               {m.xCuts.map((x, j) => (
@@ -406,7 +419,26 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
                   <div className="slicer-col-grip" style={{ background: cls.color }}>⠿</div>
                 </div>
               ))}
-              <div className="slicer-band-tag" onDoubleClick={(e) => e.stopPropagation()}>
+              <div
+                className="slicer-band-tag"
+                onDoubleClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => {
+                  // X includes or leaves out this slice (not while a menu is open).
+                  if ((e.key === 'x' || e.key === 'X') && !e.metaKey && !e.ctrlKey && !e.altKey && e.target.tagName !== 'SELECT') {
+                    e.preventDefault();
+                    toggleExcluded(i);
+                  }
+                }}
+              >
+                <label className="slicer-include" title="Include this slice in the download (X)">
+                  <input
+                    type="checkbox"
+                    checked={!m.excluded}
+                    onChange={() => toggleExcluded(i)}
+                    aria-label={`Include slice ${i + 1} in the download`}
+                  />
+                  <span aria-hidden="true">{m.excluded ? 'Skipped' : 'Export'}</span>
+                </label>
                 <select
                   value={m.cls}
                   onChange={(e) => setClassOf(i, Number(e.target.value))}
@@ -513,7 +545,7 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
       </div>
       <p className="slicer-hint">
         Drag the blue tabs to move cuts, double-click to add one, and press × on a tab to merge that slice upward.
-        The columns button on a slice cycles 1 to {MAX_COLUMNS} columns.
+        The columns button on a slice cycles 1 to {MAX_COLUMNS} columns. Untick Export to leave a slice out of the download.
         <br />
         Pinch or ⌘/Ctrl + scroll to zoom. Hold Space and drag to pan.
       </p>

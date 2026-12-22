@@ -340,7 +340,8 @@ export function slicesFromSaved(saved, W, H) {
   }
   const meta = sections.map(s => ({
     cls: Number.isInteger(s.cls) && s.cls >= 0 && s.cls < CLASSES.length ? s.cls : DEFAULT_CLASS_ID,
-    xCuts: Array.isArray(s.x_cuts) ? s.x_cuts.map(Number).filter(x => x > 0 && x < W) : []
+    xCuts: Array.isArray(s.x_cuts) ? s.x_cuts.map(Number).filter(x => x > 0 && x < W) : [],
+    ...(s.excluded === true ? { excluded: true } : {})
   }));
   return { cuts, meta };
 }
@@ -353,7 +354,9 @@ export function toSavePayload(cuts, meta, W, H) {
     cuts: cuts.map(Math.round),
     sections: meta.map(m => ({
       cls: m.cls,
-      x_cuts: [...(m.xCuts || [])].map(Math.round).sort((a, b) => a - b)
+      x_cuts: [...(m.xCuts || [])].map(Math.round).sort((a, b) => a - b),
+      // Left out of the download. Sent only when true, so older saves read the same.
+      ...(m.excluded ? { excluded: true } : {})
     }))
   };
 }

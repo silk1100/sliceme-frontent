@@ -6,6 +6,9 @@
 //   can't add detail the design file doesn't have.
 // format: 'png' (default, keeps transparency) or 'jpg' (smaller; transparent
 //   areas become white, since JPG has no transparency).
+// Slices whose meta has excluded: true are left out. The others keep their
+// numbers (slice_02 stays slice_02 when slice_01 is left out), so file names
+// still match images already uploaded to an email platform.
 import JSZip from 'jszip';
 import { classOf } from './classes';
 import { sliceRects } from './geometry';
@@ -19,7 +22,8 @@ const JPG_BACKGROUND = '#ffffff';
 export async function downloadSlicesZip({ source, width, height, cuts, meta, filename, scale = 1, format = 'png' }) {
   if (!EXPORT_SCALES.includes(scale)) scale = 1;
   if (!EXPORT_FORMATS.includes(format)) format = 'png';
-  const rects = sliceRects(cuts, meta, width, height);
+  const rects = sliceRects(cuts, meta, width, height).filter(r => !meta[r.sliceIndex]?.excluded);
+  if (rects.length === 0) throw new Error('No slices are selected for download.');
   const zip = new JSZip();
   const base = (filename || 'design').replace(/\.[^/.]+$/, '').replace(/\s+/g, '_');
   const canvas = document.createElement('canvas');
@@ -56,7 +60,12 @@ export async function downloadSlicesZip({ source, width, height, cuts, meta, fil
   }
 
   // x0/x1/y0/y1 are in the design's own pixels; width/height are the exported file's.
-  zip.file('manifest.json', JSON.stringify({ filename, width, height, scale, format, slices: manifestSlices }, null, 2));
+  const excluded = meta.flatMap((m, i) => (m?.excluded ? [i + 1] : []));
+  zip.file('manifest.json', JSON.stringify({
+    filename, width, height, scale, format,
+    slices: manifestSlices.filter(Boolean),
+    ...(excluded.length ? { excluded_slices: excluded } : {})
+  }, null, 2));
 
   const content = await zip.generateAsync({ type: 'blob' });
   const link = document.createElement('a');

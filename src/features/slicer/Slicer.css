@@ -384,3 +384,49 @@
 /* Zoomed far out (Fit all): hide the slice type and column chips, keep the
    cuts. They come back on zooming in; the side panel always has them. */
 .slicer-stage.is-overview .slicer-band-tag { display: none; }
+
+/* Include / leave out of the download. A left-out slice is dimmed with a
+   dashed outline; its tag stays readable so it can be ticked back on. */
+.slicer-include {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 28px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--ink-dark);
+  border-radius: var(--radius);
+  background: var(--overlay-chip);
+  color: var(--ink-dark);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.slicer-include::before { content: ''; position: absolute; inset: -8px -4px; }
+
+.slicer-include input {
+  position: relative; /* above the label's enlarged tap area */
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.slicer-include:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.slicer-band.is-excluded {
+  background: repeating-linear-gradient(-45deg, transparent 0 8px, rgba(0, 0, 0, 0.06) 8px 16px) !important;
+  box-shadow: none !important;
+  outline: 2px dashed var(--ink);
+  outline-offset: -2px;
+}
+
+.slicer-band.is-excluded::after { opacity: 1; }
+.slicer-band.is-excluded .slicer-band-tag { z-index: 3; }

@@ -185,6 +185,31 @@
   color: var(--error-text);
 }
 
+/* Include in the download. A left-out row loses its fill, gets a dashed
+   outline and says Skipped; text keeps full contrast. */
+.slice-item-include {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.slice-item-include:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.slice-item.is-excluded {
+  background-color: transparent;
+  outline: 1px dashed var(--line-strong);
+  outline-offset: -1px;
+}
+
+.slice-item.is-excluded .slice-item-dot { opacity: 0.35; }
+.slice-item.is-excluded .slice-item-size { font-style: italic; }
+
 /* ---- actions ---- */
 .sidebar-actions {
   display: flex;
