@@ -19,6 +19,7 @@ import {
 } from '../lib/sessionStore';
 import { submitPrediction, getTaskStatus, getMe, isQuotaExceeded, fetchPredictions } from '../lib/api';
 import './Projects.css';
+import { fitForUpload } from '../lib/uploadImage';
 
 const UPLOAD_STATE_KEY = '__upload_state';
 const TERMINAL = ['completed', 'failed'];
@@ -300,7 +301,10 @@ export default function Projects() {
 
     try {
       const blob = await (await fetch(upload.imageDataUrl)).blob();
-      const data = await submitPrediction(new File([blob], upload.file.name, { type: upload.file.type }));
+      // Over the server's limit? Send a lighter copy at the same size; the
+      // original stays here for the editor and export.
+      const { file } = await fitForUpload(blob, upload.file.name, upload.file.type || blob.type);
+      const data = await submitPrediction(file);
       if (!data?.task_id) throw new Error('The server did not start slicing. Please try again.');
       setUploads(prev => prev.map(u => (u.id === uploadId ? { ...u, taskId: data.task_id } : u)));
       refreshQuota();
