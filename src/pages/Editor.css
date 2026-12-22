@@ -210,6 +210,33 @@
 .slice-item.is-excluded .slice-item-dot { opacity: 0.35; }
 .slice-item.is-excluded .slice-item-size { font-style: italic; }
 
+/* The All tick box above the slice list. */
+.slice-list-all {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-2) calc(var(--space-2) + var(--space-3)) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.slice-list-all-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.slice-list-all-count {
+  font-size: var(--text-xs);
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---- actions ---- */
 .sidebar-actions {
   display: flex;

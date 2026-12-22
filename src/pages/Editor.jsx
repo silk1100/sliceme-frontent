@@ -288,6 +288,16 @@ export default function Editor() {
     return excluded ? rest : { ...rest, excluded: true };
   }));
 
+  // The All tick box: everything included -> skip all; otherwise include all.
+  const toggleAllExcluded = () => {
+    const allIncluded = meta.every(m => !m.excluded);
+    editMeta(meta.map(m => {
+      const next = { ...m };
+      if (allIncluded) next.excluded = true; else delete next.excluded;
+      return next;
+    }));
+  };
+
   const setClassOf = (i, clsId) => editMeta(meta.map((m, k) => (k === i ? { ...m, cls: clsId } : m)));
 
   // Each click adds an evenly spaced column (max MAX_COLUMNS), then back to one.
@@ -470,6 +480,20 @@ export default function Editor() {
                 {undetected === 1 ? '1 area was' : `${undetected} areas were`} not recognised and set to Body. Please check the slice types.
               </div>
             )}
+          </div>
+
+          <div className="slice-list-all">
+            <label className="slice-list-all-label">
+              <input
+                ref={el => { if (el) el.indeterminate = includedCount > 0 && someExcluded; }}
+                type="checkbox"
+                className="slice-item-include"
+                checked={!someExcluded}
+                onChange={toggleAllExcluded}
+              />
+              All slices
+            </label>
+            <span className="slice-list-all-count">{includedCount} of {sliceCount} in download</span>
           </div>
 
           <div className="slice-list">
