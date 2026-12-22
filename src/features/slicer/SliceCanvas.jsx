@@ -202,7 +202,8 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
     nextMeta.splice(insertAt + 1, 0, {
       cls: source.cls,
       xCuts: [...source.xCuts],
-      ...(source.excluded ? { excluded: true } : {}) // both halves keep the choice
+      ...(source.excluded ? { excluded: true } : {}), // both halves keep the choice
+      ...(source.format ? { format: source.format } : {})
     });
     onCutsChange(nextCuts);
     onMetaChange(onlyLastFooter(nextMeta)); // splitting the footer: the upper part becomes Body

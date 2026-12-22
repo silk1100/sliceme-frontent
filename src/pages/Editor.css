@@ -132,7 +132,7 @@
 
 .slice-item-class {
   flex: 1 1 auto;
-  min-width: 0;
+  min-width: 88px; /* keep the slice type readable when the row is busy */
   min-height: 32px;
   padding: 0 var(--space-2);
   border: 1px solid var(--line-strong);
@@ -209,6 +209,28 @@
 
 .slice-item.is-excluded .slice-item-dot { opacity: 0.35; }
 .slice-item.is-excluded .slice-item-size { font-style: italic; }
+
+/* Per slice file format (PNG / JPG). An override the user set gets the
+   accent border; an Auto pick stays quiet. */
+.slice-item-format {
+  min-width: 44px;
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-field);
+  background: none;
+  color: var(--ink-dim);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.slice-item-format:hover { border-color: var(--ink-dim); color: var(--ink); }
+.slice-item-format.is-set { border-color: var(--accent); color: var(--ink); }
+.slice-item-format:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* The All tick box above the slice list. */
 .slice-list-all {

@@ -341,7 +341,8 @@ export function slicesFromSaved(saved, W, H) {
   const meta = sections.map(s => ({
     cls: Number.isInteger(s.cls) && s.cls >= 0 && s.cls < CLASSES.length ? s.cls : DEFAULT_CLASS_ID,
     xCuts: Array.isArray(s.x_cuts) ? s.x_cuts.map(Number).filter(x => x > 0 && x < W) : [],
-    ...(s.excluded === true ? { excluded: true } : {})
+    ...(s.excluded === true ? { excluded: true } : {}),
+    ...(s.format === 'png' || s.format === 'jpg' ? { format: s.format } : {})
   }));
   return { cuts, meta };
 }
@@ -356,7 +357,9 @@ export function toSavePayload(cuts, meta, W, H) {
       cls: m.cls,
       x_cuts: [...(m.xCuts || [])].map(Math.round).sort((a, b) => a - b),
       // Left out of the download. Sent only when true, so older saves read the same.
-      ...(m.excluded ? { excluded: true } : {})
+      ...(m.excluded ? { excluded: true } : {}),
+      // A per-slice file format override; sent only when someone set one.
+      ...(m.format === 'png' || m.format === 'jpg' ? { format: m.format } : {})
     }))
   };
 }

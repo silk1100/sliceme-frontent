@@ -29,7 +29,7 @@ import {
   slicesFromSaved,
   toSavePayload
 } from '../features/slicer/geometry';
-import { downloadSlicesZip, EXPORT_FORMATS, EXPORT_SCALES } from '../features/slicer/exportZip';
+import { autoFormats, downloadSlicesZip, EXPORT_FORMATS, EXPORT_SCALES, formatOfSlice } from '../features/slicer/exportZip';
 import './Editor.css';
 
 // Fixed slicing settings (tuned by hand; not user-adjustable):
@@ -51,25 +51,32 @@ function readExportSettings() {
 }
 
 function snapshotOf(cuts, meta) {
-  return JSON.stringify({ cuts, meta: meta.map(m => ({ cls: m.cls, xCuts: m.xCuts, excluded: !!m.excluded })) });
+  return JSON.stringify({ cuts, meta: meta.map(m => ({ cls: m.cls, xCuts: m.xCuts, excluded: !!m.excluded, format: m.format || null })) });
 }
 
-// Which slices are left out of the download is saved with the project. Until
-// the backend keeps that field, a copy is kept in this browser too and used
-// when the saved slices come back without it.
+// Which slices are left out of the download, and any per-slice file format,
+// are saved with the project. Until the backend keeps those fields, a copy is
+// kept in this browser too and used when the saved slices come back without them.
 const excludedKey = taskId => `slice:excluded:${taskId}`;
 function rememberExcluded(taskId, meta) {
   try {
     const excluded = meta.flatMap((m, i) => (m.excluded ? [i] : []));
-    window.localStorage.setItem(excludedKey(taskId), JSON.stringify({ count: meta.length, excluded }));
+    const formats = Object.fromEntries(meta.flatMap((m, i) => (m.format ? [[i, m.format]] : [])));
+    window.localStorage.setItem(excludedKey(taskId), JSON.stringify({ count: meta.length, excluded, formats }));
   } catch { /* storage unavailable */ }
 }
 function withRememberedExcluded(taskId, savedSections, meta) {
-  if (savedSections?.some(s => 'excluded' in s)) return meta; // the backend has it
+  const serverHas = key => savedSections?.some(s => key in s); // the backend keeps it
   try {
     const local = JSON.parse(window.localStorage.getItem(excludedKey(taskId)) || 'null');
-    if (!local || local.count !== meta.length || !Array.isArray(local.excluded)) return meta;
-    return meta.map((m, i) => (local.excluded.includes(i) ? { ...m, excluded: true } : m));
+    if (!local || local.count !== meta.length) return meta;
+    return meta.map((m, i) => {
+      let next = m;
+      if (!serverHas('excluded') && Array.isArray(local.excluded) && local.excluded.includes(i)) next = { ...next, excluded: true };
+      const f = local.formats?.[i];
+      if (!serverHas('format') && (f === 'png' || f === 'jpg')) next = { ...next, format: f };
+      return next;
+    });
   } catch {
     return meta;
   }
@@ -378,6 +385,21 @@ export default function Editor() {
     [cuts, meta, image]
   );
 
+  // What Auto would pick for each slice; used for Per slice rows too.
+  const autoPicks = useMemo(
+    () => (sourceCanvas && image && (exportSettings.format === 'auto' || exportSettings.format === 'per-slice')
+      ? autoFormats(sourceCanvas, cuts, image.width, image.height)
+      : []),
+    [sourceCanvas, image, cuts, exportSettings.format]
+  );
+  const perSlice = exportSettings.format === 'per-slice';
+  const setFormatOf = (i, format) => editMeta(meta.map((m, k) => {
+    if (k !== i) return m;
+    const next = { ...m };
+    if (format === autoPicks[i]) delete next.format; else next.format = format; // matching Auto needs no override
+    return next;
+  }));
+
   const handleDownloadZip = async () => {
     const source = sourceCanvas;
     if (!source || !image) return;
@@ -548,8 +570,23 @@ export default function Editor() {
                     </svg>
                     {columns}
                   </button>
-                  <span className="slice-item-size">
-                    {m.excluded ? 'Skipped' : `${y1 - y0}px`}
+                  {perSlice && !m.excluded && (() => {
+                    const f = formatOfSlice('per-slice', m, autoPicks[i]);
+                    const other = f === 'png' ? 'jpg' : 'png';
+                    return (
+                      <button
+                        type="button"
+                        className={`slice-item-format ${m.format ? 'is-set' : ''}`}
+                        onClick={() => setFormatOf(i, other)}
+                        title={`File format${m.format ? '' : ' (Auto pick)'}. Click for ${other.toUpperCase()}`}
+                        aria-label={`Slice ${i + 1} file format: ${f.toUpperCase()}${m.format ? '' : ', Auto pick'}. Change to ${other.toUpperCase()}`}
+                      >
+                        {f.toUpperCase()}
+                      </button>
+                    );
+                  })()}
+                  <span className="slice-item-size" title={`${y1 - y0}px tall`}>
+                    {m.excluded ? 'Skipped' : perSlice ? null : `${y1 - y0}px`}
                     {y1 - y0 > OUTLOOK_LIMIT && (
                       <span className="slice-item-warn" title={`Taller than ${OUTLOOK_LIMIT}px; Outlook may crop it`}>
                         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
