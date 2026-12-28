@@ -11,8 +11,46 @@ const MANAGED_STATUSES = ['active', 'trialing', 'past_due', 'unpaid', 'paused'];
 
 const PLAN_FEATURES = {
   free: ['Slice editor and ZIP export', 'No card needed'],
-  pro: ['Slice editor and ZIP export', 'Cancel any time']
+  pro: ['Slice editor and ZIP export', '2x and Auto-format export', 'Cancel any time']
 };
+
+// What each paid tier costs, shown on its card. Prices exclude tax, which
+// Stripe adds at checkout from the customer's address. Keep in step with the
+// prices in Stripe (lookup keys pro_monthly / pro_yearly).
+const PLAN_PRICING = {
+  pro: { monthly: 19, yearlyPerMonth: 15, unit: 'per seat / month', note: 'Each seat is one person. Team billing on one invoice is coming soon.' }
+};
+
+// Shown on every tier past Free.
+const ESP_COMING_SOON = 'ESP connectors (Braze, Klaviyo and more), coming soon';
+
+// Tiers that can't be bought in the app yet: the button opens an email to us.
+const CONTACT_TIERS = [
+  {
+    key: 'agency',
+    label: 'Agency',
+    price: '$99',
+    unit: 'per month',
+    summary: '3 seats and 5 client workspaces',
+    features: ['Everything in Pro', 'A workspace for each client brand', 'Extra seats and client workspaces as add-ons'],
+    action: 'Join the waitlist',
+    subject: 'Agency plan waitlist',
+    body: 'Hi SLICE team,\n\nPlease add me to the Agency waitlist.\n\nAgency name:\nNumber of people:\nNumber of client brands:\nEmail platforms we use:\n'
+  },
+  {
+    key: 'enterprise',
+    label: 'Enterprise',
+    price: 'Custom',
+    unit: '',
+    summary: 'For larger brands and teams',
+    features: ['A slicing model trained on your designs', 'Unlimited seats and workspaces', 'SSO, security review and a data processing agreement'],
+    action: 'Contact us',
+    subject: 'Enterprise enquiry',
+    body: 'Hi SLICE team,\n\nWe would like to talk about Enterprise.\n\nCompany:\nTeam size:\nEmail platforms we use:\nWhat we need:\n'
+  }
+];
+
+const contactHref = (subject, body) => `${supportMailto(subject)}&body=${encodeURIComponent(body)}`;
 
 function formatDate(value) {
   return value
@@ -172,13 +210,24 @@ export default function Billing() {
               return (
                 <section key={plan.key} className={`billing-panel billing-plan ${isActive ? 'active' : ''}`}>
                   <h2 className="display display--h3">{plan.label}</h2>
-                  <div className="billing-quota">
-                    <strong>{plan.monthly_quota}</strong> images per month
-                  </div>
+                  {PLAN_PRICING[plan.key] ? (
+                    <div className="billing-price">
+                      <strong>${PLAN_PRICING[plan.key].monthly}</strong> {PLAN_PRICING[plan.key].unit}
+                      <span className="billing-price-tax">plus applicable tax</span>
+                      <span className="billing-price-alt">
+                        or ${PLAN_PRICING[plan.key].yearlyPerMonth}/month billed yearly (coming soon)
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="billing-price"><strong>$0</strong> forever</div>
+                  )}
+                  <div className="billing-quota-line">{plan.monthly_quota} images per month</div>
+                  {PLAN_PRICING[plan.key]?.note && <p className="billing-plan-note">{PLAN_PRICING[plan.key].note}</p>}
                   <ul>
                     {(PLAN_FEATURES[plan.key] ?? []).map(feature => (
                       <li key={feature}>{feature}</li>
                     ))}
+                    {plan.key !== 'free' && <li className="billing-soon">{ESP_COMING_SOON}</li>}
                   </ul>
                   {isActive ? (
                     <div className="billing-current">Your plan</div>
@@ -192,8 +241,8 @@ export default function Billing() {
                         {busy === plan.key ? 'Opening…' : `Upgrade to ${plan.label}`}
                       </button>
                       <p className="billing-renewal">
-                        Renews automatically every month at the price shown at checkout until you cancel. Cancel any
-                        time from this page (Manage billing). <Link to="/refunds">Refund Policy</Link>.
+                        Renews automatically every month at the price shown at checkout, plus applicable tax, until you
+                        cancel. Cancel any time from this page (Manage billing). <Link to="/refunds">Refund Policy</Link>.
                       </p>
                     </>
                   ) : plan.key !== 'free' && !isManaged ? (
@@ -202,8 +251,26 @@ export default function Billing() {
                 </section>
               );
             })}
+
+            {CONTACT_TIERS.map(tier => (
+              <section key={tier.key} className="billing-panel billing-plan">
+                <h2 className="display display--h3">{tier.label}</h2>
+                <div className="billing-price">
+                  <strong>{tier.price}</strong> {tier.unit}
+                  {tier.unit && <span className="billing-price-tax">plus applicable tax</span>}
+                </div>
+                <div className="billing-quota-line">{tier.summary}</div>
+                <ul>
+                  {tier.features.map(feature => <li key={feature}>{feature}</li>)}
+                  <li className="billing-soon">{ESP_COMING_SOON}</li>
+                </ul>
+                <a className="btn btn--quiet" href={contactHref(tier.subject, tier.body)}>{tier.action}</a>
+                <p className="billing-renewal">Opens an email to {SUPPORT_EMAIL}.</p>
+              </section>
+            ))}
           </div>
           <p className="billing-legal">
+            Prices are in US dollars and exclude applicable tax, which is shown before you pay.
             Paid plans renew monthly until cancelled; cancel any time here. See the <Link to="/terms">Terms of Service</Link>,{' '}
             <Link to="/refunds">Refund Policy</Link> and <Link to="/privacy">Privacy Policy</Link>. Billing questions: <a href={supportMailto('Billing question')}>{SUPPORT_EMAIL}</a>.
           </p>

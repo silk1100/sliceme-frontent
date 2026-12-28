@@ -97,7 +97,7 @@
 /* Plan cards: equal columns; the current plan gets the green edge. */
 .billing-plans {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr)); /* four tiers: two by two */
   gap: var(--space-5);
 }
 
@@ -121,6 +121,43 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
+
+.billing-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--ink-dim);
+}
+
+.billing-price strong {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--text-h2);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.billing-price-tax,
+.billing-price-alt {
+  flex-basis: 100%;
+  font-size: var(--text-xs);
+}
+
+.billing-quota-line {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.billing-plan-note {
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--ink-dim);
+}
+
+.billing-soon { color: var(--ink-dim); }
 
 .billing-plan ul {
   display: flex;
@@ -188,4 +225,8 @@
 @media (max-width: 600px) {
   .billing-page main { padding: var(--space-6) var(--space-4) var(--space-12); }
   .billing-panel { padding: var(--space-5); }
+}
+
+@media (max-width: 720px) {
+  .billing-plans { grid-template-columns: 1fr; }
 }
