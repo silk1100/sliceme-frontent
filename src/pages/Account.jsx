@@ -113,7 +113,7 @@ export default function Account() {
                 <div
                   className="account-meter"
                   role="progressbar"
-                  aria-label="Images used this period"
+                  aria-label="Emails used this period"
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={usedPercent}
@@ -121,7 +121,7 @@ export default function Account() {
                   <div className={`account-meter-fill ${used >= total && total > 0 ? 'full' : ''}`} style={{ width: `${usedPercent}%` }} />
                 </div>
                 <div className="account-row account-dim">
-                  <span>{used} of {total} images used</span>
+                  <span>{used} of {total} emails used</span>
                   {me.usage_period_end && <span>Resets {formatDate(me.usage_period_end)}</span>}
                 </div>
               </>

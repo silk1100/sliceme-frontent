@@ -185,7 +185,7 @@ export default function Billing() {
                 <div
                   className="billing-meter"
                   role="progressbar"
-                  aria-label="Images used this period"
+                  aria-label="Emails used this period"
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={usedPercent}
@@ -196,7 +196,7 @@ export default function Billing() {
                   />
                 </div>
                 <div className="billing-row billing-dim">
-                  <span>{usage.quota_used} of {usage.quota_total} images used</span>
+                  <span>{usage.quota_used} of {usage.quota_total} emails used</span>
                   <span>Resets {formatDate(usage.period_end)}</span>
                 </div>
               </>
@@ -221,7 +221,7 @@ export default function Billing() {
                   ) : (
                     <div className="billing-price"><strong>$0</strong> forever</div>
                   )}
-                  <div className="billing-quota-line">{plan.monthly_quota} images per month</div>
+                  <div className="billing-quota-line">{plan.monthly_quota} emails per month</div>
                   {PLAN_PRICING[plan.key]?.note && <p className="billing-plan-note">{PLAN_PRICING[plan.key].note}</p>}
                   <ul>
                     {(PLAN_FEATURES[plan.key] ?? []).map(feature => (
@@ -265,7 +265,6 @@ export default function Billing() {
                   <li className="billing-soon">{ESP_COMING_SOON}</li>
                 </ul>
                 <a className="btn btn--quiet" href={contactHref(tier.subject, tier.body)}>{tier.action}</a>
-                <p className="billing-renewal">Opens an email to {SUPPORT_EMAIL}.</p>
               </section>
             ))}
           </div>

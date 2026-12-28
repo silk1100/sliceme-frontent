@@ -383,10 +383,10 @@ export default function Projects() {
           {quota && (
             <div className={`quota-banner ${quota.remaining === 0 ? 'quota-empty' : ''}`} role="status">
               {quota.remaining === 0
-                ? `You have used all ${quota.total} images for this period${
+                ? `You have used all ${quota.total} emails for this period${
                     quota.enforced && quota.plan === 'free' ? '. Upgrade your plan to continue.' : '.'
                   }`
-                : `${quota.remaining} of ${quota.total} images left this period`}
+                : `${quota.remaining} of ${quota.total} emails left this period`}
               {quota.periodEnd && <span className="quota-reset">Resets {formatDate(quota.periodEnd)}</span>}
               {quota.plan === 'free' && <Link to="/billing" className="quota-link">View plans</Link>}
             </div>
