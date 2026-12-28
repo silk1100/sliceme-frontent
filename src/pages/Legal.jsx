@@ -60,7 +60,7 @@ const TERMS = [
 
 const PRIVACY = [
   ['Summary', <>
-    <p>We collect what we need to run {PRODUCT}: your account email, the designs you upload and the slices you make, your plan and usage, and payment status from Stripe. We don’t sell your data or use it for advertising.</p>
+    <p>We collect what we need to run {PRODUCT}: your account email, the designs you upload and the slices you make, your plan and usage, payment status from Stripe, and cookie-free visitor statistics. We don’t sell your data or use it for advertising.</p>
   </>],
   ['What we collect', <>
     <ul>
@@ -68,17 +68,18 @@ const PRIVACY = [
       <li><strong>Designs and results:</strong> the images you upload are sent to our servers to detect sections; the detection results, file names, image sizes and the slices you save are stored with your account.</li>
       <li><strong>Billing:</strong> your plan, subscription status and usage counts. Payments are processed by Stripe; we don’t receive or store your full card number.</li>
       <li><strong>Settings:</strong> small preferences saved to your account, such as projects you removed from your history.</li>
+      <li><strong>Visitor statistics:</strong> pages viewed, the site or campaign link that brought you here, approximate location, browser and device type, and key steps such as signing up, uploading or exporting. We don’t include your email address, designs, file names or account ID.</li>
       <li><strong>Support:</strong> anything you send us at <Mail />.</li>
     </ul>
   </>],
   ['Stored in your browser', <>
-    <p>To open your designs quickly, the app keeps copies of the images you uploaded and your sign-in session in your browser’s storage on that device. Signing out removes the design images from that browser. We don’t use advertising or tracking cookies, or any analytics. See the <Link to="/cookies">Cookie Policy</Link>.</p>
+    <p>To open your designs quickly, the app keeps copies of the images you uploaded and your sign-in session in your browser’s storage on that device. Signing out removes the design images from that browser. We don’t use advertising or tracking cookies. Our visitor statistics don’t store anything in your browser. See the <Link to="/cookies">Cookie Policy</Link>.</p>
   </>],
   ['How we use it', <>
     <p>To provide and improve the Service, process payments, enforce plan limits, keep the Service secure, and contact you about your account or important changes.</p>
   </>],
   ['Who we share it with', <>
-    <p>Only with providers that run parts of the Service for us: Supabase (accounts and data), Stripe (payments), Netlify (website hosting) and Render (API hosting). They may only use your data to provide their services to us. We may also share data if the law requires it.</p>
+    <p>Only with providers that run parts of the Service for us: Supabase (accounts and data), Stripe (payments), Netlify (website hosting), Render (API hosting) and Umami (visitor statistics). They may only use your data to provide their services to us. We may also share data if the law requires it.</p>
   </>],
   ['How long we keep it', <>
     <p>While your account is open. When you ask us to close your account, we delete your designs, results and account data within 30 days, except records we must keep by law (such as billing records).</p>
@@ -108,7 +109,7 @@ const PRIVACY = [
 
 const COOKIES = [
   ['Summary', <>
-    <p>{PRODUCT} doesn’t use advertising, analytics or tracking cookies. It stores only what it needs to work, and only in your browser.</p>
+    <p>{PRODUCT} doesn’t use advertising, analytics or tracking cookies. We count visits with Umami, which works without cookies. {PRODUCT} stores only what it needs to work, and only in your browser.</p>
   </>],
   ['What we store and why', <>
     <ul>
@@ -121,7 +122,7 @@ const COOKIES = [
     <p>When you upgrade, you pay on Stripe’s checkout page. Stripe sets its own cookies there to process the payment and prevent fraud; see <a href="https://stripe.com/legal/cookies-policy" rel="noreferrer">Stripe’s cookie policy</a>.</p>
   </>],
   ['Consent', <>
-    <p>Because we only use storage that is strictly necessary to provide the Service you request, we don’t show a cookie banner. If we ever add analytics or other optional cookies, we will ask for your consent first and update this page.</p>
+    <p>Because we only use storage that is strictly necessary to provide the Service you request, we don’t show a cookie banner. Our visitor statistics (Umami) don’t set cookies or store anything in your browser; the <Link to="/privacy">Privacy Policy</Link> lists what they include. If we ever add optional cookies, we will ask for your consent first and update this page.</p>
   </>],
   ['Your control', <>
     <p>You can clear this storage at any time by signing out or clearing your browser’s site data; you’ll need to sign in again and re-open designs with their original files.</p>

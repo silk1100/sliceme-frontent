@@ -20,6 +20,7 @@ import {
 import { submitPrediction, getTaskStatus, getMe, isQuotaExceeded, fetchPredictions } from '../lib/api';
 import './Projects.css';
 import { fitForUpload } from '../lib/uploadImage';
+import { trackEvent } from '../lib/analytics';
 
 const UPLOAD_STATE_KEY = '__upload_state';
 const TERMINAL = ['completed', 'failed'];
@@ -306,6 +307,7 @@ export default function Projects() {
       const { file } = await fitForUpload(blob, upload.file.name, upload.file.type || blob.type);
       const data = await submitPrediction(file);
       if (!data?.task_id) throw new Error('The server did not start slicing. Please try again.');
+      trackEvent('upload');
       setUploads(prev => prev.map(u => (u.id === uploadId ? { ...u, taskId: data.task_id } : u)));
       refreshQuota();
     } catch (err) {

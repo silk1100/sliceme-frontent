@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import { SUPPORT_EMAIL, supportMailto } from '../lib/site';
 import { getBillingOverview, startCheckout, openBillingPortal } from '../lib/api';
+import { trackEvent } from '../lib/analytics';
 import './Billing.css';
 
 // Subscriptions in these states are changed in Stripe's portal. The backend
@@ -113,6 +114,7 @@ export default function Billing() {
     setActionError(null);
     try {
       const { url } = await createPage();
+      if (key !== 'portal') trackEvent('checkout_started', { plan: key });
       window.location.assign(url);
     } catch (error) {
       setActionError(error.message || 'Could not open the payment page');

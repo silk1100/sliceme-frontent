@@ -12,6 +12,7 @@ import SliceCanvas from '../features/slicer/SliceCanvas';
 import { CLASSES, DEFAULT_CLASS_ID, onlyLastFooter } from '../features/slicer/classes';
 import { evenColumnCuts, proposeSlices } from '../features/slicer/geometry';
 import { downloadSlicesZip } from '../features/slicer/exportZip';
+import { trackEvent } from '../lib/analytics';
 import './HowItWorks.css';
 
 const SLICING = { tol: 20, minRun: 23 }; // same settings as the editor
@@ -178,6 +179,7 @@ export default function HowItWorks() {
     try {
       await downloadSlicesZip({ source: design.canvas, width: design.width, height: design.height, cuts, meta, filename: design.filename });
       setFlags(f => ({ ...f, exported: true }));
+      trackEvent('demo_export');
     } catch {
       setLoadError('The ZIP could not be created.');
     } finally {

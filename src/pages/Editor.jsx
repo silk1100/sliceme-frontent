@@ -32,6 +32,7 @@ import {
 import {
   autoFormats, downloadSlicesZip, estimateSizes, EXPORT_FORMATS, EXPORT_SCALES, formatBytes, formatOfSlice, HEAVY_SLICE_BYTES
 } from '../features/slicer/exportZip';
+import { trackEvent } from '../lib/analytics';
 import './Editor.css';
 
 // Fixed slicing settings (tuned by hand; not user-adjustable):
@@ -444,6 +445,7 @@ export default function Editor() {
     try {
       await downloadSlicesZip({ source, width: image.width, height: image.height, cuts, meta, filename: project?.filename, ...exportSettings });
       setDownloaded(true);
+      trackEvent('export');
       clearTimeout(downloadedTimer.current);
       downloadedTimer.current = setTimeout(() => setDownloaded(false), 2400);
     } catch (zipError) {

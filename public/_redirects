@@ -1,1 +1,14 @@
-/*    /index.html   200
+# App pages. Public pages are real files (tools/prerender.mjs) and need no rule.
+# Any other address gets 404.html. Add a line here for every new app route.
+/login            /app.html  200
+/register         /app.html  200
+/forgot-password  /app.html  200
+/reset-password   /app.html  200
+/auth/callback    /app.html  200
+/projects         /app.html  200
+/catalog          /app.html  200
+/upload           /app.html  200
+/editor/*         /app.html  200
+/billing          /app.html  200
+/billing/return   /app.html  200
+/account          /app.html  200

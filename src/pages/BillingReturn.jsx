@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import { getBillingOverview } from '../lib/api';
+import { trackEvent } from '../lib/analytics';
 import { SUPPORT_EMAIL } from '../lib/site';
 import './Billing.css';
 
@@ -29,6 +30,7 @@ export default function BillingReturn() {
         if (controller.signal.aborted) return;
         if (overview.current.is_paid) {
           setPhase('active');
+          trackEvent('subscribed', { plan: overview.current.plan_key });
           return;
         }
       } catch (error) {

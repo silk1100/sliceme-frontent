@@ -1,7 +1,8 @@
-# Page routing (SPA fallback) is in public/_redirects.
+# Page routing is in public/_redirects.
 # Set VITE_API_URL, VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Netlify.
+# VITE_UMAMI_WEBSITE_ID is optional: it turns on visitor statistics.
 [build]
-  command = "npm run build"
+  command = "npm run build && node tools/prerender.mjs"
   publish = "dist"
 
 [build.environment]

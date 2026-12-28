@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { trackEvent } from '../lib/analytics';
 import AuthLayout, { AuthField, AuthMessage } from '../components/AuthLayout';
 
 export default function Register() {
@@ -36,6 +37,7 @@ export default function Register() {
       const data = await signUp(email, password);
       const hasSession = Boolean(data?.session);
       setSuccess(true);
+      trackEvent('signup');
       if (hasSession) {
         navigate('/projects', { replace: true });
       }

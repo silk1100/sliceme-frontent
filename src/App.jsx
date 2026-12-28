@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './hooks/useAuth';
+import RouteEffects from './components/RouteEffects';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -37,7 +38,8 @@ function Home() {
   return <Landing />;
 }
 
-function AppRoutes() {
+// Also rendered to HTML at build time (entry-server.jsx).
+export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
@@ -102,6 +104,7 @@ function AppRoutes() {
 export default function App() {
   return (
     <BrowserRouter>
+      <RouteEffects />
       <AuthProvider>
         <AppRoutes />
       </AuthProvider>
