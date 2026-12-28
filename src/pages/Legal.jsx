@@ -36,7 +36,7 @@ const TERMS = [
     <p>{PRODUCT}, including its website, design, text, software, models and slicing methods, belongs to {COMPANY} and is protected by copyright and other laws. These Terms give you a personal right to use the Service as offered; they don’t transfer any ownership or grant any other rights. Your designs and slices stay yours, as set out under “Your designs”.</p>
   </>],
   ['Plans, billing and cancellation', <>
-    <p>Free and paid plans include a monthly number of images; the current limits are shown on the Plan page. Paid plans are billed in advance each month through Stripe and renew automatically until you cancel. You can cancel any time from the Plan page; your plan stays active until the end of the period you paid for. Refunds are covered by our <Link to="/refunds">Refund Policy</Link>. We will tell you in advance before changing prices for your plan.</p>
+    <p>Free and paid plans include a monthly number of emails (one uploaded design counts as one email); the current limits are shown on the Plan page. Paid plans are billed in advance each month through Stripe and renew automatically until you cancel. You can cancel any time from the Plan page; your plan stays active until the end of the period you paid for. Refunds are covered by our <Link to="/refunds">Refund Policy</Link>. We will tell you in advance before changing prices for your plan.</p>
   </>],
   ['Availability and changes', <>
     <p>We work to keep the Service running and accurate, but it is provided “as is”: section detection is automatic and can be wrong, so check your slices before you use them. We may change or discontinue features, and will give notice of changes that significantly affect paid plans.</p>

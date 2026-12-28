@@ -435,7 +435,7 @@ export default function Projects() {
                             className="btn btn--primary btn--sm slice-btn"
                             onClick={() => startSlicing(upload.id)}
                             disabled={upload.quotaExceeded}
-                            title={upload.quotaExceeded ? upload.error : 'Uses 1 image from your plan'}
+                            title={upload.quotaExceeded ? upload.error : 'Uses 1 email from your plan'}
                           >
                             {upload.quotaExceeded ? 'Quota reached' : 'Slice'}
                           </button>

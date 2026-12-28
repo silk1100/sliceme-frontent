@@ -11,7 +11,7 @@ const MANAGED_STATUSES = ['active', 'trialing', 'past_due', 'unpaid', 'paused'];
 
 const PLAN_FEATURES = {
   free: ['Slice editor and ZIP export', 'No card needed'],
-  pro: ['Slice editor and ZIP export', '2x and Auto-format export', 'Cancel any time']
+  pro: ['Slice editor and ZIP export', 'Cancel any time']
 };
 
 // What each paid tier costs, shown on its card. Prices exclude tax, which

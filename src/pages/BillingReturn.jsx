@@ -56,7 +56,7 @@ export default function BillingReturn() {
   const messages = {
     cancelled: ['Checkout cancelled', 'Your plan has not changed and you have not been charged.'],
     waiting: ['Confirming your plan…', 'This usually takes a few seconds.'],
-    active: ['Your plan is active', 'Your new image limit is ready to use.'],
+    active: ['Your plan is active', 'Your new email limit is ready to use.'],
     delayed: [
       'Still confirming your plan',
       `This is taking longer than usual. Check your plan again in a few minutes. You do not need to pay again. If it still hasn't updated, email ${SUPPORT_EMAIL}.`
