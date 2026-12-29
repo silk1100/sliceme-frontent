@@ -62,19 +62,19 @@ function formatDate(value) {
     : null;
 }
 
-// The renewal terms, shown right above the button they apply to. The wording
-// comes from the backend, which stores what was agreed to. California law wants
-// it to stand out: don't shrink, dim or move it below the button.
+// The renewal terms, right above the button they apply to. The wording comes
+// from the backend, which stores what was agreed to. California law wants the
+// terms clear and next to the consent: the terms are the checkbox's own label,
+// at full size and contrast, never below the button.
 function RenewalTerms({ terms, agreed, onChange, disabled }) {
   return (
-    <div className="billing-terms">
-      <strong>Automatic renewal terms</strong>
-      <p>{terms} See the <Link to="/refunds">Refund Policy</Link>.</p>
-      <label>
-        <input type="checkbox" checked={agreed} onChange={event => onChange(event.target.checked)} disabled={disabled} />
-        <span>I agree to these automatic renewal terms.</span>
-      </label>
-    </div>
+    <label className="billing-terms">
+      <input type="checkbox" checked={agreed} onChange={event => onChange(event.target.checked)} disabled={disabled} />
+      <span>
+        <strong>I agree to automatic renewal.</strong> {terms}{' '}
+        <Link to="/refunds">Refund Policy</Link>
+      </span>
+    </label>
   );
 }
 
@@ -376,7 +376,7 @@ export default function Billing() {
           <p className="billing-legal">
             Prices are in US dollars and exclude applicable tax, which is shown before you pay.
             Paid plans renew automatically until cancelled; cancel any time here. See the <Link to="/terms">Terms of Service</Link>,{' '}
-            <Link to="/refunds">Refund Policy</Link> and <Link to="/privacy">Privacy Policy</Link>. Billing questions: <a href={supportMailto('Billing question')}>{SUPPORT_EMAIL}</a>.
+            <Link to="/refunds">Refund Policy</Link> and <Link to="/privacy">Privacy Policy</Link>. Payments are sold through Link, Stripe’s checkout, which sends your receipts. Billing questions: <a href={supportMailto('Billing question')}>{SUPPORT_EMAIL}</a>.
           </p>
         </div>
       </main>

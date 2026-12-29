@@ -227,28 +227,25 @@
 /* Legally required to stand out from the text around it. */
 .billing-terms {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: 2px solid var(--line-strong);
-  border-radius: var(--radius-field);
-  font-size: var(--text-base);
-  line-height: 1.5;
-  color: var(--ink);
-}
-
-.billing-terms label {
-  display: flex;
   align-items: flex-start;
   gap: var(--space-2);
-  font-weight: 500;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--ink);
   cursor: pointer;
+}
+
+.billing-terms strong {
+  font-weight: 600;
 }
 
 .billing-terms input {
   flex: none;
-  margin-top: 0.3em;
+  width: 18px;
+  height: 18px;
+  margin-top: 0.15em;
   accent-color: var(--accent);
+  cursor: pointer;
 }
 
 .billing-manage {

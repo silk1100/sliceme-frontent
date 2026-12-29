@@ -36,7 +36,7 @@ const TERMS = [
     <p>{PRODUCT}, including its website, design, text, software, models and slicing methods, belongs to {COMPANY} and is protected by copyright and other laws. These Terms give you a personal right to use the Service as offered; they don’t transfer any ownership or grant any other rights. Your designs and slices stay yours, as set out under “Your designs”.</p>
   </>],
   ['Plans, billing and cancellation', <>
-    <p>Free and paid plans include a monthly number of emails (one uploaded design counts as one email); the current limits are shown on the Plan page. Paid plans are billed in advance through Stripe, each month or each year depending on what you choose, and renew automatically until you cancel. On yearly plans the allowance still resets every month, and unused emails don’t carry over. Switching from monthly to yearly takes effect right away: you pay for the year, less a credit for the unused part of your current month. Switching from yearly to monthly takes effect at the end of the year you paid for. You can cancel any time with the Cancel plan button on the Plan page; your plan stays active until the end of the period you paid for. Refunds are covered by our <Link to="/refunds">Refund Policy</Link>. If the price of your plan changes, we will email you between 7 and 30 days before the change takes effect and tell you how to cancel.</p>
+    <p>Free and paid plans include a monthly number of emails (one uploaded design counts as one email); the current limits are shown on the Plan page. Paid plans are sold through Link, the checkout run by our payment provider Stripe, which acts as the merchant of record: your receipts and invoices come from Link, and your card statement shows LINK.COM followed by SLICE. Plans are billed in advance, each month or each year depending on what you choose, and renew automatically until you cancel. On yearly plans the allowance still resets every month, and unused emails don’t carry over. Switching from monthly to yearly takes effect right away: you pay for the year, less a credit for the unused part of your current month. Switching from yearly to monthly takes effect at the end of the year you paid for. You can cancel any time with the Cancel plan button on the Plan page; your plan stays active until the end of the period you paid for. Refunds are covered by our <Link to="/refunds">Refund Policy</Link>. If the price of your plan changes, we will email you between 7 and 30 days before the change takes effect and tell you how to cancel.</p>
   </>],
   ['Availability and changes', <>
     <p>We work to keep the Service running and accurate, but it is provided “as is”: section detection is automatic and can be wrong, so check your slices before you use them. We may change or discontinue features, and will give notice of changes that significantly affect paid plans.</p>
@@ -153,7 +153,7 @@ const REFUNDS = [
     </ul>
   </>],
   ['How refunds are paid', <>
-    <p>Approved refunds go back to the original payment method through Stripe. Your bank may take 5–10 business days to show it.</p>
+    <p>Payments are sold through Link, Stripe’s checkout, which is the merchant of record and sends your receipts. Approved refunds go back to the original payment method through Link. Your bank may take 5–10 business days to show it. To ask for a refund, email <Mail /> or contact Link using the link in your receipt.</p>
   </>],
   ['Contact', <>
     <p>Billing questions: <Mail /></p>
