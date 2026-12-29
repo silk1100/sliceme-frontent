@@ -1,10 +1,10 @@
 // Projects (/projects): the signed-in home page.
 //
 // Top: uploads in this browser that haven't finished slicing yet (pick, slice,
-// watch progress). Below: every project on the server, newest first. Images
-// still live only in the browser that uploaded them (the backend stores the
-// results, not the image), so projects from another device show a placeholder;
-// opening one asks for the original file (see Editor.jsx).
+// watch progress). Below: every project on the server, newest first. Full
+// images live only in the browser that uploaded them; the backend keeps the
+// results and a small thumbnail. Projects from another device show that
+// thumbnail, but opening one asks for the original file (see Editor.jsx).
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -74,6 +74,7 @@ export default function Projects() {
   const [history, setHistory] = useState([]);
   const [historyState, setHistoryState] = useState('loading'); // loading | ready | error
   const [thumbs, setThumbs] = useState({}); // taskId -> image data URL cached in this browser
+  const [brokenPreviews, setBrokenPreviews] = useState(() => new Set()); // thumbnail links that failed to load
   const [query, setQuery] = useState('');
 
   const [quota, setQuota] = useState(null);
@@ -507,6 +508,9 @@ export default function Projects() {
               <div className="upload-grid">
                 {visibleHistory.map(project => {
                   const thumb = thumbs[project.task_id];
+                  // Card picture only. Never pass thumbnail_url to the editor:
+                  // it is a small crop, not the design.
+                  const serverPreview = brokenPreviews.has(project.thumbnail_url) ? null : project.thumbnail_url;
                   const ready = project.status === 'completed';
                   const saved = Array.isArray(project.results?.slices) && project.results.slices.length > 0;
                   return (
@@ -529,10 +533,17 @@ export default function Projects() {
                       >
                         {thumb ? (
                           <img src={thumb} alt="" />
+                        ) : serverPreview ? (
+                          <img
+                            src={serverPreview}
+                            alt=""
+                            loading="lazy"
+                            onError={() => setBrokenPreviews(prev => new Set(prev).add(serverPreview))}
+                          />
                         ) : (
                           <div className="project-placeholder">
                             <div className="icon-image"></div>
-                            <span>Image not on this device</span>
+                            <span>No preview</span>
                           </div>
                         )}
                       </button>

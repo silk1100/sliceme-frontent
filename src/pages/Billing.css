@@ -1,6 +1,6 @@
 /* Plan and billing, and the checkout return page.
    Layout here; colour and type from tokens and brand.css (DESIGN.md).
-   The renewal and refund notes must stay visible next to each Upgrade button. */
+   The renewal terms must stay prominent, right above the button they apply to. */
 .billing-page {
   display: flex;
   min-height: 100vh;
@@ -145,6 +145,53 @@
   font-size: var(--text-xs);
 }
 
+/* Monthly or yearly choice on a plan card. */
+.billing-interval {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: var(--text-sm);
+}
+
+.billing-interval legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-size: var(--text-xs);
+  color: var(--ink-dim);
+}
+
+.billing-interval label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.billing-interval input { accent-color: var(--accent); }
+
+.billing-switch {
+  margin-top: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.billing-switch:disabled { cursor: default; opacity: 0.6; }
+
+.billing-switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
 .billing-quota-line {
   font-size: var(--text-sm);
   font-weight: 500;
@@ -177,10 +224,37 @@
   color: var(--ok-text);
 }
 
-.billing-renewal {
-  font-size: var(--text-xs);
+/* Legally required to stand out from the text around it. */
+.billing-terms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-field);
+  font-size: var(--text-base);
   line-height: 1.5;
-  color: var(--ink-dim);
+  color: var(--ink);
+}
+
+.billing-terms label {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.billing-terms input {
+  flex: none;
+  margin-top: 0.3em;
+  accent-color: var(--accent);
+}
+
+.billing-manage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .billing-legal {
@@ -189,14 +263,14 @@
   color: var(--ink-dim);
 }
 
-.billing-renewal a,
+.billing-terms a,
 .billing-legal a {
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.billing-renewal a:focus-visible,
+.billing-terms a:focus-visible,
 .billing-legal a:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;

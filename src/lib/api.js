@@ -180,12 +180,19 @@ export async function getBillingOverview({ signal } = {}) {
   return request({ path: '/billing/overview', signal });
 }
 
-/** Create a Stripe Checkout page. Returns { url, session_id, plan_key }. */
-export async function startCheckout(planKey) {
-  return request({ path: '/billing/checkout', method: 'POST', body: { plan_key: planKey } });
+/**
+ * Create a Stripe Checkout page. Returns { url, session_id, plan_key }.
+ * agreedTerms is the exact renewal text the customer ticked; the backend refuses
+ * anything else (HTTP 409) and keeps it as proof of agreement.
+ */
+export async function startCheckout(planKey, interval, agreedTerms) {
+  return request({ path: '/billing/checkout', method: 'POST', body: { plan_key: planKey, interval, agreed_terms: agreedTerms } });
 }
 
-/** Create a Stripe Customer Portal page. Returns { url }. */
-export async function openBillingPortal(returnPath = '/billing') {
-  return request({ path: '/billing/portal', method: 'POST', body: { return_path: returnPath } });
+/**
+ * Create a Stripe Customer Portal page. Returns { url }.
+ * flow opens it on one screen: 'cancel', or 'switch_yearly' (needs agreedTerms).
+ */
+export async function openBillingPortal(returnPath = '/billing', { flow, agreedTerms } = {}) {
+  return request({ path: '/billing/portal', method: 'POST', body: { return_path: returnPath, flow, agreed_terms: agreedTerms } });
 }

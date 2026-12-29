@@ -36,7 +36,7 @@ const TERMS = [
     <p>{PRODUCT}, including its website, design, text, software, models and slicing methods, belongs to {COMPANY} and is protected by copyright and other laws. These Terms give you a personal right to use the Service as offered; they don’t transfer any ownership or grant any other rights. Your designs and slices stay yours, as set out under “Your designs”.</p>
   </>],
   ['Plans, billing and cancellation', <>
-    <p>Free and paid plans include a monthly number of emails (one uploaded design counts as one email); the current limits are shown on the Plan page. Paid plans are billed in advance each month through Stripe and renew automatically until you cancel. You can cancel any time from the Plan page; your plan stays active until the end of the period you paid for. Refunds are covered by our <Link to="/refunds">Refund Policy</Link>. We will tell you in advance before changing prices for your plan.</p>
+    <p>Free and paid plans include a monthly number of emails (one uploaded design counts as one email); the current limits are shown on the Plan page. Paid plans are billed in advance through Stripe, each month or each year depending on what you choose, and renew automatically until you cancel. On yearly plans the allowance still resets every month, and unused emails don’t carry over. Switching from monthly to yearly takes effect right away: you pay for the year, less a credit for the unused part of your current month. Switching from yearly to monthly takes effect at the end of the year you paid for. You can cancel any time with the Cancel plan button on the Plan page; your plan stays active until the end of the period you paid for. Refunds are covered by our <Link to="/refunds">Refund Policy</Link>. If the price of your plan changes, we will email you between 7 and 30 days before the change takes effect and tell you how to cancel.</p>
   </>],
   ['Availability and changes', <>
     <p>We work to keep the Service running and accurate, but it is provided “as is”: section detection is automatic and can be wrong, so check your slices before you use them. We may change or discontinue features, and will give notice of changes that significantly affect paid plans.</p>
@@ -65,8 +65,8 @@ const PRIVACY = [
   ['What we collect', <>
     <ul>
       <li><strong>Account:</strong> your email address and sign-in details, handled by our authentication provider (Supabase). Passwords are never visible to us.</li>
-      <li><strong>Designs and results:</strong> the images you upload are sent to our servers to detect sections; the detection results, file names, image sizes and the slices you save are stored with your account.</li>
-      <li><strong>Billing:</strong> your plan, subscription status and usage counts. Payments are processed by Stripe; we don’t receive or store your full card number.</li>
+      <li><strong>Designs and results:</strong> the images you upload are sent to our servers to detect sections; the detection results, file names, image sizes, the slices you save and a small preview image of the top of each design are stored with your account.</li>
+      <li><strong>Billing:</strong> your plan, subscription status, usage counts, and a record of the renewal terms you agreed to and when. Payments are processed by Stripe; we don’t receive or store your full card number.</li>
       <li><strong>Settings:</strong> small preferences saved to your account, such as projects you removed from your history.</li>
       <li><strong>Visitor statistics:</strong> pages viewed, the site or campaign link that brought you here, approximate location, browser and device type, and key steps such as signing up, uploading or exporting. We don’t include your email address, designs, file names or account ID.</li>
       <li><strong>Visit recordings, only if you accept:</strong> clicks, scrolling, mouse movement and what the page showed, on our home page and editor demo, recorded with Microsoft Clarity. Recording stops before a design of your own opens, and never runs on sign-in, project, editor or billing pages.</li>
@@ -80,10 +80,10 @@ const PRIVACY = [
     <p>To provide and improve the Service, process payments, enforce plan limits, keep the Service secure, and contact you about your account or important changes.</p>
   </>],
   ['Who we share it with', <>
-    <p>Only with providers that run parts of the Service for us: Supabase (accounts and data), Stripe (payments), Netlify (website hosting), Render (API hosting) and Umami (visitor statistics). They may only use your data to provide their services to us. If you accept visit recordings, Microsoft (Clarity) receives them and handles them under the <a href="https://privacy.microsoft.com/privacystatement" rel="noreferrer">Microsoft Privacy Statement</a>; we tell Clarity not to use them for advertising. We may also share data if the law requires it.</p>
+    <p>Only with providers that run parts of the Service for us: Supabase (accounts and data), Stripe (payments), Netlify (website hosting), Render (API hosting), Cloudflare (preview image storage) and Umami (visitor statistics). They may only use your data to provide their services to us. If you accept visit recordings, Microsoft (Clarity) receives them and handles them under the <a href="https://privacy.microsoft.com/privacystatement" rel="noreferrer">Microsoft Privacy Statement</a>; we tell Clarity not to use them for advertising. We may also share data if the law requires it.</p>
   </>],
   ['How long we keep it', <>
-    <p>While your account is open. When you ask us to close your account, we delete your designs, results and account data within 30 days, except records we must keep by law (such as billing records).</p>
+    <p>While your account is open. When you ask us to close your account, we delete your designs, preview images, results and account data within 30 days, except records we must keep by law (such as billing records and your agreement to renewal terms, which we keep for at least three years).</p>
   </>],
   ['Your choices and rights', <>
     <p>You can see and change your account details on the Account page, and ask us at <Mail /> for a copy of your data, to correct it, or to delete your account. Depending on where you live (for example California or the EU), you may have further rights; we will honour them.</p>
@@ -142,10 +142,11 @@ const REFUNDS = [
     <p>You can cancel a paid plan at any time. Cancelling stops future charges; your plan stays active until the end of the period you already paid for. Payments for a period that has started are generally not refunded, except as described below or where the law requires.</p>
   </>],
   ['How to cancel', <>
-    <p>Go to Plan in the app and choose Manage billing, then cancel in Stripe’s billing portal. You can also email <Mail /> from your account’s email address and we will cancel for you.</p>
+    <p>Go to Plan in the app, choose Cancel plan and confirm in Stripe’s billing portal. You can also email <Mail /> from your account’s email address and we will cancel for you.</p>
   </>],
   ['When we refund', <>
     <ul>
+      <li>Yearly plans: full refund if you ask within 14 days of the purchase or a yearly renewal. This also covers switching from monthly to yearly: we refund the yearly charge and move you back to monthly. After 14 days, cancelling stops the next renewal and your plan stays active until the end of the year you paid for.</li>
       <li>You were charged by mistake or more than once: we refund the incorrect charge in full.</li>
       <li>The Service was unavailable or not working for a significant part of your billing period because of a problem on our side: email us within 30 days of the charge and we will refund or credit that period.</li>
       <li>Where the law where you live gives you a right to a refund.</li>
