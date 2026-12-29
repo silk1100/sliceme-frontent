@@ -13,6 +13,7 @@ import { CLASSES, DEFAULT_CLASS_ID, onlyLastFooter } from '../features/slicer/cl
 import { evenColumnCuts, proposeSlices } from '../features/slicer/geometry';
 import { downloadSlicesZip } from '../features/slicer/exportZip';
 import { trackEvent } from '../lib/analytics';
+import { stopRecording } from '../lib/recording';
 import './HowItWorks.css';
 
 const SLICING = { tol: 20, minRun: 23 }; // same settings as the editor
@@ -158,6 +159,7 @@ export default function HowItWorks() {
 
   const openOwnFile = async file => {
     if (!file) return;
+    stopRecording(); // before the visitor's design reaches the page
     setLoadError('');
     try {
       const src = await new Promise((resolve, reject) => {
@@ -277,6 +279,7 @@ export default function HowItWorks() {
           <div
             className="how-canvas"
             data-focus={step.id}
+            data-clarity-mask={design && design.filename !== SAMPLE.file ? 'true' : undefined}
             onClickCapture={noticeZoom}
             onInputCapture={noticeZoom}
             onWheelCapture={noticeZoom}

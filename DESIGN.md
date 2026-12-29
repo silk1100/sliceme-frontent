@@ -51,8 +51,9 @@ dotted grid, wide confident type, and one bright thing: the blue cut line.
 - Everything else: Geist (`--font-body`), weights 400 and 500.
 - Both fonts are self-hosted through `@fontsource-variable/*`. Never load a
   font, script or image from another site: the Privacy and Cookie policies
-  say SLICE does not. The one exception, named in both policies, is the Umami
-  statistics script (`src/lib/analytics.js`).
+  say SLICE does not. The two exceptions, named in both policies, are
+  the Umami statistics script (`src/lib/analytics.js`) and, only after the
+  visitor accepts, Microsoft Clarity (`src/lib/recording.js`).
 - Sizes come from the scale: `--text-xs` 13, `--text-sm` 15, `--text-base`
   17, `--text-lg` 21, `--text-h3` 20, `--text-h2` 32, `--text-h1` fluid.
   Body text is never below 15px; 13px is for meta only.

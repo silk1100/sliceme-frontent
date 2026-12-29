@@ -1,0 +1,28 @@
+/* Cookie choice, bottom left; full width on phones. */
+.consent {
+  position: fixed;
+  z-index: 90;
+  left: var(--space-4);
+  bottom: var(--space-4);
+  max-width: 420px;
+  padding: var(--space-5);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.consent h2 { margin: 0 0 var(--space-2); }
+.consent h2:focus { outline: none; }
+.consent p { margin: 0 0 var(--space-4); }
+.consent-current { color: var(--ink-dim); }
+
+.consent-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+@media (max-width: 600px) {
+  .consent { right: var(--space-4); max-width: none; }
+}

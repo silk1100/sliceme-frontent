@@ -18,17 +18,28 @@
   gap: var(--space-2) var(--space-5);
 }
 
-.site-footer a {
+.site-footer button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.site-footer a,
+.site-footer button {
   color: var(--ink);
   text-decoration: none;
 }
 
-.site-footer a:hover {
+.site-footer a:hover,
+.site-footer button:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.site-footer a:focus-visible {
+.site-footer a:focus-visible,
+.site-footer button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }

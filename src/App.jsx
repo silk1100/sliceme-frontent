@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './hooks/useAuth';
 import RouteEffects from './components/RouteEffects';
+import ConsentBanner from './components/ConsentBanner';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -104,9 +105,10 @@ export function AppRoutes() {
 export default function App() {
   return (
     <BrowserRouter>
-      <RouteEffects />
       <AuthProvider>
+        <RouteEffects />
         <AppRoutes />
+        <ConsentBanner />
       </AuthProvider>
     </BrowserRouter>
   );

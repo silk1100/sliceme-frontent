@@ -1,6 +1,7 @@
 // Small footer for public pages: legal links, contact, copyright.
 import { Link } from 'react-router-dom';
 import { COMPANY, COMPANY_LOCATION, SUPPORT_EMAIL, supportMailto } from '../lib/site';
+import { openSettings } from '../lib/recording';
 import './SiteFooter.css';
 
 export default function SiteFooter() {
@@ -11,6 +12,7 @@ export default function SiteFooter() {
         <Link to="/privacy">Privacy</Link>
         <Link to="/cookies">Cookies</Link>
         <Link to="/refunds">Refunds</Link>
+        <button type="button" onClick={openSettings}>Cookie settings</button>
         <a href={supportMailto()}>{SUPPORT_EMAIL}</a>
       </nav>
       <p className="site-footer-legal">© {new Date().getFullYear()} {COMPANY}, {COMPANY_LOCATION}</p>

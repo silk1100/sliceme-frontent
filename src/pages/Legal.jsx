@@ -60,7 +60,7 @@ const TERMS = [
 
 const PRIVACY = [
   ['Summary', <>
-    <p>We collect what we need to run {PRODUCT}: your account email, the designs you upload and the slices you make, your plan and usage, payment status from Stripe, and cookie-free visitor statistics. We don’t sell your data or use it for advertising.</p>
+    <p>We collect what we need to run {PRODUCT}: your account email, the designs you upload and the slices you make, your plan and usage, payment status from Stripe, cookie-free visitor statistics and, only if you accept, recordings of visits to our public pages. We don’t sell your data or use it for advertising.</p>
   </>],
   ['What we collect', <>
     <ul>
@@ -69,17 +69,18 @@ const PRIVACY = [
       <li><strong>Billing:</strong> your plan, subscription status and usage counts. Payments are processed by Stripe; we don’t receive or store your full card number.</li>
       <li><strong>Settings:</strong> small preferences saved to your account, such as projects you removed from your history.</li>
       <li><strong>Visitor statistics:</strong> pages viewed, the site or campaign link that brought you here, approximate location, browser and device type, and key steps such as signing up, uploading or exporting. We don’t include your email address, designs, file names or account ID.</li>
+      <li><strong>Visit recordings, only if you accept:</strong> clicks, scrolling, mouse movement and what the page showed, on our home page and editor demo, recorded with Microsoft Clarity. Recording stops before a design of your own opens, and never runs on sign-in, project, editor or billing pages.</li>
       <li><strong>Support:</strong> anything you send us at <Mail />.</li>
     </ul>
   </>],
   ['Stored in your browser', <>
-    <p>To open your designs quickly, the app keeps copies of the images you uploaded and your sign-in session in your browser’s storage on that device. Signing out removes the design images from that browser. We don’t use advertising or tracking cookies. Our visitor statistics don’t store anything in your browser. See the <Link to="/cookies">Cookie Policy</Link>.</p>
+    <p>To open your designs quickly, the app keeps copies of the images you uploaded and your sign-in session in your browser’s storage on that device. Signing out removes the design images from that browser. We don’t use advertising cookies. Our visitor statistics don’t store anything in your browser; visit recordings use cookies, only if you accept them. See the <Link to="/cookies">Cookie Policy</Link>.</p>
   </>],
   ['How we use it', <>
     <p>To provide and improve the Service, process payments, enforce plan limits, keep the Service secure, and contact you about your account or important changes.</p>
   </>],
   ['Who we share it with', <>
-    <p>Only with providers that run parts of the Service for us: Supabase (accounts and data), Stripe (payments), Netlify (website hosting), Render (API hosting) and Umami (visitor statistics). They may only use your data to provide their services to us. We may also share data if the law requires it.</p>
+    <p>Only with providers that run parts of the Service for us: Supabase (accounts and data), Stripe (payments), Netlify (website hosting), Render (API hosting) and Umami (visitor statistics). They may only use your data to provide their services to us. If you accept visit recordings, Microsoft (Clarity) receives them and handles them under the <a href="https://privacy.microsoft.com/privacystatement" rel="noreferrer">Microsoft Privacy Statement</a>; we tell Clarity not to use them for advertising. We may also share data if the law requires it.</p>
   </>],
   ['How long we keep it', <>
     <p>While your account is open. When you ask us to close your account, we delete your designs, results and account data within 30 days, except records we must keep by law (such as billing records).</p>
@@ -91,7 +92,7 @@ const PRIVACY = [
     <p>We don’t sell or share your personal information for cross-context behavioural advertising, and we don’t use it to make decisions that have legal or similarly significant effects on you. You can ask to know, correct or delete the personal information we hold about you at <Mail />, and we won’t treat you differently for asking. We verify requests by replying to your account’s email address.</p>
   </>],
   ['Do Not Track', <>
-    <p>We don’t track you across other websites, so browser “Do Not Track” and Global Privacy Control signals don’t change how the Service behaves: there is no cross-site tracking to turn off.</p>
+    <p>We don’t track you across other websites, so there is no cross-site tracking for “Do Not Track” to turn off. If your browser sends a Global Privacy Control signal, we treat it as declining visit recordings.</p>
   </>],
   ['Security', <>
     <p>Data is sent over encrypted connections (HTTPS) and stored with our providers, who protect it with industry-standard safeguards. No system is perfectly secure; if a breach affects your personal information, we will notify you as the law requires.</p>
@@ -109,20 +110,24 @@ const PRIVACY = [
 
 const COOKIES = [
   ['Summary', <>
-    <p>{PRODUCT} doesn’t use advertising, analytics or tracking cookies. We count visits with Umami, which works without cookies. {PRODUCT} stores only what it needs to work, and only in your browser.</p>
+    <p>{PRODUCT} stores what it needs to work in your browser. We count visits with Umami, which works without cookies. The only optional cookies are for visit recordings, and they are set only if you accept. We don’t use advertising cookies.</p>
   </>],
   ['What we store and why', <>
     <ul>
       <li><strong>Sign-in session</strong> (browser local storage, set by our authentication provider Supabase): keeps you signed in. Strictly necessary. Removed when you sign out.</li>
       <li><strong>Design images and uploads in progress</strong> (browser IndexedDB): lets you reopen your designs without uploading them again. Part of the service you asked for. Removed when you sign out.</li>
+      <li><strong>Your cookie choice</strong> (browser local storage): remembers whether you accepted visit recordings. Strictly necessary.</li>
     </ul>
     <p>None of these are shared with advertisers or used to follow you across other sites.</p>
+  </>],
+  ['Optional: visit recordings', <>
+    <p>If you accept, Microsoft Clarity records clicks, scrolling and mouse movement on our home page and editor demo, so we can see what is confusing. It sets two cookies on our site: <strong>_clck</strong> (recognises your browser, up to one year) and <strong>_clsk</strong> (joins the pages of one visit, one day). Microsoft may also set cookies on its own domains; see the <a href="https://privacy.microsoft.com/privacystatement" rel="noreferrer">Microsoft Privacy Statement</a>. Designs you open are not recorded.</p>
   </>],
   ['Payment pages', <>
     <p>When you upgrade, you pay on Stripe’s checkout page. Stripe sets its own cookies there to process the payment and prevent fraud; see <a href="https://stripe.com/legal/cookies-policy" rel="noreferrer">Stripe’s cookie policy</a>.</p>
   </>],
   ['Consent', <>
-    <p>Because we only use storage that is strictly necessary to provide the Service you request, we don’t show a cookie banner. Our visitor statistics (Umami) don’t set cookies or store anything in your browser; the <Link to="/privacy">Privacy Policy</Link> lists what they include. If we ever add optional cookies, we will ask for your consent first and update this page.</p>
+    <p>We ask before any optional cookies are set, and SLICE works the same if you decline. Change your mind at any time with “Cookie settings” at the bottom of this page; declining also deletes the two Clarity cookies from our site. Our visitor statistics (Umami) don’t set cookies or store anything in your browser; the <Link to="/privacy">Privacy Policy</Link> lists what they include.</p>
   </>],
   ['Your control', <>
     <p>You can clear this storage at any time by signing out or clearing your browser’s site data; you’ll need to sign in again and re-open designs with their original files.</p>
