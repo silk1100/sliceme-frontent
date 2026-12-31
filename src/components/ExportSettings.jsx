@@ -1,5 +1,5 @@
 // Editor "Advanced" export settings: file format (PNG / JPG / Auto /
-// Per slice). Slices always export at the design's own size.
+// Per slice) and the export's total size. Slices always export at the design's own size.
 // Collapsed by default; the summary line says what the next export will be.
 import { useId } from 'react';
 import './ExportSettings.css';
@@ -35,7 +35,7 @@ function Choice({ legend, name, options, value, onChange, hint, compact = false 
   );
 }
 
-export default function ExportSettings({ width, settings, onChange }) {
+export default function ExportSettings({ width, settings, onChange, sizeNote = null }) {
   const id = useId();
   const { format } = settings;
   return (
@@ -54,6 +54,7 @@ export default function ExportSettings({ width, settings, onChange }) {
           hint={FORMAT_HINT[format]}
           compact
         />
+        {sizeNote && <p className="export-hint size-note" aria-live="polite">{sizeNote}</p>}
         {width ? (
           <p className="export-hint export-size-note">
             Slices export at {width}px wide, the size of your design.{width < 1000 ? ' For sharp images on phones, export your design at 2x (1200px wide for a 600px email).' : ''}

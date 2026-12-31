@@ -437,7 +437,7 @@ export default function Editor() {
     return () => { cancelled = true; clearTimeout(timer); };
   }, [sourceCanvas, image, cuts, meta, exportSettings.format]);
 
-  // One line by the Download button: the total and what the format saves.
+  // One line under Advanced: the total size and what the format saves.
   const sizeLine = (() => {
     if (!sizes || sizes.total === 0) return null;
     const total = `About ${formatBytes(sizes.total)}`;
@@ -687,10 +687,20 @@ export default function Editor() {
             >
               {saving ? 'Saving…' : dirty ? 'Save' : saveMessage?.kind === 'ok' ? <><CheckIcon />Saved</> : 'Saved'}
             </button>
-            <ExportSettings width={image?.width} settings={exportSettings} onChange={changeExportSettings} />
+            <ExportSettings
+              width={image?.width}
+              settings={exportSettings}
+              onChange={changeExportSettings}
+              sizeNote={includedCount > 0 ? sizeLine : null}
+            />
+            {/* Sending to the email platform is the main action; the ZIP is the fallback. */}
+            <SendToKlaviyo
+              disabled={!sourceCanvas || rects.length === 0 || includedCount === 0}
+              exportArgs={{ source: sourceCanvas, width: image?.width, height: image?.height, cuts, meta, filename: project?.filename, ...exportSettings }}
+            />
             <button
               type="button"
-              className={`btn btn--primary download-btn ${downloaded ? 'is-confirmed' : ''}`}
+              className={`btn btn--quiet download-btn ${downloaded ? 'is-confirmed' : ''}`}
               onClick={handleDownloadZip}
               disabled={downloading || rects.length === 0 || includedCount === 0}
             >
@@ -700,13 +710,7 @@ export default function Editor() {
                   ? <><CheckIcon />Downloaded</>
                   : someExcluded ? `Download ${includedCount} of ${sliceCount} slices` : 'Download ZIP'}
             </button>
-            {includedCount === 0
-              ? <p className="autosave-note">Tick at least one slice to download.</p>
-              : sizeLine && <p className="size-note" aria-live="polite">{sizeLine}</p>}
-            <SendToKlaviyo
-              disabled={!sourceCanvas || rects.length === 0 || includedCount === 0}
-              exportArgs={{ source: sourceCanvas, width: image?.width, height: image?.height, cuts, meta, filename: project?.filename, ...exportSettings }}
-            />
+            {includedCount === 0 && <p className="autosave-note">Tick at least one slice to send or download.</p>}
             <button type="button" className="reset-link" onClick={resetToModel}>
               Reset to suggested slices
             </button>

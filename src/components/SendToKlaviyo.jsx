@@ -46,7 +46,7 @@ export default function SendToKlaviyo({ exportArgs, disabled }) {
 
   return (
     <div className="klaviyo-send">
-      <button type="button" className="btn btn--quiet" onClick={toggle} disabled={disabled || sending} aria-expanded={open}>
+      <button type="button" className={`btn ${open ? 'btn--quiet' : 'btn--primary'}`} onClick={toggle} disabled={disabled || sending} aria-expanded={open}>
         Send to email platform
       </button>
       {open && (

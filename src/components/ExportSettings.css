@@ -142,3 +142,6 @@
   font-size: var(--text-xs);
   white-space: nowrap;
 }
+
+/* Export size line, inside Advanced. */
+.export-body .size-note { text-align: left; }
