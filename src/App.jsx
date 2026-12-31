@@ -21,6 +21,7 @@ import Team from './pages/Team';
 import Invite from './pages/Invite';
 import Brands from './pages/Brands';
 import KlaviyoInstall from './pages/KlaviyoInstall';
+import KlaviyoGuide from './pages/KlaviyoGuide';
 
 function ProtectedRoute({ children }) {
   const { session, loading } = useAuth();
@@ -115,6 +116,7 @@ export function AppRoutes() {
       />
       <Route path="/invite/:token" element={<Invite />} />
       <Route path="/integrations/klaviyo" element={<KlaviyoInstall />} />
+      <Route path="/guides/klaviyo" element={<KlaviyoGuide />} />
       <Route path="/terms" element={<Terms />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/cookies" element={<Cookies />} />

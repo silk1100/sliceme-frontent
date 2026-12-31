@@ -7,7 +7,7 @@
 //   dist/sitemap.xml
 //
 // Usage: npm run build && node tools/prerender.mjs
-import { readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -105,6 +105,7 @@ async function main() {
       jsonLd: path === '/' ? structuredData(app, page.description) : null
     });
     const file = path === '/' ? 'index.html' : `${path.slice(1)}.html`;
+    await mkdir(dirname(join(dist, file)), { recursive: true }); // nested pages, e.g. /guides/klaviyo
     await writeFile(join(dist, file), html);
     console.log(`prerendered ${path} -> dist/${file}`);
   }

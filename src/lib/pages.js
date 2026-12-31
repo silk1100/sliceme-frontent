@@ -17,6 +17,12 @@ export const PUBLIC_PAGES = {
       'Slice a sample email in your browser: move cuts, split product rows into columns, name each section and download the slices as a ZIP. No account needed.',
     sitemap: true
   },
+  '/guides/klaviyo': {
+    title: 'Get started with SLICE for Klaviyo | SLICE',
+    description:
+      'Connect Klaviyo, choose a base template, upload an email design and send it to Klaviyo as a drag-and-drop template. Setup, permissions and troubleshooting.',
+    sitemap: true
+  },
   '/terms': { title: 'Terms of Service | SLICE', description: 'The terms for using SLICE, the email design slicing tool.' },
   '/privacy': { title: 'Privacy Policy | SLICE', description: 'What SLICE collects, why, who it is shared with and how to have it deleted.' },
   '/cookies': { title: 'Cookie Policy | SLICE', description: 'What SLICE stores in your browser and why.' },
