@@ -1,4 +1,4 @@
-// Editor: send the slices to a connected Klaviyo brand as a drag-and-drop
+// Editor: "Send to email platform". Sends the slices to a connected brand (Klaviyo today) as a drag-and-drop
 // template (one Image block per slice, columns kept side by side). Uses the
 // same images as the ZIP: excluded slices left out, the chosen formats.
 
@@ -47,14 +47,14 @@ export default function SendToKlaviyo({ exportArgs, disabled }) {
   return (
     <div className="klaviyo-send">
       <button type="button" className="btn btn--quiet" onClick={toggle} disabled={disabled || sending} aria-expanded={open}>
-        Send to Klaviyo
+        Send to email platform
       </button>
       {open && (
         <div className="klaviyo-send-panel">
           {!brands && state.phase !== 'error' && <p className="autosave-note">Loading brands…</p>}
           {brands && brands.list.length === 0 && (
             <p className="autosave-note">
-              {brands.all ? 'Your brands need reconnecting. ' : 'No Klaviyo brands connected yet. '}
+              {brands.all ? 'Your brands need reconnecting. ' : 'No brands connected yet. '}
               <Link to="/brands">Go to Brands</Link>
             </p>
           )}
@@ -62,7 +62,7 @@ export default function SendToKlaviyo({ exportArgs, disabled }) {
             <>
               <label className="klaviyo-send-label" htmlFor="klaviyo-brand">Brand</label>
               <select id="klaviyo-brand" className="klaviyo-send-select" value={brandId} onChange={e => setBrandId(e.target.value)} disabled={sending}>
-                {brands.list.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+                {brands.list.map(b => <option key={b.id} value={b.id}>{b.name} · Klaviyo</option>)}
               </select>
               <p className="autosave-note">
                 {brand?.base_template_name
@@ -70,7 +70,7 @@ export default function SendToKlaviyo({ exportArgs, disabled }) {
                   : 'Slices only, no header or footer.'}
               </p>
               <button type="button" className="btn btn--primary" onClick={send} disabled={sending || !brand}>
-                {sending ? state.text : 'Create Klaviyo template'}
+                {sending ? state.text : 'Create template'}
               </button>
             </>
           )}
@@ -81,7 +81,7 @@ export default function SendToKlaviyo({ exportArgs, disabled }) {
                 <p className="autosave-note">No SLICE block in the base template, so the slices went above the footer.</p>
               )}
               {state.result.universal_kept === false && (
-                <p className="autosave-note">Klaviyo didn’t keep the header and footer as universal blocks in this copy.</p>
+                <p className="autosave-note">The header and footer came in as regular blocks, not universal ones, so later edits to them won’t update this template.</p>
               )}
               <a className="btn btn--quiet" href={state.result.url} target="_blank" rel="noreferrer">Open Klaviyo templates</a>
             </div>
