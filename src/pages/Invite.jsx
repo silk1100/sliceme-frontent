@@ -10,6 +10,13 @@ import { acceptInvite, previewInvite } from '../lib/api';
 import { forgetInvite, rememberInvite } from '../lib/pendingInvite';
 
 const ROLE_TEXT = { admin: 'an admin', member: 'a member' };
+const PLAN_NAMES = { pro: 'Pro', growth: 'Growth', agency: 'Agency' };
+
+function formatDate(value) {
+  return value
+    ? new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
+    : null;
+}
 
 export default function Invite() {
   const { token } = useParams();
@@ -36,11 +43,11 @@ export default function Invite() {
     return () => { active = false; };
   }, [loading, session, token]);
 
-  const join = async () => {
+  const join = async ({ cancelOwnPlan = false } = {}) => {
     setJoining(true);
     setError(null);
     try {
-      await acceptInvite(token);
+      await acceptInvite(token, { cancelOwnPlan });
       forgetInvite();
       navigate('/team', { replace: true });
     } catch (err) {
@@ -87,9 +94,24 @@ export default function Invite() {
           You’ll share the workspace’s plan and its monthly emails. Your projects stay private to you.
           If you’re in another workspace now, you’ll leave it.
         </p>
+        {preview.own_plan && (
+          <AuthMessage tone="info">
+            You pay for {PLAN_NAMES[preview.own_plan] ?? preview.own_plan} yourself. Joining stops it renewing: it stays
+            active{formatDate(preview.own_plan_ends) ? ` until ${formatDate(preview.own_plan_ends)}` : ' until the end of the period you paid for'}, and
+            from now on your uploads use the team’s emails. Refunds follow our <Link to="/refunds">Refund Policy</Link>.
+          </AuthMessage>
+        )}
         {error && <AuthMessage tone="error">{error}</AuthMessage>}
-        <button className="btn btn--primary" onClick={join} disabled={joining}>
-          {joining ? 'Joining…' : `Join ${preview.workspace_name}`}
+        <button
+          className="btn btn--primary"
+          onClick={() => join({ cancelOwnPlan: Boolean(preview.own_plan) })}
+          disabled={joining}
+        >
+          {joining
+            ? 'Joining…'
+            : preview.own_plan
+              ? `Stop my plan renewing and join ${preview.workspace_name}`
+              : `Join ${preview.workspace_name}`}
         </button>
         <Link className="btn btn--quiet" to="/projects">Not now</Link>
       </div>

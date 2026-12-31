@@ -234,6 +234,11 @@ export async function previewInvite(token, { signal } = {}) {
   return request({ path: `/invites/${encodeURIComponent(token)}`, signal });
 }
 
-export async function acceptInvite(token) {
-  return request({ path: `/invites/${encodeURIComponent(token)}/accept`, method: 'POST' });
+/** cancelOwnPlan stops the user's own plan renewing (it stays active to its end) before joining. */
+export async function acceptInvite(token, { cancelOwnPlan = false } = {}) {
+  return request({
+    path: `/invites/${encodeURIComponent(token)}/accept`,
+    method: 'POST',
+    body: { cancel_own_plan: cancelOwnPlan }
+  });
 }
