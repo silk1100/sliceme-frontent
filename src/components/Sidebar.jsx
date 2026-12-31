@@ -1,10 +1,12 @@
-// App navigation rail, shown on every signed-in page.
+// App navigation rail, shown on every signed-in page: the main destinations at
+// the top, Help and the account menu (profile, plan, sign out) at the bottom.
 //
 // confirmLeave (optional): called before any navigation from the rail; return
 // false to stay on the page, or a promise to finish work first (the editor
 // uses it to save pending slices).
 
 import { Link, useLocation } from 'react-router-dom';
+import UserMenu from './UserMenu';
 import { useAuth } from '../hooks/useAuth';
 import { useSignOut } from '../hooks/useSignOut';
 import { SUPPORT_EMAIL, supportMailto } from '../lib/site';
@@ -23,29 +25,6 @@ const NAV = [
         <rect x="10" y="2" width="6" height="6" rx="1" {...stroke} />
         <rect x="2" y="10" width="6" height="6" rx="1" {...stroke} />
         <rect x="10" y="10" width="6" height="6" rx="1" {...stroke} />
-      </svg>
-    )
-  },
-  {
-    to: '/billing',
-    label: 'Plan',
-    match: path => path.startsWith('/billing'),
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-        <rect x="1.75" y="3.75" width="14.5" height="10.5" rx="1" {...stroke} />
-        <path d="M2 7.25H16" {...stroke} />
-        <path d="M4.5 11H7.5" {...stroke} />
-      </svg>
-    )
-  },
-  {
-    to: '/account',
-    label: 'Account',
-    match: path => path.startsWith('/account'),
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-        <circle cx="9" cy="6" r="3.25" {...stroke} />
-        <path d="M2.75 16C3.5 12.75 6 11.25 9 11.25S14.5 12.75 15.25 16" {...stroke} />
       </svg>
     )
   }
@@ -105,19 +84,14 @@ export default function Sidebar({ confirmLeave }) {
       </a>
 
       {user && (
-        <button
-          type="button"
-          className="sidebar-item sidebar-signout"
-          onClick={handleSignOut}
-          disabled={busy}
-          title={error || 'Sign out'}
-        >
-          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-            <path d="M7 2.75H3.75V15.25H7" {...stroke} />
-            <path d="M11.5 5.5L15 9L11.5 12.5M15 9H6.5" {...stroke} />
-          </svg>
-          <span>{busy ? 'Signing out' : 'Sign out'}</span>
-        </button>
+        <UserMenu
+          user={user}
+          pathname={pathname}
+          guard={guard}
+          onSignOut={handleSignOut}
+          signingOut={busy}
+          signOutError={error}
+        />
       )}
     </aside>
   );
