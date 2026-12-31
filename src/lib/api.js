@@ -276,3 +276,19 @@ export async function renameBrand(brandId, name) {
 export async function removeBrand(brandId) {
   return request({ path: `/brands/${encodeURIComponent(brandId)}`, method: 'DELETE' });
 }
+
+/** { templates: [{ id, name, updated, drag_and_drop }] }: the brand's 10 newest, or matching `q`. */
+export async function getBrandTemplates(brandId, q = '', { signal } = {}) {
+  const query = q ? `?q=${encodeURIComponent(q)}` : '';
+  return request({ path: `/brands/${encodeURIComponent(brandId)}/klaviyo/templates${query}`, signal });
+}
+
+/** Owners/admins: the template sends start from, or null for slices only. Returns the brand. */
+export async function setBaseTemplate(brandId, templateId) {
+  return request({ path: `/brands/${encodeURIComponent(brandId)}/base-template`, method: 'PUT', body: { template_id: templateId || null } });
+}
+
+/** form: FormData from buildKlaviyoSend. Returns { template_id, name, url, base_used, marker_found, universal_kept, images }. */
+export async function sendToKlaviyo(brandId, form) {
+  return request({ path: `/brands/${encodeURIComponent(brandId)}/klaviyo/send`, method: 'POST', body: form });
+}

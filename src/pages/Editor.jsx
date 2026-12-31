@@ -17,6 +17,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import CheckIcon from '../components/CheckIcon';
 import ExportSettings from '../components/ExportSettings';
 import Sidebar from '../components/Sidebar';
+import SendToKlaviyo from '../components/SendToKlaviyo';
 import { useAuth } from '../hooks/useAuth';
 import { fetchDesignImage, getPredictionByTaskId, saveSlices } from '../lib/api';
 import { getItem as sessionGet, setItem as sessionSet } from '../lib/sessionStore';
@@ -702,6 +703,10 @@ export default function Editor() {
             {includedCount === 0
               ? <p className="autosave-note">Tick at least one slice to download.</p>
               : sizeLine && <p className="size-note" aria-live="polite">{sizeLine}</p>}
+            <SendToKlaviyo
+              disabled={!sourceCanvas || rects.length === 0 || includedCount === 0}
+              exportArgs={{ source: sourceCanvas, width: image?.width, height: image?.height, cuts, meta, filename: project?.filename, ...exportSettings }}
+            />
             <button type="button" className="reset-link" onClick={resetToModel}>
               Reset to suggested slices
             </button>

@@ -134,3 +134,9 @@
   .team-page main { padding: var(--space-6) var(--space-4) var(--space-12); }
   .team-panel { padding: var(--space-5); }
 }
+
+/* Brands: base template picker (opens under the brand's row) */
+.base-picker { flex-basis: 100%; display: grid; gap: var(--space-3); margin-top: var(--space-3); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-field); }
+.base-picker-search { width: 100%; }
+.base-picker-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.base-picker-list .team-row { gap: var(--space-3); }

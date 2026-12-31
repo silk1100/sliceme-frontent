@@ -89,7 +89,7 @@ export function formatOfSlice(setting, sliceMeta, autoPick) {
 
 // Draw one slice (or column) into `canvas` at the export size and encode it.
 // The ZIP and the size estimate both use this, so the estimate is the real size.
-function encodeRect(canvas, ctx, source, r, fileFormat) {
+export function encodeRect(canvas, ctx, source, r, fileFormat) {
   const w = r.x1 - r.x0;
   const h = r.y1 - r.y0;
   canvas.width = w;

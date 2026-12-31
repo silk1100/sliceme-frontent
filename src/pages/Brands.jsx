@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import BaseTemplatePicker from '../components/BaseTemplatePicker';
 import Sidebar from '../components/Sidebar';
 import { connectKlaviyo, getBrands, removeBrand, renameBrand } from '../lib/api';
 import './Team.css';
@@ -20,6 +21,7 @@ export default function Brands() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(null);
   const [editing, setEditing] = useState(null); // { id, name }
+  const [picking, setPicking] = useState(null); // brand id choosing a base template
   const [returned] = useState(() => RETURN_TEXT[searchParams.get('klaviyo')] ?? null);
 
   useEffect(() => {
@@ -140,11 +142,21 @@ export default function Brands() {
                             Klaviyo account {brand.klaviyo_account_id}
                             {brand.status === 'reconnect' && ' · needs reconnecting'}
                           </div>
+                          <div className="team-dim">
+                            {brand.base_template_name
+                              ? <>Starts from “{brand.base_template_name}”</>
+                              : 'No base template: sends contain only the slices'}
+                          </div>
                         </div>
                         {canManage && (
                           <div className="team-member-actions">
                             {brand.status === 'reconnect' && (
                               <button className="btn btn--primary btn--sm" onClick={connect} disabled={busy !== null}>Reconnect</button>
+                            )}
+                            {brand.status === 'connected' && (
+                              <button className="btn btn--quiet btn--sm" onClick={() => setPicking(picking === brand.id ? null : brand.id)} disabled={busy !== null}>
+                                {brand.base_template_id ? 'Change base template' : 'Choose base template'}
+                              </button>
                             )}
                             <button className="btn btn--quiet btn--sm" onClick={() => setEditing({ id: brand.id, name: brand.name })} disabled={busy !== null}>
                               Rename
@@ -163,6 +175,13 @@ export default function Brands() {
                           </div>
                         )}
                       </>
+                    )}
+                    {picking === brand.id && canManage && (
+                      <BaseTemplatePicker
+                        brand={brand}
+                        onClose={() => setPicking(null)}
+                        onSaved={async () => { setPicking(null); await reload(); }}
+                      />
                     )}
                   </li>
                 ))}
