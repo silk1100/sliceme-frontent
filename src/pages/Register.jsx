@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { trackEvent } from '../lib/analytics';
 import AuthLayout, { AuthField, AuthMessage } from '../components/AuthLayout';
+import { afterSignInPath } from '../lib/pendingInvite';
 
 export default function Register() {
   const [email, setEmail] = useState('');
@@ -39,7 +40,7 @@ export default function Register() {
       setSuccess(true);
       trackEvent('signup');
       if (hasSession) {
-        navigate('/projects', { replace: true });
+        navigate(afterSignInPath(), { replace: true });
       }
     } catch (err) {
       setError(err.message || 'Registration failed');

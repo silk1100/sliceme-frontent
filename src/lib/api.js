@@ -196,3 +196,44 @@ export async function startCheckout(planKey, interval, agreedTerms) {
 export async function openBillingPortal(returnPath = '/billing', { flow, agreedTerms } = {}) {
   return request({ path: '/billing/portal', method: 'POST', body: { return_path: returnPath, flow, agreed_terms: agreedTerms } });
 }
+
+// ---- Workspace (Teams) ----
+
+/** The signed-in user's workspace: name, role, members, open invites (admins). */
+export async function getWorkspace({ signal } = {}) {
+  return request({ path: '/workspace', signal });
+}
+
+export async function renameWorkspace(name) {
+  return request({ path: '/workspace', method: 'PATCH', body: { name } });
+}
+
+/** Returns { invite, url }. The link is shown once; only a hash is stored. */
+export async function createInvite(role = 'member', email = null) {
+  return request({ path: '/workspace/invites', method: 'POST', body: { role, email: email || null } });
+}
+
+export async function revokeInvite(inviteId) {
+  return request({ path: `/workspace/invites/${encodeURIComponent(inviteId)}`, method: 'DELETE' });
+}
+
+export async function changeMemberRole(userId, role) {
+  return request({ path: `/workspace/members/${encodeURIComponent(userId)}`, method: 'PATCH', body: { role } });
+}
+
+export async function removeMember(userId) {
+  return request({ path: `/workspace/members/${encodeURIComponent(userId)}`, method: 'DELETE' });
+}
+
+export async function leaveWorkspace() {
+  return request({ path: '/workspace/leave', method: 'POST' });
+}
+
+/** { workspace_name, role, invited_by, expires_at } for an invite link. */
+export async function previewInvite(token, { signal } = {}) {
+  return request({ path: `/invites/${encodeURIComponent(token)}`, signal });
+}
+
+export async function acceptInvite(token) {
+  return request({ path: `/invites/${encodeURIComponent(token)}/accept`, method: 'POST' });
+}

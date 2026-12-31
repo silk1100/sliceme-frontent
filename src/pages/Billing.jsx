@@ -11,10 +11,10 @@ import './Billing.css';
 const MANAGED_STATUSES = ['active', 'trialing', 'past_due', 'unpaid', 'paused'];
 
 // Plans differ only by emails per month, so every paid tier lists the same things.
-// Brands are not limited anywhere; teammates need Teams, which isn't built yet.
-const PAID_FEATURES = ['Slice editor and ZIP export', 'Unlimited brands', 'Cancel or change plan any time'];
+// Brands and teammates are not limited on any plan.
+const PAID_FEATURES = ['Slice editor and ZIP export', 'Unlimited brands and teammates', 'Cancel or change plan any time'];
 const PLAN_FEATURES = {
-  free: ['Slice editor and ZIP export', 'Unlimited brands', 'No card needed'],
+  free: ['Slice editor and ZIP export', 'Unlimited brands and teammates', 'No card needed'],
   pro: PAID_FEATURES,
   growth: PAID_FEATURES,
   agency: PAID_FEATURES
@@ -33,7 +33,6 @@ const PLAN_PRICING = {
 
 // Shown on every tier past Free, until these ship.
 const COMING_SOON = [
-  'Unlimited teammates, coming soon',
   'ESP connectors (Braze, Klaviyo and more), coming soon'
 ];
 
@@ -170,24 +169,26 @@ export default function Billing() {
 
   const { plans, current, usage } = overview;
   const isManaged = current.plan_key !== 'free' && MANAGED_STATUSES.includes(current.status);
+  // Only the workspace owner buys, changes or cancels the plan (Teams).
+  const canManageBilling = overview.can_manage_billing !== false;
   const activePlanKey = usage?.plan_key ?? (current.is_paid ? current.plan_key : 'free');
   const activePlan = plans.find(plan => plan.key === activePlanKey);
   const notice = subscriptionNotice(current);
   const switchTerms = activePlan?.renewal_terms?.switch_yearly;
-  const canSwitchToYearly = current.is_paid && current.status === 'active' && !current.cancel_at_period_end
+  const canSwitchToYearly = canManageBilling && current.is_paid && current.status === 'active' && !current.cancel_at_period_end
     && current.billing_interval === 'monthly' && Boolean(switchTerms);
   // Someone on an older, cheaper price would not save this much.
   const switchMonthsFree = PLAN_PRICING[activePlanKey] && current.price_id === activePlan?.price_id
     ? monthsFree(PLAN_PRICING[activePlanKey])
     : null;
-  const canChooseInterval = !isManaged && plans.some(plan => plan.yearly_checkout_enabled);
+  const canChooseInterval = canManageBilling && !isManaged && plans.some(plan => plan.yearly_checkout_enabled);
   const yearlyMonthsFree = monthsFree(PLAN_PRICING.pro);
   const freePlan = plans.find(plan => plan.key === 'free');
   const paidPlans = plans.filter(plan => plan.key !== 'free');
   // One renewal notice below the plans; clicking Upgrade agrees to it. Older
   // backends without it get each plan's own terms instead.
   const pageNotice = overview.renewal_notice || null;
-  const showNotice = Boolean(pageNotice) && !isManaged && overview.billing_configured;
+  const showNotice = canManageBilling && Boolean(pageNotice) && !isManaged && overview.billing_configured;
   const usedPercent = usage?.quota_total
     ? Math.min(100, Math.round((usage.quota_used / usage.quota_total) * 100))
     : 0;
@@ -202,6 +203,11 @@ export default function Billing() {
           {notice && (
             <div className={`billing-notice ${notice.warning ? 'warning' : ''}`} role="status">
               {notice.text}
+            </div>
+          )}
+          {!canManageBilling && (
+            <div className="billing-notice" role="status">
+              Your workspace’s plan is managed by its owner. Ask them if you need more emails. <Link to="/team">See your team</Link>
             </div>
           )}
           {(actionError || loadError) && (
@@ -282,7 +288,7 @@ export default function Billing() {
           </section>
 
           <p className="billing-intro">
-            Every plan includes the full slicer and unlimited brands, and unlimited teammates are coming soon.
+            Every plan includes the full slicer, unlimited brands and unlimited teammates, who share the plan’s emails.
             Plans differ only in how many emails you slice each month.
           </p>
 
@@ -324,9 +330,9 @@ export default function Billing() {
               const canChooseYearly = Boolean(plan.yearly_checkout_enabled) && !isManaged;
               const yearly = canChooseYearly && interval === 'yearly';
               const terms = plan.renewal_terms?.[yearly ? 'yearly' : 'monthly'];
-              const canBuy = (yearly || plan.checkout_enabled) && Boolean(terms) && overview.billing_configured && !isManaged;
+              const canBuy = canManageBilling && (yearly || plan.checkout_enabled) && Boolean(terms) && overview.billing_configured && !isManaged;
               // A paying customer moves between paid plans in Stripe's plan picker.
-              const canChange = isManaged && current.is_paid && plan.key !== 'free' && plan.checkout_enabled;
+              const canChange = canManageBilling && isManaged && current.is_paid && plan.key !== 'free' && plan.checkout_enabled;
               return (
                 <section key={plan.key} className={`billing-panel billing-plan ${isActive ? 'active' : ''}`}>
                   <h2 className="display display--h3">{plan.label}</h2>
@@ -373,7 +379,7 @@ export default function Billing() {
                     >
                       {busy === `change:${plan.key}` ? 'Opening…' : `Switch to ${plan.label}`}
                     </button>
-                  ) : plan.key !== 'free' && !isManaged ? (
+                  ) : plan.key !== 'free' && !isManaged && canManageBilling ? (
                     <div className="billing-dim">Not available yet</div>
                   ) : null}
                 </section>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import AuthLayout, { AuthField, AuthMessage } from '../components/AuthLayout';
+import { afterSignInPath } from '../lib/pendingInvite';
 
 const REASON_TEXT = {
   'session-expired': 'Your session expired. Please sign in again.',
@@ -31,7 +32,7 @@ export default function Login() {
 
     try {
       await signIn(email, password);
-      navigate('/projects', { replace: true });
+      navigate(afterSignInPath(), { replace: true });
     } catch (err) {
       setError(err.message || 'Invalid email or password');
     } finally {

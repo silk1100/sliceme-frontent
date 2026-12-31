@@ -17,6 +17,8 @@ import HowItWorks from './pages/HowItWorks';
 import AuthCallback from './pages/AuthCallback';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
+import Team from './pages/Team';
+import Invite from './pages/Invite';
 
 function ProtectedRoute({ children }) {
   const { session, loading } = useAuth();
@@ -93,6 +95,15 @@ export function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/team"
+        element={
+          <ProtectedRoute>
+            <Team />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="/invite/:token" element={<Invite />} />
       <Route path="/terms" element={<Terms />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/cookies" element={<Cookies />} />

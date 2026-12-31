@@ -358,3 +358,5 @@
   .billing-bar { flex-direction: column; align-items: stretch; }
   .billing-bar .btn { align-self: stretch; }
 }
+
+.billing-notice a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }

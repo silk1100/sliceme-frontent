@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import AuthLayout, { AuthMessage } from '../components/AuthLayout';
+import { afterSignInPath } from '../lib/pendingInvite';
 
 export default function AuthCallback() {
   const [error, setError] = useState('');
@@ -19,7 +20,7 @@ export default function AuthCallback() {
         return;
       }
       if (data.session) {
-        navigate('/projects', { replace: true });
+        navigate(afterSignInPath(), { replace: true });
         return;
       }
       setError('Email confirmation did not create a session. Please log in.');

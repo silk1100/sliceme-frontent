@@ -1,5 +1,5 @@
 // The account button at the bottom of the rail and its menu: who is signed in,
-// then Profile, Plan and Log out. The page you are on is ticked. Menu
+// then Profile, Team, Plan and Log out. The page you are on is ticked. Menu
 // keyboard rules: Enter/Space/Down opens and focuses the first item, Up
 // focuses the last, arrows and Home/End move, Escape or Tab closes, focus
 // goes back to the button.
@@ -11,6 +11,7 @@ const stroke = { stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round
 
 const ITEMS = [
   { to: '/account', label: 'Profile', match: path => path.startsWith('/account') },
+  { to: '/team', label: 'Team', match: path => path.startsWith('/team') },
   { to: '/billing', label: 'Plan', match: path => path.startsWith('/billing') }
 ];
 
