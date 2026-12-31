@@ -27,6 +27,17 @@ const NAV = [
         <rect x="10" y="10" width="6" height="6" rx="1" {...stroke} />
       </svg>
     )
+  },
+  {
+    to: '/brands',
+    label: 'Brands',
+    match: path => path.startsWith('/brands'),
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+        <path d="M3 3h5.5L15 9.5 9.5 15 3 8.5z" {...stroke} />
+        <circle cx="6.2" cy="6.2" r="1.2" {...stroke} />
+      </svg>
+    )
   }
 ];
 

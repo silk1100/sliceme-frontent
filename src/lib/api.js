@@ -256,3 +256,23 @@ export async function fetchDesignImage(taskId, { signal } = {}) {
     throw error;
   }
 }
+
+// ---- Brands (Klaviyo) ----
+
+/** { brands: [{ id, name, klaviyo_account_id, status }], can_manage, klaviyo_available } */
+export async function getBrands({ signal } = {}) {
+  return request({ path: '/brands', signal });
+}
+
+/** Returns { url }: Klaviyo's sign-in page. Klaviyo sends the browser back to /brands. */
+export async function connectKlaviyo() {
+  return request({ path: '/brands/klaviyo/connect', method: 'POST' });
+}
+
+export async function renameBrand(brandId, name) {
+  return request({ path: `/brands/${encodeURIComponent(brandId)}`, method: 'PATCH', body: { name } });
+}
+
+export async function removeBrand(brandId) {
+  return request({ path: `/brands/${encodeURIComponent(brandId)}`, method: 'DELETE' });
+}

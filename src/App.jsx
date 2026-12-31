@@ -19,6 +19,7 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import Team from './pages/Team';
 import Invite from './pages/Invite';
+import Brands from './pages/Brands';
 
 function ProtectedRoute({ children }) {
   const { session, loading } = useAuth();
@@ -100,6 +101,14 @@ export function AppRoutes() {
         element={
           <ProtectedRoute>
             <Team />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/brands"
+        element={
+          <ProtectedRoute>
+            <Brands />
           </ProtectedRoute>
         }
       />
