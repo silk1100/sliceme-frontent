@@ -97,6 +97,18 @@ function subscriptionNotice(current) {
   }
   return null;
 }
+// When Stripe Checkout asks for the agreement itself (consent_in_checkout), the
+// Plan page still shows the terms above the button, without its own checkbox.
+function RenewalNotice({ terms }) {
+  return (
+    <p className="billing-terms billing-terms--notice">
+      <span>
+        <strong>Automatic renewal.</strong> {terms} You confirm this on the next page.{' '}
+        <Link to="/refunds">Refund Policy</Link>
+      </span>
+    </p>
+  );
+}
 
 export default function Billing() {
   const [overview, setOverview] = useState(null);
@@ -175,6 +187,8 @@ export default function Billing() {
   const activePlan = plans.find(plan => plan.key === activePlanKey);
   const notice = subscriptionNotice(current);
   const switchTerms = activePlan?.renewal_terms?.switch_yearly;
+  // Stripe Checkout asks for the renewal agreement; switching to yearly still asks here.
+  const consentInCheckout = Boolean(overview?.consent_in_checkout);
   const canSwitchToYearly = current.is_paid && current.status === 'active' && !current.cancel_at_period_end
     && current.billing_interval === 'monthly' && Boolean(switchTerms);
   // Someone on an older, cheaper price would not save this much.
@@ -336,16 +350,24 @@ export default function Billing() {
                     <div className="billing-current">Your plan</div>
                   ) : canBuy ? (
                     <>
-                      <RenewalTerms
-                        terms={terms}
-                        agreed={agreedTerms === terms}
-                        onChange={checked => setAgreedTerms(checked ? terms : null)}
-                        disabled={busy !== null}
-                      />
+                      {consentInCheckout ? (
+                        <RenewalNotice terms={terms} />
+                      ) : (
+                        <RenewalTerms
+                          terms={terms}
+                          agreed={agreedTerms === terms}
+                          onChange={checked => setAgreedTerms(checked ? terms : null)}
+                          disabled={busy !== null}
+                        />
+                      )}
                       <button
                         className="btn btn--primary"
-                        onClick={() => goToStripe(plan.key, () => startCheckout(plan.key, yearly ? 'yearly' : 'monthly', agreedTerms))}
-                        disabled={busy !== null || agreedTerms !== terms}
+                        onClick={() => goToStripe(plan.key, () => startCheckout(
+                          plan.key,
+                          yearly ? 'yearly' : 'monthly',
+                          consentInCheckout ? null : agreedTerms,
+                        ))}
+                        disabled={busy !== null || (!consentInCheckout && agreedTerms !== terms)}
                       >
                         {busy === plan.key ? 'Opening…' : `Upgrade to ${plan.label}`}
                       </button>

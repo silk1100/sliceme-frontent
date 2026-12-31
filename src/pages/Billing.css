@@ -235,6 +235,11 @@
   cursor: pointer;
 }
 
+.billing-terms--notice {
+  margin: 0;
+  cursor: default;
+}
+
 .billing-terms strong {
   font-weight: 600;
 }
