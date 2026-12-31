@@ -118,7 +118,7 @@ const GUTTER_TOL = 40;          // max colour spread in a clear gutter (text is 
 const GRID_GUTTER = 6;          // px each side of a divider checked for a grid's gutter
 const GRID_GUTTER_TOL = 20;      // max colour spread in a gutter row
 const GRID_CLEAR_SHARE = 0.7;   // real grids measure 0.85-1.0; full-bleed photos about 0.35
-const SPLIT_MIN_INK = 0.25;     // each column of a split product row is at least 25% content wide
+const SPLIT_MIN_INK = 0.12;     // each column of a split product row holds content at least 12% of its width (a slim dress is ~20%)
 const TOP_LOGO_MIN = 40;        // undetected strip above the first box worth checking for a logo (px)
 const TOP_LOGO_GAP = 6;         // plain rows needed between that logo and what's below
 
