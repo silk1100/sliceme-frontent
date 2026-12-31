@@ -1,7 +1,7 @@
 // Brands (/brands): the workspace's connected Klaviyo accounts. Everyone in the
 // workspace can send to them; owners and admins connect, rename and remove.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import BaseTemplatePicker from '../components/BaseTemplatePicker';
 import Sidebar from '../components/Sidebar';
@@ -23,10 +23,12 @@ export default function Brands() {
   const [editing, setEditing] = useState(null); // { id, name }
   const [picking, setPicking] = useState(null); // brand id choosing a base template
   const [returned] = useState(() => RETURN_TEXT[searchParams.get('klaviyo')] ?? null);
+  // Arrived from Klaviyo's app listing (/integrations/klaviyo): start connecting once.
+  const autoConnect = useRef(searchParams.get('connect') === 'klaviyo');
 
   useEffect(() => {
     // Drop ?klaviyo=… so a reload doesn't show the message again.
-    if (searchParams.get('klaviyo')) setSearchParams({}, { replace: true });
+    if (searchParams.get('klaviyo') || searchParams.get('connect')) setSearchParams({}, { replace: true });
   }, [searchParams, setSearchParams]);
 
   const reload = useCallback(async () => {
@@ -68,6 +70,16 @@ export default function Brands() {
       await reload();
     });
   };
+
+  useEffect(() => {
+    if (!autoConnect.current || !data) return;
+    autoConnect.current = false;
+    if (!data.klaviyo_available) return;
+    const start = data.can_manage
+      ? connectKlaviyo().then(({ url }) => window.location.assign(url))
+      : Promise.reject(new Error('Only your workspace owner or an admin can connect Klaviyo. Ask them to connect it from this page.'));
+    start.catch(err => setError(err.message || 'Couldn’t start connecting Klaviyo. Try the button below.'));
+  }, [data]);
 
   if (!data) {
     return (

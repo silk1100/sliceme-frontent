@@ -12,3 +12,7 @@
 /billing          /app.html  200
 /billing/return   /app.html  200
 /account          /app.html  200
+/team             /app.html  200
+/brands           /app.html  200
+/invite/*         /app.html  200
+/integrations/klaviyo  /app.html  200
