@@ -83,7 +83,7 @@ export default function SendToKlaviyo({ exportArgs, disabled }) {
               {state.result.universal_kept === false && (
                 <p className="autosave-note">The header and footer came in as regular blocks, not universal ones, so later edits to them won’t update this template.</p>
               )}
-              <a className="btn btn--quiet" href={state.result.url} target="_blank" rel="noreferrer">Open Klaviyo templates</a>
+              <a className="btn btn--quiet" href={state.result.url} target="_blank" rel="noreferrer">Open template in Klaviyo</a>
             </div>
           )}
           {state.phase === 'error' && <div className="save-error" role="alert">{state.text}</div>}

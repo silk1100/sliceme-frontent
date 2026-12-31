@@ -78,7 +78,8 @@ export async function buildKlaviyoSend({ source, width, height, cuts, meta, file
 
   for (const [sliceIndex, columns] of bySlice) {
     const m = meta[sliceIndex] || {};
-    const link = { href: m.href || undefined, alt: m.alt || m.altText || undefined };
+    // Alt text left empty is written by the backend; type is its fallback.
+    const link = { href: m.href || undefined, alt: m.alt || m.altText || undefined, type: classOf(m.cls ?? columns[0].cls).name };
     const layout = columns.length === 1 ? '1-column-full-width' : layoutFor(columns.map(r => r.x1 - r.x0));
     if (layout) {
       const cells = [];
