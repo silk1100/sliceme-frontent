@@ -53,7 +53,7 @@ async function parseError(response) {
   return detail;
 }
 
-export async function request({ path, method = 'GET', body, headers, signal, keepalive = false, retryOn401 = true }) {
+export async function request({ path, method = 'GET', body, headers, signal, keepalive = false, retryOn401 = true, as = 'auto' }) {
   if (!API_URL) {
     throw new ApiError('VITE_API_URL is not configured');
   }
@@ -118,6 +118,7 @@ export async function request({ path, method = 'GET', body, headers, signal, kee
   }
 
   if (response.status === 204) return null;
+  if (as === 'blob') return response.blob();
   const contentType = response.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
     return response.text();
@@ -241,4 +242,17 @@ export async function acceptInvite(token, { cancelOwnPlan = false } = {}) {
     method: 'POST',
     body: { cancel_own_plan: cancelOwnPlan }
   });
+}
+
+/**
+ * The stored original of a project in the user's workspace, as a Blob, or null
+ * when it isn't stored (projects from before design storage, or deleted).
+ */
+export async function fetchDesignImage(taskId, { signal } = {}) {
+  try {
+    return await request({ path: `/predictions/${encodeURIComponent(taskId)}/image`, signal, as: 'blob', headers: { Accept: 'image/*' } });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
 }

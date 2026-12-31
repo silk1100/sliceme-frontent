@@ -18,7 +18,7 @@ import CheckIcon from '../components/CheckIcon';
 import ExportSettings from '../components/ExportSettings';
 import Sidebar from '../components/Sidebar';
 import { useAuth } from '../hooks/useAuth';
-import { getPredictionByTaskId, saveSlices } from '../lib/api';
+import { fetchDesignImage, getPredictionByTaskId, saveSlices } from '../lib/api';
 import { getItem as sessionGet, setItem as sessionSet } from '../lib/sessionStore';
 import SliceCanvas from '../features/slicer/SliceCanvas';
 import { CLASSES, FOOTER_ID, MAX_COLUMNS, OUTLOOK_LIMIT, classOf, onlyLastFooter } from '../features/slicer/classes';
@@ -104,6 +104,15 @@ function loadImage(src) {
   });
 }
 
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
 export default function Editor() {
   const { taskId } = useParams();
   const navigate = useNavigate();
@@ -156,6 +165,15 @@ export default function Editor() {
       try {
         let cached = location.state?.imageDataUrl ? location.state : null;
         if (!cached && userId) cached = await sessionGet(userId, taskId);
+        if (!cached?.imageDataUrl) {
+          // Not in this browser: use the copy stored for the workspace, if any.
+          const blob = await fetchDesignImage(taskId).catch(() => null);
+          if (blob) {
+            const imageDataUrl = await blobToDataUrl(blob);
+            cached = { imageDataUrl, filename: cached?.filename, result: cached?.result };
+            if (userId) sessionSet(userId, taskId, { taskId, imageDataUrl, createdAt: new Date().toISOString() }).catch(() => {});
+          }
+        }
         if (!cached?.imageDataUrl) {
           if (active) setMissingImage(true);
           return;

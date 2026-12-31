@@ -22,7 +22,7 @@ const TERMS = [
     <p>You need an account to use the Service. Keep your login details private and tell us at <Mail /> if you think someone else has used your account. You are responsible for what happens under your account.</p>
   </>],
   ['Your designs', <>
-    <p>You keep all rights to the designs you upload and the slices you create. You give us permission to store and process them only to run the Service for you (for example, to detect sections and save your slices). Only upload designs you have the right to use.</p>
+    <p>You keep all rights to the designs you upload and the slices you create. You give us permission to store and process them only to run the Service for you (for example, to detect sections, save your slices and let you reopen projects on any device). Projects belong to your workspace: everyone in it can see and open them. Only upload designs you have the right to use.</p>
   </>],
   ['Acceptable use', <>
     <p>Don’t use the Service to break the law, infringe anyone’s rights, upload malware, overload or probe our systems, get around usage limits, or resell the Service without our written permission.</p>
@@ -68,7 +68,7 @@ const PRIVACY = [
   ['What we collect', <>
     <ul>
       <li><strong>Account:</strong> your email address and sign-in details, handled by our authentication provider (Supabase). Passwords are never visible to us.</li>
-      <li><strong>Designs and results:</strong> the images you upload are sent to our servers to detect sections; the detection results, file names, image sizes, the slices you save and a small preview image of the top of each design are stored with your account.</li>
+      <li><strong>Designs and results:</strong> the images you upload are sent to our servers to detect sections and are stored, with the detection results, file names, image sizes, the slices you save and a small preview image of the top of each design, in your workspace.</li>
       <li><strong>Billing:</strong> your plan, subscription status, usage counts, and a record of the renewal terms you agreed to and when. Payments are processed by Stripe; we don’t receive or store your full card number.</li>
       <li><strong>Settings:</strong> small preferences saved to your account, such as projects you removed from your history.</li>
       <li><strong>Visitor statistics:</strong> pages viewed, the site or campaign link that brought you here, approximate location, browser and device type, and key steps such as signing up, uploading or exporting. We don’t include your email address, designs, file names or account ID.</li>
@@ -77,16 +77,16 @@ const PRIVACY = [
     </ul>
   </>],
   ['Stored in your browser', <>
-    <p>To open your designs quickly, the app keeps copies of the images you uploaded and your sign-in session in your browser’s storage on that device. Signing out removes the design images from that browser. We don’t use advertising cookies. Our visitor statistics don’t store anything in your browser; visit recordings use cookies, only if you accept them. See the <Link to="/cookies">Cookie Policy</Link>.</p>
+    <p>Designs you upload are stored on our servers (Cloudflare R2), so you and your teammates can reopen projects on any device. To open your designs quickly, the app also keeps copies of the images you uploaded and your sign-in session in your browser’s storage on that device. Signing out removes the design images from that browser. We don’t use advertising cookies. Our visitor statistics don’t store anything in your browser; visit recordings use cookies, only if you accept them. See the <Link to="/cookies">Cookie Policy</Link>.</p>
   </>],
   ['How we use it', <>
     <p>To provide and improve the Service, process payments, enforce plan limits, keep the Service secure, and contact you about your account or important changes.</p>
   </>],
   ['Who we share it with', <>
-    <p>Only with providers that run parts of the Service for us: Supabase (accounts and data), Stripe (payments), Netlify (website hosting), Render (API hosting), Cloudflare (preview image storage) and Umami (visitor statistics). They may only use your data to provide their services to us. If you accept visit recordings, Microsoft (Clarity) receives them and handles them under the <a href="https://privacy.microsoft.com/privacystatement" rel="noreferrer">Microsoft Privacy Statement</a>; we tell Clarity not to use them for advertising. We may also share data if the law requires it.</p>
+    <p>Only with providers that run parts of the Service for us: Supabase (accounts and data), Stripe (payments), Netlify (website hosting), Render (API hosting), RunPod (section detection), Cloudflare (design and preview image storage) and Umami (visitor statistics). They may only use your data to provide their services to us. If you accept visit recordings, Microsoft (Clarity) receives them and handles them under the <a href="https://privacy.microsoft.com/privacystatement" rel="noreferrer">Microsoft Privacy Statement</a>; we tell Clarity not to use them for advertising. We may also share data if the law requires it.</p>
   </>],
   ['How long we keep it', <>
-    <p>While your account is open. When you ask us to close your account, we delete your designs, preview images, results and account data within 30 days, except records we must keep by law (such as billing records and your agreement to renewal terms, which we keep for at least three years).</p>
+    <p>We keep a workspace’s most recent projects, as many as its plan has emails a month (10 on Free, 100 on Pro, 400 on Growth, 1,500 on Agency); older projects are deleted automatically, with their stored designs and preview images. Other data is kept while your account is open. When you ask us to close your account, we delete your designs, preview images, results and account data within 30 days, except records we must keep by law (such as billing records and your agreement to renewal terms, which we keep for at least three years).</p>
   </>],
   ['Your choices and rights', <>
     <p>You can see and change your account details on the Account page, and ask us at <Mail /> for a copy of your data, to correct it, or to delete your account. Depending on where you live (for example California or the EU), you may have further rights; we will honour them.</p>

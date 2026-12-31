@@ -550,14 +550,17 @@ export default function Projects() {
                       <div className="upload-info">
                         <div className="upload-filename" title={project.original_filename}>{project.original_filename || 'Untitled'}</div>
                         <div className="project-meta">
-                          <span>{formatDate(project.created_at)}</span>
+                          <span>
+                            {formatDate(project.created_at)}
+                            {project.uploaded_by && !project.uploaded_by_you ? ` · ${project.uploaded_by}` : ''}
+                          </span>
                           <span className={`project-status ${project.status}`}>
                             {ready && saved ? 'Saved' : STATUS_LABEL[project.status] || project.status}
                           </span>
                         </div>
                         {ready && (
                           <button type="button" className="btn btn--quiet btn--sm view-editor-btn" onClick={() => openProject(project)}>
-                            {thumb ? 'Open editor' : 'Open with original file'}
+                            {thumb || project.has_image ? 'Open editor' : 'Open with original file'}
                           </button>
                         )}
                       </div>
