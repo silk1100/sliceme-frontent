@@ -118,6 +118,9 @@ const GUTTER_TOL = 40;          // max colour spread in a clear gutter (text is 
 const GRID_GUTTER = 6;          // px each side of a divider checked for a grid's gutter
 const GRID_GUTTER_TOL = 20;      // max colour spread in a gutter row
 const GRID_CLEAR_SHARE = 0.7;   // real grids measure 0.85-1.0; full-bleed photos about 0.35
+const SPLIT_MIN_INK = 0.25;     // each column of a split product row is at least 25% content wide
+const TOP_LOGO_MIN = 40;        // undetected strip above the first box worth checking for a logo (px)
+const TOP_LOGO_GAP = 6;         // plain rows needed between that logo and what's below
 
 // The class covering the most (width × confidence) in a row; Body if empty.
 function dominantClass(members) {
@@ -189,6 +192,40 @@ function gutterShare(canvas, y0, y1, columns) {
   return rows ? clear / rows : 0;
 }
 
+// Share of each of `n` equal columns' width that holds content (differs from
+// the row's background, taken from its top-left pixel), sampled every 4th row.
+function columnInkShares(canvas, y0, y1, n) {
+  const W = canvas.width, top = Math.max(0, Math.floor(y0)), h = Math.max(1, Math.floor(y1) - top);
+  const { data } = canvas.getContext('2d').getImageData(0, top, W, h);
+  const bg = [data[0], data[1], data[2]];
+  const ink = new Uint8Array(W);
+  for (let y = 0; y < h; y += 4) {
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      if (Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]) > INK_DIFF) ink[x] = 1;
+    }
+  }
+  const bounds = [0, ...evenColumnCuts(n, W), W];
+  return bounds.slice(0, -1).map((x0, c) => {
+    const x1 = bounds[c + 1];
+    let first = -1, last = -1;
+    for (let x = x0; x < x1; x++) if (ink[x]) { if (first < 0) first = x; last = x; }
+    return first < 0 ? 0 : (last - first + 1) / (x1 - x0);
+  });
+}
+
+// Columns for a Product row the model boxed as one piece (two outfits in one
+// box): the most equal columns, 4 down to 2, whose dividers all fall in
+// gutters (plain background for most of the height) and whose columns all hold
+// real content. A single product crosses the centre, so it stays whole.
+function splitProductRow(canvas, r) {
+  for (let n = MAX_COLUMNS; n >= 2; n--) {
+    if (gutterShare(canvas, r.y0, r.y1, n) < GRID_CLEAR_SHARE) continue;
+    if (columnInkShares(canvas, r.y0, r.y1, n).every(share => share >= SPLIT_MIN_INK)) return n;
+  }
+  return 1;
+}
+
 /**
  * Rules for product grids:
  *  0. Columns need gutters: a row whose dividers don't have plain background
@@ -197,6 +234,8 @@ function gutterShare(canvas, y0, y1, columns) {
  *  1. A row with 2+ columns, all content (Hero/Body/Product), is a Product row.
  *     A row containing a logo is a Logo row (logo + nav links); rows with a
  *     CTA or Footer box keep the model's class.
+ *  1b. A Product row the model boxed as one piece is split into the equal
+ *     columns its gutters show (splitProductRow).
  *  2. Image + name stay together: a short row right under a Product grid whose
  *     content sits inside the columns (captions) is merged into the grid.
  * Columns are always equal widths (see proposeSlices).
@@ -211,6 +250,7 @@ export function applyGridRules(rows, canvas, stats) {
     let cls = dominantClass(r.members);
     if (r.members.some(m => m.cls === CLS.LOGO)) cls = CLS.LOGO; // logo + nav links is a header
     else if (columns >= 2 && r.members.every(m => CONTENT.has(m.cls))) cls = CLS.PRODUCT;
+    if (cls === CLS.PRODUCT && columns === 1) columns = splitProductRow(canvas, r);
     // Columns are left to the gutter check above; members are kept for the caption rule.
     return { y0: r.y0, y1: r.y1, cls, columns, filled: r.filled, members: r.members };
   });
@@ -264,6 +304,37 @@ function isTextBar(canvas, r) {
 }
 
 /**
+ * Top logo rule: a mark above the first detected box (the model often misses a
+ * small wordmark sitting just above the hero) gets its own slice when plain
+ * background separates it from what's below. It's a Logo, or Body if it's a
+ * text announcement bar. Runs before applyLogoRule, which keeps one Logo.
+ */
+export function splitTopLogo(rows, boxes, canvas, stats) {
+  if (!rows.length || !boxes.length || rows[0].y0 > 0) return rows;
+  const firstTop = Math.min(...boxes.map(b => b.y0));
+  const first = rows[0];
+  if (first.cls === CLS.LOGO || firstTop < TOP_LOGO_MIN || first.y1 <= firstTop) return rows;
+  const { uniform } = stats;
+  let inkStart = -1;
+  for (let y = 0; y < Math.floor(firstTop); y++) if (!uniform[y]) { inkStart = y; break; }
+  if (inkStart < 0) return rows; // nothing up there
+  const inkEnd = lastInkRow(stats, inkStart, firstTop);
+  // The first plain run after the mark, at least TOP_LOGO_GAP rows long, before the box (+ a little slack).
+  const limit = Math.min(Math.floor(first.y1) - 1, Math.floor(firstTop) + 20);
+  // Cut in the middle of that run.
+  let run = 0, cut = -1;
+  for (let y = inkEnd; y <= limit + 1; y++) {
+    if (y <= limit && uniform[y]) { run++; continue; }
+    if (run >= TOP_LOGO_GAP) { cut = y - Math.ceil(run / 2); break; }
+    run = 0;
+  }
+  if (cut <= inkStart) return rows;
+  const head = { y0: 0, y1: cut, cls: CLS.LOGO, columns: 1, filled: true };
+  if (isTextBar(canvas, head)) head.cls = CLS.BODY;
+  return [head, { ...first, y0: cut }, ...rows.slice(1)];
+}
+
+/**
  * Logo rule: at most one Logo slice, near the top. The first Logo row starting
  * in the top 20% (or 600px) that isn't a text announcement bar keeps the class;
  * any other Logo row is a heading, bar or image the model mislabelled and
@@ -310,6 +381,7 @@ export function proposeSlices(canvas, detections, { tol = 12, minRun = 26 } = {}
     rows = absorbStrips(rows, edges, sections, stats.uniform);
     rows = mergeSlivers(rows, sections);
     rows = applyGridRules(rows, canvas, stats);
+    rows = splitTopLogo(rows, boxes, canvas, stats);
     rows = applyLogoRule(rows, H, canvas);
     rows = applyFooterRule(rows, H);
     return {
