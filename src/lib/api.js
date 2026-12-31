@@ -292,3 +292,18 @@ export async function setBaseTemplate(brandId, templateId) {
 export async function sendToKlaviyo(brandId, form) {
   return request({ path: `/brands/${encodeURIComponent(brandId)}/klaviyo/send`, method: 'POST', body: form });
 }
+
+// ---- Slicing engine warm-up ----
+// Opening Projects wakes the model host so the first upload skips a cold
+// start (~10 s). The server sends at most one wake-up every few minutes; the
+// browser also asks at most once per PREWARM_MS. Fire and forget.
+const PREWARM_MS = 3 * 60 * 1000;
+const PREWARM_KEY = 'slice.prewarmAt';
+export function prewarmEngine() {
+  const now = Date.now();
+  let last = 0;
+  try { last = Number(sessionStorage.getItem(PREWARM_KEY)) || 0; } catch { /* storage unavailable */ }
+  if (now - last < PREWARM_MS) return;
+  try { sessionStorage.setItem(PREWARM_KEY, String(now)); } catch { /* storage unavailable */ }
+  request({ path: '/prewarm', method: 'POST' }).catch(() => {});
+}

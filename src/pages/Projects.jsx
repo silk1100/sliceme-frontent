@@ -17,7 +17,7 @@ import {
   getAll as sessionGetAll,
   clearLegacyStorage
 } from '../lib/sessionStore';
-import { submitPrediction, getTaskStatus, getMe, isQuotaExceeded, fetchPredictions } from '../lib/api';
+import { submitPrediction, getTaskStatus, getMe, isQuotaExceeded, fetchPredictions, prewarmEngine } from '../lib/api';
 import './Projects.css';
 import { fitForUpload } from '../lib/uploadImage';
 import { trackEvent } from '../lib/analytics';
@@ -111,6 +111,8 @@ export default function Projects() {
   };
 
   useEffect(() => { uploadsRef.current = uploads; }, [uploads]);
+  // Wake the slicing engine while the person picks a file (lib/api.js).
+  useEffect(() => { if (userId) prewarmEngine(); }, [userId]);
 
   // ---- server data ----
   const refreshQuota = useCallback(async () => {
