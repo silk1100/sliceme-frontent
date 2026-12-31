@@ -10,35 +10,37 @@ import './Billing.css';
 // refuses a second checkout for them (HTTP 409).
 const MANAGED_STATUSES = ['active', 'trialing', 'past_due', 'unpaid', 'paused'];
 
+// Plans differ only by emails per month, so every paid tier lists the same things.
+const PAID_FEATURES = ['Slice editor and ZIP export', 'Cancel or change plan any time'];
 const PLAN_FEATURES = {
   free: ['Slice editor and ZIP export', 'No card needed'],
-  pro: ['Slice editor and ZIP export', 'Cancel any time']
+  pro: PAID_FEATURES,
+  growth: PAID_FEATURES,
+  agency: PAID_FEATURES
 };
 
 // What each paid tier costs, shown on its card. Prices exclude tax, which
 // Stripe adds at checkout from the customer's address. Keep in step with the
-// prices in Stripe (lookup keys pro_monthly / pro_yearly). The backend says
-// whether yearly can be bought (yearly_checkout_enabled).
+// prices in Stripe (lookup keys <plan>_monthly_v2 / <plan>_yearly_v2) and the
+// backend catalogue. The backend says what can be bought (checkout_enabled,
+// yearly_checkout_enabled).
 const PLAN_PRICING = {
-  pro: { monthly: 19, yearlyPerMonth: 15, yearlyTotal: 180, unit: 'per seat / month', note: 'Each seat is one person. Team billing on one invoice is coming soon.' }
+  pro: { monthly: 39, yearlyTotal: 390, note: 'For a brand sending a few campaigns a week.' },
+  growth: { monthly: 99, yearlyTotal: 990, note: 'For busy brands and small agencies.' },
+  agency: { monthly: 249, yearlyTotal: 2490, note: 'For agencies running many brands.' }
 };
 
-// Shown on every tier past Free.
-const ESP_COMING_SOON = 'ESP connectors (Braze, Klaviyo and more), coming soon';
+// Shown on every tier past Free, until these ship.
+const COMING_SOON = [
+  'Unlimited teammates and brands, coming soon',
+  'ESP connectors (Braze, Klaviyo and more), coming soon'
+];
+
+const usd = amount => `$${amount.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2 })}`;
+const perMonthYearly = ({ yearlyTotal }) => usd(Math.round((yearlyTotal / 12) * 100) / 100);
 
 // Tiers that can't be bought in the app yet: the button opens an email to us.
 const CONTACT_TIERS = [
-  {
-    key: 'agency',
-    label: 'Agency',
-    price: '$99',
-    unit: 'per month',
-    summary: '3 seats and 5 client workspaces',
-    features: ['Everything in Pro', 'A workspace for each client brand', 'Extra seats and client workspaces as add-ons'],
-    action: 'Join the waitlist',
-    subject: 'Agency plan waitlist',
-    body: 'Hi SLICE team,\n\nPlease add me to the Agency waitlist.\n\nAgency name:\nNumber of people:\nNumber of client brands:\nEmail platforms we use:\n'
-  },
   {
     key: 'enterprise',
     label: 'Enterprise',
@@ -52,7 +54,7 @@ const CONTACT_TIERS = [
   }
 ];
 
-const yearlySaving = ({ monthly, yearlyTotal }) => Math.round((1 - yearlyTotal / (monthly * 12)) * 100);
+const monthsFree = ({ monthly, yearlyTotal }) => Math.round(12 - yearlyTotal / monthly);
 
 const contactHref = (subject, body) => `${supportMailto(subject)}&body=${encodeURIComponent(body)}`;
 
@@ -62,19 +64,17 @@ function formatDate(value) {
     : null;
 }
 
-// The renewal terms, right above the button they apply to. The wording comes
-// from the backend, which stores what was agreed to. California law wants the
-// terms clear and next to the consent: the terms are the checkbox's own label,
-// at full size and contrast, never below the button.
-function RenewalTerms({ terms, agreed, onChange, disabled }) {
+// The renewal terms, right above the button they apply to. Clicking the button
+// is the agreement: SLICE is sold to businesses (see AGENTS.md in the backend),
+// and the exact text shown is sent and stored with the purchase.
+function RenewalTerms({ terms, action }) {
   return (
-    <label className="billing-terms">
-      <input type="checkbox" checked={agreed} onChange={event => onChange(event.target.checked)} disabled={disabled} />
+    <p className="billing-terms">
       <span>
-        <strong>I agree to automatic renewal.</strong> {terms}{' '}
+        <strong>By clicking {action}, you agree:</strong> {terms}{' '}
         <Link to="/refunds">Refund Policy</Link>
       </span>
-    </label>
+    </p>
   );
 }
 
@@ -97,19 +97,6 @@ function subscriptionNotice(current) {
   }
   return null;
 }
-// When Stripe Checkout asks for the agreement itself (consent_in_checkout), the
-// Plan page still shows the terms above the button, without its own checkbox.
-function RenewalNotice({ terms }) {
-  return (
-    <p className="billing-terms billing-terms--notice">
-      <span>
-        <strong>Automatic renewal.</strong> {terms} You confirm this on the next page.{' '}
-        <Link to="/refunds">Refund Policy</Link>
-      </span>
-    </p>
-  );
-}
-
 export default function Billing() {
   const [overview, setOverview] = useState(null);
   const [loadError, setLoadError] = useState(null);
@@ -117,8 +104,6 @@ export default function Billing() {
   // Plan key being bought, or 'portal', 'cancel' or 'switch', while waiting for the Stripe page.
   const [busy, setBusy] = useState(null);
   const [interval, setPlanInterval] = useState('monthly'); // how a new plan is billed
-  // The renewal text that was ticked. Other or updated text needs a new tick.
-  const [agreedTerms, setAgreedTerms] = useState(null);
   const [switchOpen, setSwitchOpen] = useState(false);
 
   const load = useCallback(async () => {
@@ -149,7 +134,7 @@ export default function Billing() {
     setActionError(null);
     try {
       const { url } = await createPage();
-      if (!['portal', 'cancel', 'switch'].includes(key)) trackEvent('checkout_started', { plan: key });
+      if (!['portal', 'cancel', 'switch'].includes(key) && !key.startsWith('change:')) trackEvent('checkout_started', { plan: key });
       window.location.assign(url);
     } catch (error) {
       setActionError(error.message || 'Could not open the payment page');
@@ -161,7 +146,8 @@ export default function Billing() {
 
   const openPortal = () => goToStripe('portal', () => openBillingPortal('/billing'));
   const openCancel = () => goToStripe('cancel', () => openBillingPortal('/billing', { flow: 'cancel' }));
-  const openSwitch = () => goToStripe('switch', () => openBillingPortal('/billing', { flow: 'switch_yearly', agreedTerms }));
+  const openSwitch = terms => goToStripe('switch', () => openBillingPortal('/billing', { flow: 'switch_yearly', agreedTerms: terms }));
+  const openChangePlan = planKey => goToStripe(`change:${planKey}`, () => openBillingPortal('/billing', { flow: 'change_plan' }));
 
   if (!overview) {
     return (
@@ -187,14 +173,14 @@ export default function Billing() {
   const activePlan = plans.find(plan => plan.key === activePlanKey);
   const notice = subscriptionNotice(current);
   const switchTerms = activePlan?.renewal_terms?.switch_yearly;
-  // Stripe Checkout asks for the renewal agreement; switching to yearly still asks here.
-  const consentInCheckout = Boolean(overview?.consent_in_checkout);
   const canSwitchToYearly = current.is_paid && current.status === 'active' && !current.cancel_at_period_end
     && current.billing_interval === 'monthly' && Boolean(switchTerms);
   // Someone on an older, cheaper price would not save this much.
-  const switchSaving = PLAN_PRICING[activePlanKey] && current.price_id === activePlan?.price_id
-    ? yearlySaving(PLAN_PRICING[activePlanKey])
+  const switchMonthsFree = PLAN_PRICING[activePlanKey] && current.price_id === activePlan?.price_id
+    ? monthsFree(PLAN_PRICING[activePlanKey])
     : null;
+  const canChooseInterval = !isManaged && plans.some(plan => plan.yearly_checkout_enabled);
+  const yearlyMonthsFree = monthsFree(PLAN_PRICING.pro);
   const usedPercent = usage?.quota_total
     ? Math.min(100, Math.round((usage.quota_used / usage.quota_total) * 100))
     : 0;
@@ -233,7 +219,7 @@ export default function Billing() {
                     aria-expanded={switchOpen}
                     disabled={busy !== null}
                   >
-                    {`Switch to yearly${switchSaving ? ` and save ${switchSaving}%` : ''}`}
+                    {`Switch to yearly${switchMonthsFree ? `, ${switchMonthsFree} months free` : ''}`}
                   </button>
                 )}
               </div>
@@ -254,16 +240,11 @@ export default function Billing() {
 
             {canSwitchToYearly && switchOpen && (
               <>
-                <RenewalTerms
-                  terms={switchTerms}
-                  agreed={agreedTerms === switchTerms}
-                  onChange={checked => setAgreedTerms(checked ? switchTerms : null)}
-                  disabled={busy !== null}
-                />
+                <RenewalTerms terms={switchTerms} action="Continue to switch" />
                 <button
                   className="btn btn--primary btn--sm"
-                  onClick={openSwitch}
-                  disabled={busy !== null || agreedTerms !== switchTerms}
+                  onClick={() => openSwitch(switchTerms)}
+                  disabled={busy !== null}
                 >
                   {busy === 'switch' ? 'Opening…' : 'Continue to switch'}
                 </button>
@@ -293,6 +274,25 @@ export default function Billing() {
             )}
           </section>
 
+          {canChooseInterval && (
+            <fieldset className="billing-interval">
+              <legend>Billing period</legend>
+              {['monthly', 'yearly'].map(value => (
+                <label key={value}>
+                  <input
+                    type="radio"
+                    name="billing-interval"
+                    value={value}
+                    checked={interval === value}
+                    onChange={() => setPlanInterval(value)}
+                    disabled={busy !== null}
+                  />
+                  <span>{value === 'monthly' ? 'Monthly' : `Yearly, ${yearlyMonthsFree} months free`}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+
           <div className="billing-plans">
             {plans.map(plan => {
               const isActive = plan.key === activePlanKey;
@@ -301,77 +301,54 @@ export default function Billing() {
               const yearly = canChooseYearly && interval === 'yearly';
               const terms = plan.renewal_terms?.[yearly ? 'yearly' : 'monthly'];
               const canBuy = (yearly || plan.checkout_enabled) && Boolean(terms) && overview.billing_configured && !isManaged;
+              // A paying customer moves between paid plans in Stripe's plan picker.
+              const canChange = isManaged && current.is_paid && plan.key !== 'free' && plan.checkout_enabled;
               return (
                 <section key={plan.key} className={`billing-panel billing-plan ${isActive ? 'active' : ''}`}>
                   <h2 className="display display--h3">{plan.label}</h2>
-                  {pricing && canChooseYearly && (
-                    <fieldset className="billing-interval">
-                      <legend>Billing period</legend>
-                      {['monthly', 'yearly'].map(value => (
-                        <label key={value}>
-                          <input
-                            type="radio"
-                            name={`billing-interval-${plan.key}`}
-                            value={value}
-                            checked={interval === value}
-                            onChange={() => setPlanInterval(value)}
-                            disabled={busy !== null}
-                          />
-                          <span>{value === 'monthly' ? 'Monthly' : `Yearly, save ${yearlySaving(pricing)}%`}</span>
-                        </label>
-                      ))}
-                    </fieldset>
-                  )}
                   {pricing ? (
                     <div className="billing-price">
-                      <strong>${yearly ? pricing.yearlyTotal : pricing.monthly}</strong>{' '}
-                      {yearly ? 'per seat / year' : pricing.unit}
+                      <strong>{usd(yearly ? pricing.yearlyTotal : pricing.monthly)}</strong>{' '}
+                      {yearly ? 'per year' : 'per month'}
                       <span className="billing-price-tax">
-                        {yearly ? `plus applicable tax; works out at $${pricing.yearlyPerMonth}/month` : 'plus applicable tax'}
+                        {yearly ? `plus applicable tax; works out at ${perMonthYearly(pricing)}/month` : 'plus applicable tax'}
                       </span>
-                      {!yearly && (
-                        <span className="billing-price-alt">
-                          or ${pricing.yearlyPerMonth}/month billed yearly{plan.yearly_checkout_enabled ? '' : ' (coming soon)'}
-                        </span>
+                      {!yearly && plan.yearly_checkout_enabled && (
+                        <span className="billing-price-alt">or {perMonthYearly(pricing)}/month billed yearly</span>
                       )}
                     </div>
                   ) : (
                     <div className="billing-price"><strong>$0</strong> forever</div>
                   )}
-                  <div className="billing-quota-line">{plan.monthly_quota} emails per month</div>
+                  <div className="billing-quota-line">{plan.monthly_quota.toLocaleString('en-US')} emails per month</div>
                   {pricing?.note && <p className="billing-plan-note">{pricing.note}</p>}
                   <ul>
                     {(PLAN_FEATURES[plan.key] ?? []).map(feature => (
                       <li key={feature}>{feature}</li>
                     ))}
-                    {plan.key !== 'free' && <li className="billing-soon">{ESP_COMING_SOON}</li>}
+                    {plan.key !== 'free' && COMING_SOON.map(line => <li key={line} className="billing-soon">{line}</li>)}
                   </ul>
                   {isActive ? (
                     <div className="billing-current">Your plan</div>
                   ) : canBuy ? (
                     <>
-                      {consentInCheckout ? (
-                        <RenewalNotice terms={terms} />
-                      ) : (
-                        <RenewalTerms
-                          terms={terms}
-                          agreed={agreedTerms === terms}
-                          onChange={checked => setAgreedTerms(checked ? terms : null)}
-                          disabled={busy !== null}
-                        />
-                      )}
+                      <RenewalTerms terms={terms} action={`Upgrade to ${plan.label}`} />
                       <button
                         className="btn btn--primary"
-                        onClick={() => goToStripe(plan.key, () => startCheckout(
-                          plan.key,
-                          yearly ? 'yearly' : 'monthly',
-                          consentInCheckout ? null : agreedTerms,
-                        ))}
-                        disabled={busy !== null || (!consentInCheckout && agreedTerms !== terms)}
+                        onClick={() => goToStripe(plan.key, () => startCheckout(plan.key, yearly ? 'yearly' : 'monthly', terms))}
+                        disabled={busy !== null}
                       >
                         {busy === plan.key ? 'Opening…' : `Upgrade to ${plan.label}`}
                       </button>
                     </>
+                  ) : canChange ? (
+                    <button
+                      className="btn btn--quiet"
+                      onClick={() => openChangePlan(plan.key)}
+                      disabled={busy !== null}
+                    >
+                      {busy === `change:${plan.key}` ? 'Opening…' : `Switch to ${plan.label}`}
+                    </button>
                   ) : plan.key !== 'free' && !isManaged ? (
                     <div className="billing-dim">Not available yet</div>
                   ) : null}
@@ -380,7 +357,7 @@ export default function Billing() {
             })}
 
             {CONTACT_TIERS.map(tier => (
-              <section key={tier.key} className="billing-panel billing-plan">
+              <section key={tier.key} className="billing-panel billing-plan billing-plan--wide">
                 <h2 className="display display--h3">{tier.label}</h2>
                 <div className="billing-price">
                   <strong>{tier.price}</strong> {tier.unit}
@@ -389,7 +366,6 @@ export default function Billing() {
                 <div className="billing-quota-line">{tier.summary}</div>
                 <ul>
                   {tier.features.map(feature => <li key={feature}>{feature}</li>)}
-                  <li className="billing-soon">{ESP_COMING_SOON}</li>
                 </ul>
                 <a className="btn btn--quiet" href={contactHref(tier.subject, tier.body)}>{tier.action}</a>
               </section>

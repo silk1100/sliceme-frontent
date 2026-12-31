@@ -10,7 +10,7 @@ import { getMe } from '../lib/api';
 import { SUPPORT_EMAIL, supportMailto } from '../lib/site';
 import './Account.css';
 
-const PLAN_NAMES = { free: 'Free', pro: 'Pro' };
+const PLAN_NAMES = { free: 'Free', pro: 'Pro', growth: 'Growth', agency: 'Agency' };
 
 function formatDate(value) {
   return value

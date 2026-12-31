@@ -103,6 +103,8 @@
 
 .billing-plan { gap: var(--space-3); }
 
+.billing-plan--wide { grid-column: 1 / -1; }
+
 .billing-plan.active {
   border-color: var(--slice-green);
   box-shadow: inset 0 0 0 1px var(--slice-green);
@@ -226,18 +228,13 @@
 
 /* Legally required to stand out from the text around it. */
 .billing-terms {
+  margin: 0;
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
   font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--ink);
-  cursor: pointer;
-}
-
-.billing-terms--notice {
-  margin: 0;
-  cursor: default;
 }
 
 .billing-terms strong {
