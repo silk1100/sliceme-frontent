@@ -182,6 +182,12 @@ export default function Billing() {
     : null;
   const canChooseInterval = !isManaged && plans.some(plan => plan.yearly_checkout_enabled);
   const yearlyMonthsFree = monthsFree(PLAN_PRICING.pro);
+  const freePlan = plans.find(plan => plan.key === 'free');
+  const paidPlans = plans.filter(plan => plan.key !== 'free');
+  // One renewal notice below the plans; clicking Upgrade agrees to it. Older
+  // backends without it get each plan's own terms instead.
+  const pageNotice = overview.renewal_notice || null;
+  const showNotice = Boolean(pageNotice) && !isManaged && overview.billing_configured;
   const usedPercent = usage?.quota_total
     ? Math.min(100, Math.round((usage.quota_used / usage.quota_total) * 100))
     : 0;
@@ -299,8 +305,20 @@ export default function Billing() {
             </fieldset>
           )}
 
+          {freePlan && (
+            <section className={`billing-panel billing-bar ${activePlanKey === 'free' ? 'active' : ''}`}>
+              <div className="billing-bar-main">
+                <h2 className="billing-bar-label">Free</h2>
+                <span><strong>$0</strong> forever</span>
+                <span>{freePlan.monthly_quota.toLocaleString('en-US')} emails per month</span>
+                {PLAN_FEATURES.free.map(feature => <span key={feature} className="billing-bar-dim">{feature}</span>)}
+              </div>
+              {activePlanKey === 'free' && <span className="billing-current">Your plan</span>}
+            </section>
+          )}
+
           <div className="billing-plans">
-            {plans.map(plan => {
+            {paidPlans.map(plan => {
               const isActive = plan.key === activePlanKey;
               const pricing = PLAN_PRICING[plan.key];
               const canChooseYearly = Boolean(plan.yearly_checkout_enabled) && !isManaged;
@@ -338,10 +356,10 @@ export default function Billing() {
                     <div className="billing-current">Your plan</div>
                   ) : canBuy ? (
                     <>
-                      <RenewalTerms terms={terms} action={`Upgrade to ${plan.label}`} />
+                      {!pageNotice && <RenewalTerms terms={terms} action={`Upgrade to ${plan.label}`} />}
                       <button
                         className="btn btn--primary"
-                        onClick={() => goToStripe(plan.key, () => startCheckout(plan.key, yearly ? 'yearly' : 'monthly', terms))}
+                        onClick={() => goToStripe(plan.key, () => startCheckout(plan.key, yearly ? 'yearly' : 'monthly', pageNotice || terms))}
                         disabled={busy !== null}
                       >
                         {busy === plan.key ? 'Opening…' : `Upgrade to ${plan.label}`}
@@ -362,21 +380,25 @@ export default function Billing() {
               );
             })}
 
-            {CONTACT_TIERS.map(tier => (
-              <section key={tier.key} className="billing-panel billing-plan billing-plan--wide">
-                <h2 className="display display--h3">{tier.label}</h2>
-                <div className="billing-price">
-                  <strong>{tier.price}</strong> {tier.unit}
-                  {tier.unit && <span className="billing-price-tax">plus applicable tax</span>}
-                </div>
-                <div className="billing-quota-line">{tier.summary}</div>
-                <ul>
-                  {tier.features.map(feature => <li key={feature}>{feature}</li>)}
-                </ul>
-                <a className="btn btn--quiet" href={contactHref(tier.subject, tier.body)}>{tier.action}</a>
-              </section>
-            ))}
           </div>
+
+          {showNotice && (
+            <p className="billing-terms billing-terms--page">
+              <span>{pageNotice} <Link to="/terms">Terms of Service</Link> · <Link to="/refunds">Refund Policy</Link></span>
+            </p>
+          )}
+
+          {CONTACT_TIERS.map(tier => (
+            <section key={tier.key} className="billing-panel billing-bar">
+              <div className="billing-bar-main">
+                <h2 className="billing-bar-label">{tier.label}</h2>
+                <span><strong>{tier.price}</strong> {tier.unit}</span>
+                <span>{tier.summary}</span>
+                {tier.features.map(feature => <span key={feature} className="billing-bar-dim">{feature}</span>)}
+              </div>
+              <a className="btn btn--quiet btn--sm" href={contactHref(tier.subject, tier.body)}>{tier.action}</a>
+            </section>
+          ))}
           <p className="billing-legal">
             Prices are in US dollars and exclude applicable tax, which is shown before you pay.
             Paid plans renew automatically until cancelled; cancel any time here. See the <Link to="/terms">Terms of Service</Link>,{' '}
