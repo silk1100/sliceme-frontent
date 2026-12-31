@@ -118,6 +118,8 @@ const GUTTER_TOL = 40;          // max colour spread in a clear gutter (text is 
 const GRID_GUTTER = 6;          // px each side of a divider checked for a grid's gutter
 const GRID_GUTTER_TOL = 20;      // max colour spread in a gutter row
 const GRID_CLEAR_SHARE = 0.7;   // real grids measure 0.85-1.0; full-bleed photos about 0.35
+const GRID_INK_CLEAR_SHARE = 0.85; // recovered grid rows: share of content rows with clear gutters
+const GRID_ROW_MAX_RATIO = 1.25;  // a recovered row is at most 25% taller than the grid's row
 const SPLIT_MIN_INK = 0.12;     // each column of a split product row holds content at least 12% of its width (a slim dress is ~20%)
 const TOP_LOGO_MIN = 40;        // undetected strip above the first box worth checking for a logo (px)
 const TOP_LOGO_GAP = 6;         // plain rows needed between that logo and what's below
@@ -234,8 +236,8 @@ function splitProductRow(canvas, r) {
  *  1. A row with 2+ columns, all content (Hero/Body/Product), is a Product row.
  *     A row containing a logo is a Logo row (logo + nav links); rows with a
  *     CTA or Footer box keep the model's class.
- *  1b. A Product row the model boxed as one piece is split into the equal
- *     columns its gutters show (splitProductRow).
+ *  1b. A Product row gets the equal columns its gutters show when that's more
+ *     than the model's boxes (splitProductRow).
  *  2. Image + name stay together: a short row right under a Product grid whose
  *     content sits inside the columns (captions) is merged into the grid.
  * Columns are always equal widths (see proposeSlices).
@@ -250,7 +252,9 @@ export function applyGridRules(rows, canvas, stats) {
     let cls = dominantClass(r.members);
     if (r.members.some(m => m.cls === CLS.LOGO)) cls = CLS.LOGO; // logo + nav links is a header
     else if (columns >= 2 && r.members.every(m => CONTENT.has(m.cls))) cls = CLS.PRODUCT;
-    if (cls === CLS.PRODUCT && columns === 1) columns = splitProductRow(canvas, r);
+    // Gutters decide a Product row's columns when they show more than the
+    // model's boxes did (it often boxes two items as one, or misses some).
+    if (cls === CLS.PRODUCT) columns = Math.max(columns, splitProductRow(canvas, r));
     // Columns are left to the gutter check above; members are kept for the caption rule.
     return { y0: r.y0, y1: r.y1, cls, columns, filled: r.filled, members: r.members };
   });
@@ -301,6 +305,98 @@ function isTextBar(canvas, r) {
   let gap = 0, run = 0;
   for (let x = first; x <= last; x++) { run = ink[x] ? 0 : run + 1; gap = Math.max(gap, run); }
   return gap / W <= BAR_MAX_GAP;
+}
+
+// True when [y0, y1) looks like a row of an n-column grid: gutters at every
+// divider and content in every column.
+// Stricter than gutterShare: only rows with content count, so a paragraph
+// (whose lines cross the dividers) fails even with generous line spacing.
+function inkRowGutterShare(canvas, stats, y0, y1, n) {
+  const W = canvas.width, top = Math.max(0, Math.floor(y0)), h = Math.max(1, Math.floor(y1) - top);
+  const ctx = canvas.getContext('2d');
+  const strips = evenColumnCuts(n, W).map(x => {
+    const left = Math.max(0, x - GRID_GUTTER), w = Math.min(W - left, 2 * GRID_GUTTER + 1);
+    return { w, data: ctx.getImageData(left, top, w, h).data };
+  });
+  let clear = 0, rows = 0;
+  for (let r = 0; r < h; r += 2) {
+    if (stats.uniform[top + r]) continue;
+    rows++;
+    const ok = strips.every(({ w, data }) => {
+      const mn = [255, 255, 255], mx = [0, 0, 0];
+      for (let c = 0; c < w; c++) {
+        const i = (r * w + c) * 4;
+        for (let k = 0; k < 3; k++) {
+          if (data[i + k] < mn[k]) mn[k] = data[i + k];
+          if (data[i + k] > mx[k]) mx[k] = data[i + k];
+        }
+      }
+      return mx.every((v, k) => v - mn[k] <= GRID_GUTTER_TOL);
+    });
+    if (ok) clear++;
+  }
+  return rows ? clear / rows : 0;
+}
+
+function looksLikeGridRow(canvas, stats, y0, y1, n) {
+  return inkRowGutterShare(canvas, stats, y0, y1, n) >= GRID_INK_CLEAR_SHARE
+    && columnInkShares(canvas, y0, y1, n).every(share => share >= SPLIT_MIN_INK);
+}
+
+// Cut positions inside [y0, y1): the middle of each plain run at least
+// TOP_LOGO_GAP rows long.
+function plainGapCuts({ uniform }, y0, y1) {
+  const cuts = [];
+  let run = 0;
+  for (let y = Math.ceil(y0); y <= Math.floor(y1); y++) {
+    if (y < Math.floor(y1) && uniform[y]) { run++; continue; }
+    if (run >= TOP_LOGO_GAP) cuts.push(y - Math.ceil(run / 2));
+    run = 0;
+  }
+  return cuts;
+}
+
+/**
+ * Grid continuation rule: the model sometimes misses a whole row of a product
+ * grid, which then lands in the row above or below (e.g. under a "Shop here"
+ * link). For each Product grid, the neighbouring non-Product row is checked:
+ * its part next to the grid, cut at a plain gap, becomes another grid row with
+ * the same columns when it looks like one (gutters on every content row,
+ * content in every column) and is 0.5-1.25x as tall as the grid's row.
+ * Repeats until nothing changes, so several missed rows are recovered.
+ */
+export function extendGrids(rows, canvas, stats) {
+  let out = rows.map(r => ({ ...r }));
+  for (let guard = 0; guard < 50; guard++) {
+    let changed = false;
+    for (let i = 0; i < out.length && !changed; i++) {
+      const grid = out[i];
+      if (grid.cls !== CLS.PRODUCT || grid.columns < 2) continue;
+      const n = grid.columns, gridH = grid.y1 - grid.y0;
+      const minH = 0.5 * gridH, maxH = GRID_ROW_MAX_RATIO * gridH;
+      for (const dir of [-1, 1]) {
+        const j = i + dir, nb = out[j];
+        if (!nb || nb.cls === CLS.PRODUCT || nb.cls === CLS.FOOTER || nb.cls === CLS.LOGO) continue;
+        // Candidate cuts, farthest from the grid first (largest piece first).
+        const cuts = [...plainGapCuts(stats, nb.y0, nb.y1), dir < 0 ? nb.y0 : nb.y1];
+        cuts.sort((a, b) => (dir < 0 ? a - b : b - a));
+        for (const cut of cuts) {
+          const y0 = dir < 0 ? cut : nb.y0, y1 = dir < 0 ? nb.y1 : cut;
+          if (y1 - y0 < minH || y1 - y0 > maxH || !looksLikeGridRow(canvas, stats, y0, y1, n)) continue;
+          const piece = { y0, y1, cls: CLS.PRODUCT, columns: n, filled: nb.filled };
+          const rest = dir < 0 ? { ...nb, y1: y0 } : { ...nb, y0: y1 };
+          const keepRest = rest.y1 - rest.y0 > 1;
+          const replacement = dir < 0 ? [...(keepRest ? [rest] : []), piece] : [piece, ...(keepRest ? [rest] : [])];
+          out.splice(Math.min(i, j) + (dir < 0 ? 0 : 1), 1, ...replacement);
+          changed = true;
+          break;
+        }
+        if (changed) break;
+      }
+    }
+    if (!changed) break;
+  }
+  return out;
 }
 
 /**
@@ -381,6 +477,7 @@ export function proposeSlices(canvas, detections, { tol = 12, minRun = 26 } = {}
     rows = absorbStrips(rows, edges, sections, stats.uniform);
     rows = mergeSlivers(rows, sections);
     rows = applyGridRules(rows, canvas, stats);
+    rows = extendGrids(rows, canvas, stats);
     rows = splitTopLogo(rows, boxes, canvas, stats);
     rows = applyLogoRule(rows, H, canvas);
     rows = applyFooterRule(rows, H);
