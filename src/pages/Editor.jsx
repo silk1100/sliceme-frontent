@@ -30,7 +30,7 @@ import {
   toSavePayload
 } from '../features/slicer/geometry';
 import {
-  autoFormats, downloadSlicesZip, estimateSizes, EXPORT_FORMATS, EXPORT_SCALES, formatBytes, formatOfSlice, HEAVY_SLICE_BYTES
+  autoFormats, downloadSlicesZip, estimateSizes, EXPORT_FORMATS, formatBytes, formatOfSlice, HEAVY_SLICE_BYTES
 } from '../features/slicer/exportZip';
 import { trackEvent } from '../lib/analytics';
 import './Editor.css';
@@ -41,14 +41,15 @@ import './Editor.css';
 const SLICING = { tol: 20, minRun: 23 };
 const AUTOSAVE_DELAY_MS = 800;
 
-// Export size and format are remembered per browser (a light convenience;
+// The export format is remembered per browser (a light convenience;
 // storage can be unavailable, so every read and write is guarded).
 const EXPORT_KEY = 'slice:export-settings';
-const DEFAULT_EXPORT = { scale: 1, format: 'auto' }; // Auto: JPG for photos, PNG for the rest
+const DEFAULT_EXPORT = { format: 'auto' }; // Auto: JPG for photos, PNG for the rest
 function readExportSettings() {
   try {
     const saved = JSON.parse(window.localStorage.getItem(EXPORT_KEY) || 'null');
-    if (saved && EXPORT_SCALES.includes(saved.scale) && EXPORT_FORMATS.includes(saved.format)) return saved;
+    // Older saves also hold a size (1x/2x), which is no longer used.
+    if (saved && EXPORT_FORMATS.includes(saved.format)) return { format: saved.format };
   } catch { /* storage unavailable */ }
   return DEFAULT_EXPORT;
 }
@@ -408,14 +409,14 @@ export default function Editor() {
       try {
         const result = await estimateSizes({
           source: sourceCanvas, width: image.width, height: image.height, cuts, meta,
-          scale: exportSettings.scale, format: exportSettings.format,
+          format: exportSettings.format,
           cache: sizeCache.current, isCancelled: () => cancelled
         });
         if (!cancelled && result) setSizes(result);
       } catch { /* an estimate is optional */ }
     }, 600);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [sourceCanvas, image, cuts, meta, exportSettings.scale, exportSettings.format]);
+  }, [sourceCanvas, image, cuts, meta, exportSettings.format]);
 
   // One line by the Download button: the total and what the format saves.
   const sizeLine = (() => {

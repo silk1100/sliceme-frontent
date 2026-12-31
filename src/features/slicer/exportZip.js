@@ -1,9 +1,8 @@
 // Build and download the slices ZIP: one image per slice (and per column) plus
 // manifest.json. Shared by the editor and the How it works tutorial.
 //
-// scale: 1 or 2. 2 redraws each slice at double size (a design built at
-//   600px wide exports at 1200px). It enlarges the pixels that are there; it
-//   can't add detail the design file doesn't have.
+// Slices export at the design's own size. Sharp images on phones come from
+// a design exported at 2x (1200px wide for a 600px email), not from upscaling.
 // format: 'auto' (default: each slice gets whichever suits it, see
 //   autoFormatFor), 'png' (keeps transparency), 'jpg' (smaller; transparent
 //   areas become white, since JPG has no transparency), or 'per-slice' (a
@@ -15,7 +14,6 @@ import JSZip from 'jszip';
 import { classOf } from './classes';
 import { sliceRects } from './geometry';
 
-export const EXPORT_SCALES = [1, 2];
 export const FILE_FORMATS = ['png', 'jpg'];
 export const EXPORT_FORMATS = ['png', 'jpg', 'auto', 'per-slice'];
 const MIME = { png: 'image/png', jpg: 'image/jpeg' };
@@ -91,11 +89,11 @@ export function formatOfSlice(setting, sliceMeta, autoPick) {
 
 // Draw one slice (or column) into `canvas` at the export size and encode it.
 // The ZIP and the size estimate both use this, so the estimate is the real size.
-function encodeRect(canvas, ctx, source, r, scale, fileFormat) {
+function encodeRect(canvas, ctx, source, r, fileFormat) {
   const w = r.x1 - r.x0;
   const h = r.y1 - r.y0;
-  canvas.width = Math.round(w * scale);
-  canvas.height = Math.round(h * scale);
+  canvas.width = w;
+  canvas.height = h;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   if (fileFormat === 'jpg') {
@@ -113,15 +111,15 @@ function encodeRect(canvas, ctx, source, r, scale, fileFormat) {
 // uploaded. `cache` (a Map kept by the caller) remembers each slice's encoded
 // size, so after an edit only the slices that changed are encoded again.
 // Returns null if `isCancelled()` turns true part-way.
-export async function estimateSizes({ source, width, height, cuts, meta, scale = 1, format = 'auto', cache, isCancelled = () => false }) {
+export async function estimateSizes({ source, width, height, cuts, meta, format = 'auto', cache, isCancelled = () => false }) {
   const rects = sliceRects(cuts, meta, width, height).filter(r => !meta[r.sliceIndex]?.excluded);
   const picks = autoFormats(source, cuts, width, height);
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   const sizeOf = async (r, fileFormat) => {
-    const key = `${r.x0},${r.y0},${r.x1},${r.y1}@${scale}${fileFormat}`;
+    const key = `${r.x0},${r.y0},${r.x1},${r.y1}@${fileFormat}`;
     if (!cache.has(key)) {
-      const blob = await encodeRect(canvas, ctx, source, r, scale, fileFormat);
+      const blob = await encodeRect(canvas, ctx, source, r, fileFormat);
       cache.set(key, blob ? blob.size : 0);
     }
     return cache.get(key);
@@ -140,8 +138,7 @@ export async function estimateSizes({ source, width, height, cuts, meta, scale =
   return { total, png, auto, perSlice };
 }
 
-export async function downloadSlicesZip({ source, width, height, cuts, meta, filename, scale = 1, format = 'auto' }) {
-  if (!EXPORT_SCALES.includes(scale)) scale = 1;
+export async function downloadSlicesZip({ source, width, height, cuts, meta, filename, format = 'auto' }) {
   if (!EXPORT_FORMATS.includes(format)) format = 'auto';
   const rects = sliceRects(cuts, meta, width, height).filter(r => !meta[r.sliceIndex]?.excluded);
   if (rects.length === 0) throw new Error('No slices are selected for download.');
@@ -161,7 +158,7 @@ export async function downloadSlicesZip({ source, width, height, cuts, meta, fil
     const index = String(r.sliceIndex + 1).padStart(2, '0');
     const column = r.columns > 1 ? `_col${r.column + 1}` : '';
     const file = `${base}_${index}_${className}${column}.${fileFormat}`;
-    const blob = await encodeRect(canvas, ctx, source, r, scale, fileFormat);
+    const blob = await encodeRect(canvas, ctx, source, r, fileFormat);
     zip.file(file, blob);
 
     let entry = manifestSlices[r.sliceIndex];
@@ -175,7 +172,7 @@ export async function downloadSlicesZip({ source, width, height, cuts, meta, fil
   // x0/x1/y0/y1 are in the design's own pixels; width/height are the exported file's.
   const excluded = meta.flatMap((m, i) => (m?.excluded ? [i + 1] : []));
   zip.file('manifest.json', JSON.stringify({
-    filename, width, height, scale, format,
+    filename, width, height, format,
     slices: manifestSlices.filter(Boolean),
     ...(excluded.length ? { excluded_slices: excluded } : {})
   }, null, 2));
@@ -184,7 +181,7 @@ export async function downloadSlicesZip({ source, width, height, cuts, meta, fil
   const link = document.createElement('a');
   link.href = URL.createObjectURL(content);
   const onlyJpg = formats.size === 1 && formats.has('jpg');
-  link.download = `${base}_sliced${scale === 2 ? '_2x' : ''}${onlyJpg ? '_jpg' : ''}.zip`;
+  link.download = `${base}_sliced${onlyJpg ? '_jpg' : ''}.zip`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 2000);
   return rects.length;

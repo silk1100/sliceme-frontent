@@ -1,13 +1,9 @@
-// Editor "Advanced" export settings: size (1x / 2x) and format
-// (PNG / JPG / Auto / Per slice).
+// Editor "Advanced" export settings: file format (PNG / JPG / Auto /
+// Per slice). Slices always export at the design's own size.
 // Collapsed by default; the summary line says what the next export will be.
 import { useId } from 'react';
 import './ExportSettings.css';
 
-const SIZES = [
-  { value: 1, label: '1x' },
-  { value: 2, label: '2x' }
-];
 const FORMATS = [
   { value: 'png', label: 'PNG' },
   { value: 'jpg', label: 'JPG' },
@@ -41,22 +37,14 @@ function Choice({ legend, name, options, value, onChange, hint, compact = false 
 
 export default function ExportSettings({ width, settings, onChange }) {
   const id = useId();
-  const { scale, format } = settings;
+  const { format } = settings;
   return (
     <details className="export-advanced">
       <summary>
         <span>Advanced</span>
-        <span className="export-summary">{scale}x, {FORMAT_LABEL[format] || 'PNG'}</span>
+        <span className="export-summary">{FORMAT_LABEL[format] || 'PNG'}</span>
       </summary>
       <div className="export-body">
-        <Choice
-          legend="Size"
-          name={`${id}-scale`}
-          options={SIZES}
-          value={scale}
-          onChange={v => onChange({ ...settings, scale: v })}
-          hint={width ? `Slices export at ${width * scale}px wide.` : null}
-        />
         <Choice
           legend="Format"
           name={`${id}-format`}
@@ -66,6 +54,11 @@ export default function ExportSettings({ width, settings, onChange }) {
           hint={FORMAT_HINT[format]}
           compact
         />
+        {width ? (
+          <p className="export-hint export-size-note">
+            Slices export at {width}px wide, the size of your design.{width < 1000 ? ' For sharp images on phones, export your design at 2x (1200px wide for a 600px email).' : ''}
+          </p>
+        ) : null}
       </div>
     </details>
   );
