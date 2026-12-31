@@ -148,6 +148,14 @@
 }
 
 /* Monthly or yearly choice on a plan card. */
+.billing-intro {
+  margin: 0;
+  max-width: 62ch;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--ink-dim);
+}
+
 .billing-interval {
   display: flex;
   flex-wrap: wrap;

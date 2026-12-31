@@ -11,9 +11,10 @@ import './Billing.css';
 const MANAGED_STATUSES = ['active', 'trialing', 'past_due', 'unpaid', 'paused'];
 
 // Plans differ only by emails per month, so every paid tier lists the same things.
-const PAID_FEATURES = ['Slice editor and ZIP export', 'Cancel or change plan any time'];
+// Brands are not limited anywhere; teammates need Teams, which isn't built yet.
+const PAID_FEATURES = ['Slice editor and ZIP export', 'Unlimited brands', 'Cancel or change plan any time'];
 const PLAN_FEATURES = {
-  free: ['Slice editor and ZIP export', 'No card needed'],
+  free: ['Slice editor and ZIP export', 'Unlimited brands', 'No card needed'],
   pro: PAID_FEATURES,
   growth: PAID_FEATURES,
   agency: PAID_FEATURES
@@ -32,7 +33,7 @@ const PLAN_PRICING = {
 
 // Shown on every tier past Free, until these ship.
 const COMING_SOON = [
-  'Unlimited teammates and brands, coming soon',
+  'Unlimited teammates, coming soon',
   'ESP connectors (Braze, Klaviyo and more), coming soon'
 ];
 
@@ -273,6 +274,11 @@ export default function Billing() {
               </>
             )}
           </section>
+
+          <p className="billing-intro">
+            Every plan includes the full slicer and unlimited brands, and unlimited teammates are coming soon.
+            Plans differ only in how many emails you slice each month.
+          </p>
 
           {canChooseInterval && (
             <fieldset className="billing-interval">
