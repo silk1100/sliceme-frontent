@@ -6,7 +6,7 @@
 
 import { Link } from 'react-router-dom';
 import SiteFooter from '../components/SiteFooter';
-import { COMPANY, LEGAL_UPDATED, PRODUCT, SITE_URL, SUPPORT_EMAIL, supportMailto } from '../lib/site';
+import { COMPANY, COPYRIGHT_AGENT, LEGAL_UPDATED, PRODUCT, SITE_URL, SUPPORT_EMAIL, supportMailto } from '../lib/site';
 import './Legal.css';
 
 const Mail = () => <a href={supportMailto()}>{SUPPORT_EMAIL}</a>;
@@ -34,6 +34,22 @@ const TERMS = [
       <li>use the Service, its outputs or its content to build, train or improve a competing product or machine-learning model;</li>
       <li>copy or imitate the website’s design, text or branding in a way that could confuse people about who runs it.</li>
     </ul>
+  </>],
+  ['Copyright complaints', <>
+    <p>We respect copyright and respond to notices that meet the Digital Millennium Copyright Act (17 U.S.C. § 512). If you believe something stored on the Service infringes your copyright, send a written notice to our designated agent with:</p>
+    <ul>
+      <li>your physical or electronic signature;</li>
+      <li>the copyrighted work you say is infringed;</li>
+      <li>the material you say infringes it, with enough detail for us to find it (for example, the workspace or project and the image);</li>
+      <li>your name, address, telephone number and email address;</li>
+      <li>a statement that you believe in good faith the use isn’t authorised by the copyright owner, its agent or the law;</li>
+      <li>a statement, under penalty of perjury, that the information is accurate and that you are the owner or authorised to act for the owner.</li>
+    </ul>
+    <p>
+      Designated agent: {COPYRIGHT_AGENT.name}, {COPYRIGHT_AGENT.organization}, {COPYRIGHT_AGENT.address.join(', ')}.
+      Phone {COPYRIGHT_AGENT.phone}. Email <a href={`mailto:${COPYRIGHT_AGENT.email}?subject=${encodeURIComponent('Copyright notice')}`}>{COPYRIGHT_AGENT.email}</a>.
+    </p>
+    <p>When we receive a valid notice we remove or disable the material and tell the person who uploaded it. If you believe material was removed by mistake, you can send us a counter-notice as the law describes, and we may restore it unless the complainant tells us they have started a court case. We close the accounts of people who repeatedly infringe copyright. Knowingly false notices or counter-notices can make the sender liable for damages.</p>
   </>],
   ['Our software and content', <>
     <p>{PRODUCT}, including its website, design, text, software, models and slicing methods, belongs to {COMPANY} and is protected by copyright and other laws. These Terms give you a personal right to use the Service as offered; they don’t transfer any ownership or grant any other rights. Your designs and slices stay yours, as set out under “Your designs”.</p>
