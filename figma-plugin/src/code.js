@@ -11,6 +11,7 @@ const EXPORTABLE = ['FRAME', 'COMPONENT', 'INSTANCE', 'GROUP', 'SECTION'];
 const MAX_EXPORT_WIDTH = 1600; // px; email designs are 600 to 700 wide, exported at 2x
 
 const MAX_FRAMES = 10; // frames sliced in one go
+const TASK_KEY = 'slice.taskId'; // the SLICE project a frame was sliced into (kept in the Figma file)
 
 function selection() {
   const nodes = figma.currentPage.selection;
@@ -18,7 +19,7 @@ function selection() {
   for (let i = 0; i < nodes.length && frames.length < MAX_FRAMES; i++) {
     const node = nodes[i];
     if (EXPORTABLE.includes(node.type)) {
-      frames.push({ id: node.id, name: node.name, width: Math.round(node.width), height: Math.round(node.height) });
+      frames.push({ id: node.id, name: node.name, width: Math.round(node.width), height: Math.round(node.height), taskId: node.getPluginData(TASK_KEY) || null });
     }
   }
   return { count: nodes.length, frames: frames };
@@ -47,6 +48,12 @@ figma.ui.onmessage = async message => {
       if (!node || !EXPORTABLE.includes(node.type)) throw new Error('That frame is no longer there. Select it again.');
       const bytes = await node.exportAsync(exportSettings(node));
       figma.ui.postMessage({ type: 'exported', request: message.request, name: node.name, bytes });
+    } else if (message.type === 'remember') {
+      // Which SLICE project this frame went to, so editing the frame later
+      // updates that project instead of slicing a new email.
+      const node = await figma.getNodeByIdAsync(message.id);
+      if (node && EXPORTABLE.includes(node.type)) node.setPluginData(TASK_KEY, message.taskId || '');
+      figma.ui.postMessage(Object.assign({ type: 'selection' }, selection()));
     } else if (message.type === 'notify') {
       figma.notify(String(message.text).slice(0, 120));
     }

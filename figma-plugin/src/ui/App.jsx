@@ -4,7 +4,8 @@
 // the editor and Klaviyo always agree.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { classOf } from '../../../src/features/slicer/classes';
-import { proposeSlices, toSavePayload } from '../../../src/features/slicer/geometry';
+import { carryDetections, carrySlices } from '../../../src/features/slicer/designUpdate';
+import { proposeSlices, slicesFromSaved, toSavePayload } from '../../../src/features/slicer/geometry';
 import { buildKlaviyoSend } from '../../../src/features/slicer/klaviyoExport';
 import { fitForUpload } from '../../../src/lib/uploadImage';
 import { platformOf, sendsImages } from '../../../src/lib/platforms';
@@ -40,6 +41,7 @@ function sliceLabel(m) {
 function Preview({ project, onToggle }) {
   const { url, width, height, cuts, meta } = project;
   const bounds = [0, ...cuts, height];
+  const changed = new Set(project.changed || []); // after an update
   return (
     <div className="pv" style={{ aspectRatio: `${width} / ${height}` }}>
       <img src={url} alt="" />
@@ -50,12 +52,12 @@ function Preview({ project, onToggle }) {
           className={`pv-slice ${m.excluded ? 'is-out' : ''}`}
           style={{ top: `${(bounds[i] / height) * 100}%`, height: `${((bounds[i + 1] - bounds[i]) / height) * 100}%` }}
           aria-pressed={!m.excluded}
-          aria-label={`${sliceLabel(m)}: ${m.excluded ? 'left out' : 'included'}`}
+          aria-label={`${sliceLabel(m)}${changed.has(i) ? ', changed' : ''}: ${m.excluded ? 'left out' : 'included'}`}
           onClick={() => onToggle(i)}
         >
           {i > 0 && <span className="pv-cut" />}
           {(m.xCuts || []).map(x => <span key={x} className="pv-col" style={{ left: `${(x / width) * 100}%` }} />)}
-          <span className="pv-tag">{sliceLabel(m)}{m.excluded ? ' · left out' : ''}</span>
+          <span className="pv-tag">{sliceLabel(m)}{changed.has(i) ? ' · changed' : ''}{m.excluded ? ' · left out' : ''}</span>
         </button>
       ))}
     </div>
@@ -195,10 +197,51 @@ export default function App() {
     const proposal = proposeSlices(canvas, detections, SLICING);
     const next = { taskId, name, canvas, url, width: canvas.width, height: canvas.height, cuts: proposal.cuts, meta: proposal.meta };
     await api.saveSlices(taskId, toSavePayload(next.cuts, next.meta, next.width, next.height)).catch(() => null);
+    post({ type: 'remember', id: frame.id, taskId });
     return next;
   };
 
-  const slice = async () => {
+  // A frame sliced before: update its SLICE project (free) with the edited
+  // design, keeping the slices. Cuts below an edit move with the content.
+  const updateFrame = async (frame, mine, prefix) => {
+    setStep(`${prefix}Exporting the frame`);
+    const exported = await ask({ type: 'export', id: frame.id });
+    const name = `${exported.name || 'Figma frame'}.png`;
+    const fitted = await fitForUpload(new Blob([exported.bytes], { type: 'image/png' }), name, 'image/png');
+    setStep(`${prefix}Finding your slices`);
+    const taskId = frame.taskId;
+    let stored;
+    try {
+      stored = await api.getProject(taskId);
+    } catch (err) {
+      if (err?.status === 404) throw Object.assign(new Error('Its SLICE project was deleted.'), { code: 'gone' });
+      throw err;
+    }
+    const before = await loadCanvas(await api.getDesign(taskId));
+    URL.revokeObjectURL(before.url);
+    const old = before.canvas;
+    const results = stored.results || {};
+    const saved = slicesFromSaved(results.slices, old.width, old.height) || proposeSlices(old, results.detections, SLICING);
+    if (run.current !== mine) return null;
+    setStep(`${prefix}Moving the cuts`);
+    const { canvas, url } = await loadCanvas(fitted.file);
+    const carried = carrySlices(old, canvas, saved.cuts, saved.meta);
+    const form = new FormData();
+    form.append('file', fitted.file);
+    form.append('slices', JSON.stringify(toSavePayload(carried.cuts, carried.meta, canvas.width, canvas.height)));
+    form.append('detections', JSON.stringify(carryDetections(results.detections, carried.shiftAt, canvas.width / old.width)));
+    form.append('filename', name);
+    try {
+      await api.updateDesign(taskId, form);
+    } catch (err) {
+      URL.revokeObjectURL(url);
+      throw err;
+    }
+    return { taskId, name, canvas, url, width: canvas.width, height: canvas.height, cuts: carried.cuts, meta: carried.meta, changed: carried.changed, updated: true };
+  };
+
+  // asNew: slice every frame as a new email, even ones sliced before.
+  const slice = async (asNew = false) => {
     const list = frames;
     if (!list.length) return;
     setError('');
@@ -209,13 +252,20 @@ export default function App() {
     let problem = null;
     for (let i = 0; i < list.length && run.current === mine; i++) {
       try {
-        const next = await sliceFrame(list[i], mine, list.length > 1 ? `Frame ${i + 1} of ${list.length}: ` : '');
+        const prefix = list.length > 1 ? `Frame ${i + 1} of ${list.length}: ` : '';
+        const next = list[i].taskId && !asNew ? await updateFrame(list[i], mine, prefix) : await sliceFrame(list[i], mine, prefix);
         if (next) done.push(next);
       } catch (err) {
         if (err?.status === 401) { fail(err); return; }
+        // An update that can't happen: say why, in the plugin's words.
+        const renew = {
+          gone: 'Its SLICE project was deleted.',
+          looks_new: 'Most of this frame is different from what you sliced before, so it counts as a new email.',
+          update_limit: 'Its SLICE project has used its 3 free updates.'
+        }[err?.code];
         problem = err?.status === 402
           ? 'You’ve used all your emails for this month. Upgrade your plan in SLICE to slice more.'
-          : `${list.length > 1 ? `“${list[i].name}”: ` : ''}${err?.message || 'Something went wrong.'}`;
+          : `${list.length > 1 ? `“${list[i].name}”: ` : ''}${renew ? `${renew} Use “Slice as a new email” instead.` : err?.message || 'Something went wrong.'}`;
         break;
       }
     }
@@ -289,7 +339,10 @@ export default function App() {
     setPhase('home');
   };
 
-  const short = frames.length > (account?.left ?? Infinity);
+  const updates = frames.filter(f => f.taskId).length; // frames sliced before: updated for free
+  const fresh = frames.length - updates;
+  const short = fresh > (account?.left ?? Infinity);
+  const shortAsNew = frames.length > (account?.left ?? Infinity);
   const sentOk = results.filter(r => !r.failed);
 
   return (
@@ -340,14 +393,23 @@ export default function App() {
             )}
             {frames.length > 0 ? (
               <>
-                <button type="button" className="btn btn--primary btn--block" onClick={slice} disabled={short}>
-                  {frames.length === 1 ? 'Slice this frame' : `Slice ${frames.length} frames`}
+                <button type="button" className="btn btn--primary btn--block" onClick={() => slice()} disabled={short}>
+                  {frames.length === 1
+                    ? (updates ? 'Update in SLICE' : 'Slice this frame')
+                    : updates === frames.length ? `Update ${frames.length} frames` : `Slice ${frames.length} frames`}
                 </button>
                 <p className="app-fine">
                   {short
                     ? `You have ${account.left} ${account.left === 1 ? 'email' : 'emails'} left this month. ${frames.length > 1 && account.left > 0 ? 'Select fewer frames, or upgrade' : 'Upgrade'} your plan in SLICE.`
-                    : `Uses ${frames.length === 1 ? '1 email' : `${frames.length} emails`} from your plan. You’ll see the cuts before anything is sent.`}
+                    : updates === 0
+                      ? `Uses ${frames.length === 1 ? '1 email' : `${frames.length} emails`} from your plan. You’ll see the cuts before anything is sent.`
+                      : `${frames.length === 1 ? 'You sliced this frame before, so this updates its project for free and keeps your cuts.' : `${updates} of these ${updates === 1 ? 'was' : 'were'} sliced before and ${updates === 1 ? 'is' : 'are'} updated for free, keeping the cuts.`}${fresh ? ` Uses ${fresh === 1 ? '1 email' : `${fresh} emails`} for the rest.` : ''} You’ll see the cuts before anything is sent.`}
                 </p>
+                {updates > 0 && (
+                  <button type="button" className="btn btn--quiet btn--block" onClick={() => slice(true)} disabled={shortAsNew}>
+                    {frames.length === 1 ? 'Slice as a new email' : 'Slice all as new emails'}
+                  </button>
+                )}
               </>
             ) : (
               <>
@@ -376,7 +438,11 @@ export default function App() {
                   <button type="button" className="btn btn--quiet btn--sm" onClick={() => setAt(i => Math.min(projects.length - 1, i + 1))} disabled={at === projects.length - 1} aria-label="Next frame">›</button>
                 </div>
               )}
-              <p className="app-label">{project.meta.length} sections found · {includedOf(project)} included</p>
+              <p className="app-label">
+                {project.updated
+                  ? `Updated · ${project.changed.length === 0 ? 'no sections changed' : `${project.changed.length} of ${project.meta.length} ${project.meta.length === 1 ? 'section' : 'sections'} changed`}`
+                  : `${project.meta.length} sections found`} · {includedOf(project)} included
+              </p>
               <div className="pv-scroll" tabIndex={0} role="group" aria-label="Preview of the cuts"><Preview key={project.taskId} project={project} onToggle={toggle} /></div>
               <p className="app-fine">Click a section to leave it out. To move a cut, open it in SLICE.</p>
             </section>

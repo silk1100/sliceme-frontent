@@ -37,3 +37,6 @@ on the routes the plugin uses. Sign out in the panel revokes it.
 
 - Replace `id` in `manifest.json` with the id Figma assigns on first publish.
 - Listing assets: 128 x 128 icon, 1920 x 1080 cover.
+
+## Update design
+A frame remembers the SLICE project it was sliced into (plugin data `slice.taskId` in the Figma file). Selecting it again offers **Update in SLICE**: the plugin exports the edited frame, loads the project's design and slices, moves the cuts with `src/features/slicer/designUpdate.js` and sends the new design to `POST /predictions/{task_id}/design`. Free, 3 per project; a mostly different frame, a deleted project or a fourth update asks for **Slice as a new email**. Needs backend `jordan/design-update` and the plugin routes on `jordan/figma-plugin-auth`.

@@ -49,6 +49,20 @@ export const saveSlices = (id, payload) => request(`/predictions/${encodeURIComp
 export const sendImages = (brandId, form) => request(`/brands/${encodeURIComponent(brandId)}/images/send`, { method: 'POST', body: form });
 export const sendToKlaviyo = (brandId, form) => request(`/brands/${encodeURIComponent(brandId)}/klaviyo/send`, { method: 'POST', body: form });
 
+// Update design: the project a frame was sliced into before, its design, and the update itself.
+export const getProject = id => request(`/predictions/${encodeURIComponent(id)}`);
+export const updateDesign = (id, form) => request(`/predictions/${encodeURIComponent(id)}/design`, { method: 'POST', body: form });
+export async function getDesign(id) {
+  let response;
+  try {
+    response = await fetch(`${API_URL}/predictions/${encodeURIComponent(id)}/image`, { headers: { Authorization: `Bearer ${token}` } });
+  } catch {
+    throw new ApiError('Couldn’t reach SLICE. Check your connection and try again.', 0, 'network');
+  }
+  if (!response.ok) throw new ApiError('The design in SLICE couldn’t be loaded.', response.status, response.status === 404 ? 'gone' : null);
+  return response.blob();
+}
+
 export function submitDesign(file) {
   const form = new FormData();
   form.append('file', file);
