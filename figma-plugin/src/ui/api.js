@@ -46,6 +46,7 @@ export const getBrands = () => request('/brands');
 export const connectKlaviyo = () => request('/brands/klaviyo/connect', { method: 'POST' });
 export const getTask = id => request(`/task/${encodeURIComponent(id)}`);
 export const saveSlices = (id, payload) => request(`/predictions/${encodeURIComponent(id)}/slices`, { method: 'PUT', body: payload });
+export const sendImages = (brandId, form) => request(`/brands/${encodeURIComponent(brandId)}/images/send`, { method: 'POST', body: form });
 export const sendToKlaviyo = (brandId, form) => request(`/brands/${encodeURIComponent(brandId)}/klaviyo/send`, { method: 'POST', body: form });
 
 export function submitDesign(file) {

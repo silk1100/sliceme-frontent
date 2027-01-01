@@ -1,12 +1,15 @@
-// Brands (/brands): the workspace's connected Klaviyo accounts. Everyone in the
-// workspace can send to them; owners and admins connect, edit (name, default
-// link) and remove.
+// Brands (/brands): the workspace's connected email platform accounts.
+// Klaviyo connects by signing in; Braze and Mailchimp with an API key. Everyone
+// in the workspace can send to them; owners and admins add, edit (name,
+// default link, key, base template on Klaviyo) and remove.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import BaseTemplatePicker from '../components/BaseTemplatePicker';
 import Sidebar from '../components/Sidebar';
+import AddBrand, { KeyForm } from '../components/AddBrand';
 import { connectKlaviyo, getBrands, removeBrand, updateBrand } from '../lib/api';
+import { platformOf, sendsImages } from '../lib/platforms';
 import './Team.css';
 
 const RETURN_TEXT = {
@@ -23,6 +26,8 @@ export default function Brands() {
   const [busy, setBusy] = useState(null);
   const [editing, setEditing] = useState(null); // { id, name, link }
   const [picking, setPicking] = useState(null); // brand id choosing a base template
+  const [adding, setAdding] = useState(false);
+  const [rekey, setRekey] = useState(null); // brand id getting a new key
   const [returned] = useState(() => RETURN_TEXT[searchParams.get('klaviyo')] ?? null);
   // Arrived from Klaviyo's app listing (/integrations/klaviyo): start connecting once.
   const autoConnect = useRef(searchParams.get('connect') === 'klaviyo');
@@ -104,7 +109,7 @@ export default function Brands() {
         <div className="team-content">
           <h1 className="display display--h2">Brands</h1>
           <p className="team-intro">
-            Connect each brand’s Klaviyo account once. Everyone in your workspace can then send slices to it as a new template.
+            Connect each brand’s email platform once. Everyone in your workspace can then send slices to it: a ready template on Klaviyo, or the images in order on Braze and Mailchimp.
           </p>
 
           {returned && (
@@ -114,19 +119,27 @@ export default function Brands() {
 
           <section className="team-panel">
             <div className="team-row">
-              <h2 className="display display--h3">Klaviyo</h2>
-              {canManage && available && (
-                <button className="btn btn--primary btn--sm" onClick={connect} disabled={busy !== null}>
-                  {busy === 'connect' ? 'Opening Klaviyo…' : brands.length ? 'Connect another brand' : 'Connect Klaviyo'}
+              <h2 className="display display--h3">Your brands</h2>
+              {canManage && !adding && (
+                <button className="btn btn--primary btn--sm" onClick={() => setAdding(true)} disabled={busy !== null}>
+                  Add a brand
                 </button>
               )}
             </div>
-            {!available && <p className="team-dim">Klaviyo connections are being set up. Check back soon.</p>}
-            {available && !canManage && brands.length === 0 && (
+            {adding && (
+              <AddBrand
+                klaviyoAvailable={available}
+                connecting={busy === 'connect'}
+                onKlaviyo={connect}
+                onCancel={() => setAdding(false)}
+                onAdded={async () => { setAdding(false); await reload(); }}
+              />
+            )}
+            {!canManage && brands.length === 0 && (
               <p className="team-dim">Ask your workspace owner or an admin to connect your brands.</p>
             )}
-            {available && canManage && brands.length === 0 && (
-              <p className="team-dim">You’ll sign in to Klaviyo and choose the account to connect. SLICE can only read your account name and templates, and create templates and images.</p>
+            {canManage && brands.length === 0 && !adding && (
+              <p className="team-dim">Add your first brand: Klaviyo, Braze or Mailchimp. On another platform? Download the slices as a ZIP from the editor.</p>
             )}
 
             {brands.length > 0 && (
@@ -165,28 +178,44 @@ export default function Brands() {
                     ) : (
                       <>
                         <div>
-                          <div>{brand.name}</div>
-                          <div className="team-dim">
-                            Klaviyo account {brand.klaviyo_account_id}
-                            {brand.status === 'reconnect' && ' · needs reconnecting'}
+                          <div className="brand-name-row">
+                            <span>{brand.name}</span>
+                            <span className={`brand-platform brand-platform--${brand.provider || 'klaviyo'}`}>{platformOf(brand).label}</span>
+                            {brand.status === 'reconnect' && <span className="brand-warn">Needs {sendsImages(brand) ? 'a new key' : 'reconnecting'}</span>}
                           </div>
+                          {sendsImages(brand) ? (
+                            <div className="team-dim">
+                              Key ending {brand.key_hint || '····'}
+                              {brand.provider === 'braze' && brand.api_host ? ` · ${brand.api_host.replace(/^https:\/\//, '')}` : ''}
+                              {` · sends go to the ${platformOf(brand).library}`}
+                            </div>
+                          ) : (
+                            <div className="team-dim">Klaviyo account {brand.klaviyo_account_id}</div>
+                          )}
                           <div className="team-dim">
                             {brand.default_link
                               ? <>Slices link to {brand.default_link.replace(/^https?:\/\//, '')}</>
                               : 'No default link: slices without their own link aren’t clickable'}
                           </div>
-                          <div className="team-dim">
-                            {brand.base_template_name
-                              ? <>Starts from “{brand.base_template_name}”</>
-                              : 'No base template: sends contain only the slices'}
-                          </div>
+                          {!sendsImages(brand) && (
+                            <div className="team-dim">
+                              {brand.base_template_name
+                                ? <>Starts from “{brand.base_template_name}”</>
+                                : 'No base template: sends contain only the slices'}
+                            </div>
+                          )}
                         </div>
                         {canManage && (
                           <div className="team-member-actions">
-                            {brand.status === 'reconnect' && (
+                            {brand.status === 'reconnect' && !sendsImages(brand) && (
                               <button className="btn btn--primary btn--sm" onClick={connect} disabled={busy !== null}>Reconnect</button>
                             )}
-                            {brand.status === 'connected' && (
+                            {sendsImages(brand) && (
+                              <button className={`btn btn--sm ${brand.status === 'reconnect' ? 'btn--primary' : 'btn--quiet'}`} onClick={() => setRekey(rekey === brand.id ? null : brand.id)} disabled={busy !== null}>
+                                Replace key
+                              </button>
+                            )}
+                            {brand.status === 'connected' && !sendsImages(brand) && (
                               <button className="btn btn--quiet btn--sm" onClick={() => setPicking(picking === brand.id ? null : brand.id)} disabled={busy !== null}>
                                 {brand.base_template_id ? 'Change base template' : 'Choose base template'}
                               </button>
@@ -198,7 +227,7 @@ export default function Brands() {
                               className="btn btn--quiet btn--sm"
                               disabled={busy !== null}
                               onClick={() => {
-                                if (window.confirm(`Disconnect ${brand.name}? SLICE loses access to this Klaviyo account. Templates already sent stay in Klaviyo.`)) {
+                                if (window.confirm(`Disconnect ${brand.name}? SLICE loses access to this ${platformOf(brand).label} account${sendsImages(brand) ? ' and deletes its key' : ''}. ${sendsImages(brand) ? 'Images' : 'Templates'} already sent stay in ${platformOf(brand).label}.`)) {
                                   run(`remove:${brand.id}`, async () => { await removeBrand(brand.id); await reload(); });
                                 }
                               }}
@@ -208,6 +237,15 @@ export default function Brands() {
                           </div>
                         )}
                       </>
+                    )}
+                    {rekey === brand.id && canManage && (
+                      <KeyForm
+                        provider={brand.provider}
+                        brandId={brand.id}
+                        restEndpoint={brand.api_host || ''}
+                        onCancel={() => setRekey(null)}
+                        onSaved={async () => { setRekey(null); await reload(); }}
+                      />
                     )}
                     {picking === brand.id && canManage && (
                       <BaseTemplatePicker

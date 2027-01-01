@@ -7,6 +7,8 @@ import { classOf } from '../../../src/features/slicer/classes';
 import { proposeSlices, toSavePayload } from '../../../src/features/slicer/geometry';
 import { buildKlaviyoSend } from '../../../src/features/slicer/klaviyoExport';
 import { fitForUpload } from '../../../src/lib/uploadImage';
+import { platformOf, sendsImages } from '../../../src/lib/platforms';
+import SentImages from '../../../src/components/SentImages';
 import * as api from './api';
 import { ask, onMessage, openExternal, post } from './figma';
 
@@ -82,6 +84,8 @@ export default function App() {
   const many = projects.length > 1;
   const includedOf = p => p.meta.filter(m => !m.excluded).length;
   const sendable = projects.filter(p => includedOf(p) > 0);
+  const platform = platformOf(brand);
+  const images = sendsImages(brand);
 
   const clearProjects = useCallback(() => {
     setProjects(list => { list.forEach(p => URL.revokeObjectURL(p.url)); return []; });
@@ -250,16 +254,17 @@ export default function App() {
         const meta = href ? p.meta.map(m => ({ ...m, href })) : p.meta;
         await save(p).catch(() => null);
         const { form } = await buildKlaviyoSend({ source: p.canvas, width: p.width, height: p.height, cuts: p.cuts, meta, filename: p.name, format: 'auto' });
-        out.push({ project: p, ...(await api.sendToKlaviyo(brand.id, form)) });
+        const answer = images ? await api.sendImages(brand.id, form) : await api.sendToKlaviyo(brand.id, form);
+        out.push({ project: p, name: answer.name || p.name.replace(/\.png$/, ''), ...answer });
       } catch (err) {
         if (err?.status === 401) { fail(err); return; }
         if (!out.length && sendable.length === 1) { fail(err, 'preview'); return; }
         out.push({ project: p, name: p.name.replace(/\.png$/, ''), failed: err?.message || 'Couldn’t send this one.' });
         // Klaviyo's daily image limit or a lost connection stops the rest too.
-        if (err?.code === 'klaviyo_image_limit' || err?.code === 'network') break;
+        if (['klaviyo_image_limit', 'braze_image_limit', 'network'].includes(err?.code)) break;
       }
     }
-    setResults(out.map(r => ({ ...r, brandName: brand.name })));
+    setResults(out.map(r => ({ ...r, brandName: brand.name, brand })));
     setPhase('sent');
   };
 
@@ -383,28 +388,28 @@ export default function App() {
                   <label className="app-field">
                     Brand
                     <select className="brand-field" value={brand ? brand.id : ''} onChange={event => { setBrandId(event.target.value); }}>
-                      {usable.map(b => <option key={b.id} value={b.id}>{b.name} · Klaviyo</option>)}
+                      {usable.map(b => <option key={b.id} value={b.id}>{b.name} · {platformOf(b).label}</option>)}
                     </select>
                   </label>
                   <label className="app-field">
                     Link for every section
                     <input className="brand-field" type="text" inputMode="url" value={link} placeholder={brand?.default_link || 'https://brand.com'} onChange={event => setLink(event.target.value)} />
                   </label>
-                  <p className="app-fine">{link.trim() ? `Used for ${many ? 'these sends' : 'this send'} only.` : brand?.default_link ? 'Empty uses the brand’s default link.' : 'Empty leaves sections without a link.'}</p>
+                  <p className="app-fine">{images ? `${platform.summary}. You’ll get alt text and links to copy. ` : ''}{link.trim() ? `Link used for ${many ? 'these sends' : 'this send'} only.` : brand?.default_link ? 'Empty uses the brand’s default link.' : 'Empty leaves sections without a link.'}</p>
                   <button type="button" className="btn btn--primary btn--block" onClick={send} disabled={phase === 'sending' || sendable.length === 0}>
-                    {phase === 'sending' ? `${step}…` : sendable.length > 1 ? `Send ${sendable.length} to Klaviyo` : 'Send to Klaviyo'}
+                    {phase === 'sending' ? `${step}…` : sendable.length > 1 ? `${images ? 'Send images' : 'Create templates'} for ${sendable.length} emails` : images ? platform.action : 'Send to Klaviyo'}
                   </button>
                 </>
               ) : (
                 <>
-                  <h2 className="app-sub">Connect a brand to send</h2>
+                  <h2 className="app-sub">Add a brand to send</h2>
                   {brands.canManage ? (
                     <>
-                      <p className="app-fine">Sign in to Klaviyo in your browser and press Allow. This panel updates by itself.</p>
+                      <p className="app-fine">Sign in to Klaviyo in your browser and press Allow. This panel updates by itself. Braze and Mailchimp brands are added with a key on the Brands page in SLICE.</p>
                       <button type="button" className="btn btn--primary btn--block" onClick={connectBrand}>Connect Klaviyo</button>
                     </>
                   ) : (
-                    <p className="app-fine">Ask a workspace owner or admin to connect a Klaviyo account in SLICE, then come back.</p>
+                    <p className="app-fine">Ask a workspace owner or admin to add a brand in SLICE, then come back.</p>
                   )}
                 </>
               )}
@@ -416,8 +421,15 @@ export default function App() {
 
         {phase === 'sent' && results.length > 0 && (
           <section className="app-block">
-            <p className="app-label app-ok">{sentOk.length === results.length ? (results.length > 1 ? `${results.length} templates ready` : 'Template ready') : `${sentOk.length} of ${results.length} sent`}</p>
-            {results.length === 1 && sentOk.length === 1 ? (
+            <p className="app-label app-ok">{sentOk.length === results.length ? (results.length > 1 ? `${results.length} emails sent` : sendsImages(results[0].brand) ? 'Images added' : 'Template ready') : `${sentOk.length} of ${results.length} sent`}</p>
+            {results.length === 1 && sentOk.length === 1 && sendsImages(results[0].brand) ? (
+              <>
+                <h1 className="app-title">{results[0].project.name.replace(/\.png$/, '')}</h1>
+                <p className="app-note">Added {results[0].images} images to {results[0].brandName}’s {platformOf(results[0].brand).label} {platformOf(results[0].brand).library}{results[0].folder ? ` in “${results[0].folder}”` : ''}. Drop them in in order:</p>
+                <SentImages assets={results[0].assets} />
+                <button type="button" className="btn btn--quiet btn--block" onClick={() => openInSlice(results[0].project)}>Open in SLICE</button>
+              </>
+            ) : results.length === 1 && sentOk.length === 1 ? (
               <>
                 <h1 className="app-title">{results[0].name}</h1>
                 <p className="app-note">Created in {results[0].brandName}’s Klaviyo account with {results[0].images} images{results[0].uploaded != null && results[0].uploaded < results[0].images ? `, ${results[0].images - results[0].uploaded} reused from its library` : ''}.</p>
@@ -433,7 +445,9 @@ export default function App() {
                       <span className="app-results-name">{r.name}</span>
                       {r.failed
                         ? <span className="app-results-fail">{r.failed}</span>
-                        : <button type="button" className="app-link" onClick={() => openExternal(r.url)}>Open in Klaviyo</button>}
+                        : r.url
+                          ? <button type="button" className="app-link" onClick={() => openExternal(r.url)}>Open in Klaviyo</button>
+                          : <span className="app-results-ok">{r.images} images added</span>}
                     </li>
                   ))}
                 </ul>

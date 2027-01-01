@@ -298,6 +298,21 @@ export async function sendToKlaviyo(brandId, form) {
   return request({ path: `/brands/${encodeURIComponent(brandId)}/klaviyo/send`, method: 'POST', body: form });
 }
 
+// ---- Braze and Mailchimp brands (API key) ----
+// Owners and admins: { provider: 'braze' | 'mailchimp', name?, api_key, rest_endpoint? }.
+export async function addKeyBrand(payload) {
+  return request({ path: '/brands/key', method: 'POST', body: payload });
+}
+
+export async function replaceBrandKey(brandId, payload) {
+  return request({ path: `/brands/${encodeURIComponent(brandId)}/key`, method: 'PUT', body: payload });
+}
+
+/** Slices to a Braze or Mailchimp brand's image library. Same form as sendToKlaviyo. */
+export async function sendImages(brandId, form) {
+  return request({ path: `/brands/${encodeURIComponent(brandId)}/images/send`, method: 'POST', body: form });
+}
+
 // ---- Figma plugin sign-in (the Connect Figma page) ----
 export async function checkFigmaSignIn(code) {
   return request({ path: '/figma/auth/check', method: 'POST', body: { code } });

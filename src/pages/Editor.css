@@ -354,3 +354,34 @@
 .klaviyo-send-label { font-size: var(--text-sm); color: var(--ink-dim); }
 .klaviyo-send-select { width: 100%; min-height: 40px; padding: 0 var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-field); background: var(--surface, transparent); color: inherit; font: inherit; }
 .klaviyo-send-done { display: grid; gap: var(--space-2); }
+
+/* After an image send (Braze, Mailchimp): each slice's alt text and link. */
+.sent-images {
+  list-style: decimal inside;
+  max-height: 320px;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+  font-size: var(--text-xs);
+}
+.sent-images li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-2);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+.sent-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ink); }
+.sent-alt { grid-column: 1; color: var(--ink-dim); overflow-wrap: anywhere; }
+.sent-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: var(--space-1); align-items: flex-end; }
+.sent-copy {
+  min-height: 28px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.sent-copy:hover { background-color: var(--surface-sunk); }
+.sent-copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
