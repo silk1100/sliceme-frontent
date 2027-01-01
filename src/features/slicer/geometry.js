@@ -126,7 +126,10 @@ const SPLIT_MIN_FILL = 0.35;    // a Body/Hero row splits only when every column
 const GUTTER_LINE = 2;
 const MIXED_GAP = 12;          // px (at 600 wide) of plain rows between a photo, text and a button to cut there
 const EDGE_SLIVER = 12;        // px (at 600 wide): content this thin at a band's edge belongs to its neighbour
-const MIXED_MIN_PART = 48;     // px (at 600 wide): smallest part a mixed row is cut into; smaller ones join a neighbour
+const MIXED_MIN_PART = 48;
+const HEADER_BAR_MAX = 100;     // px (at 600 wide): a short non-photo strip above the hero (announcement bar, nav)
+const HERO_MIN_SPAN = 0.8;      // the opening photo must span most of the width to be the Hero
+const HERO_MIN_H = 240;         // ...and be this tall (px at 600 wide)     // px (at 600 wide): smallest part a mixed row is cut into; smaller ones join a neighbour
 const PHOTO_FILL = 0.75;       // a part this filled is a picture (or a button when short)
 const TEXT_FILL = 0.6;         // a part less filled than this is text (antialiased type is 0.3-0.5)
 const BUTTON_MAX_H = 110;      // px (at 600 wide): a filled part this short and wide is a button
@@ -574,7 +577,7 @@ export function splitTopLogo(rows, boxes, canvas, stats) {
  * absorbed by the footer rule.)
  */
 // What a horizontal band holds: 'photo', 'button', 'text', 'mixed' or 'blank'.
-function bandKind(canvas, stats, y0, y1, bg) {
+function bandShape(canvas, stats, y0, y1, bg) {
   const W = canvas.width, scale = W / 600;
   // Runs of content rows; thin ones at the band's edges are the edge of a
   // neighbouring picture (cuts aren't pixel-exact), not this band's content.
@@ -587,7 +590,7 @@ function bandKind(canvas, stats, y0, y1, bg) {
   const thin = run => run[1] - run[0] + 1 < EDGE_SLIVER * scale;
   while (runs.length && thin(runs[0]) && runs[0][0] - Math.ceil(y0) < EDGE_SLIVER * scale) runs.shift();
   while (runs.length && thin(runs.at(-1)) && Math.floor(y1) - runs.at(-1)[1] < EDGE_SLIVER * scale) runs.pop();
-  if (!runs.length) return 'blank';
+  if (!runs.length) return { kind: 'blank', span: 0 };
   const first = runs[0][0], last = runs.at(-1)[1];
   const h = last - first + 1;
   const { data } = canvas.getContext('2d').getImageData(0, first, W, h);
@@ -607,8 +610,39 @@ function bandKind(canvas, stats, y0, y1, bg) {
   // margins still reads as a photo.
   const span = right >= left ? (right - left + 2) / W : 0;
   const fill = span ? filled / total / span : 0;
-  if (fill >= PHOTO_FILL) return h <= BUTTON_MAX_H * scale && span >= BUTTON_MIN_SPAN ? 'button' : 'photo';
-  return fill < TEXT_FILL ? 'text' : 'mixed';
+  if (fill >= PHOTO_FILL) return { kind: h <= BUTTON_MAX_H * scale && span >= BUTTON_MIN_SPAN ? 'button' : 'photo', span, h };
+  return { kind: fill < TEXT_FILL ? 'text' : 'mixed', span, h };
+}
+
+/** What a band holds: photo, button, text, mixed or blank. */
+function bandKind(canvas, stats, y0, y1, bg) {
+  return bandShape(canvas, stats, y0, y1, bg).kind;
+}
+
+/**
+ * Hero rule: an email that opens on a big picture opens on its Hero. The first
+ * slice below any logo or short header bar becomes Hero when it is a tall,
+ * (nearly) full-width photo; the model often calls these Body. Only the top
+ * is looked at, so the rule adds at most one Hero; a row the model called
+ * Product stays Product, and an email that opens
+ * with text, a button or a product grid is left alone. Labels only: no cuts move.
+ */
+export function applyHeroRule(rows, canvas, stats) {
+  const scale = canvas.width / 600;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (r.cls === CLS.HERO) return rows;
+    if (r.cls === CLS.LOGO) continue;
+    const bg = rowBackground(stats, r.y0);
+    const shape = bandShape(canvas, stats, r.y0, r.y1, bg);
+    if (shape.kind === 'blank') continue;
+    const header = r.y1 - r.y0 <= HEADER_BAR_MAX * scale && shape.kind !== 'photo';
+    if (header) continue;
+    const hero = r.columns === 1 && r.cls === CLS.BODY && shape.kind === 'photo'
+      && shape.span >= HERO_MIN_SPAN && shape.h >= HERO_MIN_H * scale;
+    return hero ? rows.map((x, j) => (j === i ? { ...x, cls: CLS.HERO } : x)) : rows;
+  }
+  return rows;
 }
 
 /**
@@ -707,6 +741,7 @@ export function proposeSlices(canvas, detections, { tol = 12, minRun = 26 } = {}
     rows = splitTopLogo(rows, boxes, canvas, stats);
     rows = splitMixedRows(rows, canvas, stats);
     rows = applyLogoRule(rows, H, canvas);
+    rows = applyHeroRule(rows, canvas, stats);
     rows = applyFooterRule(rows, H);
     return {
       cuts: rows.slice(1).map(r => r.y0),
