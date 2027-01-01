@@ -1,13 +1,13 @@
 // Getting started: a small checklist in the corner for new workspace owners
 // (GET /onboarding decides who sees it). Steps tick from what really happened
-// in the workspace: a project exists, a Klaviyo brand is connected (or the
-// owner said they don't use Klaviyo), a teammate joined or was invited.
+// in the workspace: a project exists, a brand is connected (or the owner
+// skipped that step), a teammate joined or was invited. "Add a brand" stays
+// platform-neutral: brands are Klaviyo today, other platforms later.
 // Closing it hides it for good.
 
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { getOnboarding, updateOnboarding } from '../lib/api';
-import { KLAVIYO_INSTALL_PATH } from '../pages/KlaviyoInstall';
 import './GettingStarted.css';
 
 const SHOWN_ON = ['/projects', '/brands', '/team'];
@@ -16,7 +16,7 @@ export const UPLOAD_EVENT = 'slice:open-upload';
 
 const STEPS = [
   { key: 'sliced', title: 'Slice your first email' },
-  { key: 'klaviyo', title: 'Connect Klaviyo' },
+  { key: 'klaviyo', title: 'Add a brand' },
   { key: 'team', title: 'Invite your team' }
 ];
 
@@ -70,10 +70,10 @@ export default function GettingStarted() {
     ),
     klaviyo: (
       <>
-        <p>Using Klaviyo? Connect it once and send slices straight in as drag-and-drop templates.</p>
+        <p>Connect each brand’s email platform once, then send slices straight in as ready-to-edit templates. Klaviyo today, more platforms soon.</p>
         <div className="gs-actions">
-          <button type="button" className="btn btn--primary btn--sm" onClick={() => navigate(KLAVIYO_INSTALL_PATH)}>Connect Klaviyo</button>
-          <button type="button" className="gs-link" onClick={() => save({ skip_klaviyo: true })} disabled={busy}>I don’t use Klaviyo</button>
+          <Link className="btn btn--primary btn--sm" to="/brands">Add a brand</Link>
+          <button type="button" className="gs-link" onClick={() => save({ skip_klaviyo: true })} disabled={busy}>Skip this step</button>
         </div>
       </>
     ),
