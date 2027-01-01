@@ -5,6 +5,9 @@ import { useId, useState } from 'react';
 import { addKeyBrand, replaceBrandKey } from '../lib/api';
 import { PLATFORMS } from '../lib/platforms';
 
+// Listed in the platform menu, not selectable yet.
+const COMING_SOON = ['Attentive', 'Omnisend', 'Iterable', 'Customer.io', 'HubSpot'];
+
 // Step-by-step help for each platform, shown under the choice and open by
 // default the first time. Kept to what the person does in that platform.
 const GUIDES = {
@@ -122,17 +125,19 @@ export default function AddBrand({ platforms = ['klaviyo'], klaviyoAvailable, co
 
   return (
     <div className="add-brand">
-      <fieldset className="add-brand-platforms" style={{ '--platform-cols': Math.min(3, platforms.length) }}>
-        <legend className="team-field">Platform</legend>
-        {Object.entries(PLATFORMS).filter(([key]) => platforms.includes(key)).map(([key, platform]) => (
-          <label key={key} className={`add-brand-choice ${provider === key ? 'is-on' : ''}`}>
-            <input type="radio" name={group} value={key} checked={provider === key} onChange={() => setProvider(key)} />
-            <span className="add-brand-choice-name">{platform.label}</span>
-            <span className="team-dim">{platform.summary}</span>
-          </label>
-        ))}
-      </fieldset>
-      <p className="team-dim">On Attentive or another platform? Download the slices as a ZIP from the editor.</p>
+      <label className="team-field add-brand-platform" htmlFor={`${group}-platform`}>
+        Platform
+        <select id={`${group}-platform`} className="brand-field" value={provider} onChange={e => setProvider(e.target.value)}>
+          {Object.entries(PLATFORMS).filter(([key]) => platforms.includes(key)).map(([key, platform]) => (
+            <option key={key} value={key}>{platform.label}</option>
+          ))}
+          <optgroup label="Coming soon">
+            {COMING_SOON.map(name => <option key={name} value={name} disabled>{name}</option>)}
+          </optgroup>
+        </select>
+      </label>
+      <p className="team-dim">{PLATFORMS[provider].summary}.</p>
+      <p className="team-dim">Platform not listed yet? Download the slices as a ZIP from the editor and upload them anywhere.</p>
 
       {provider === 'klaviyo' ? (
         <div className="add-brand-form">
