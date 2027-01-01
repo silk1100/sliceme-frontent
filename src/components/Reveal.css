@@ -1,0 +1,14 @@
+.reveal {
+  transition: opacity calc(var(--dur) * 2) var(--ease), transform calc(var(--dur) * 2) var(--ease);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.reveal.is-waiting {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { transition: none; }
+}

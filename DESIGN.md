@@ -83,9 +83,14 @@ dotted grid, wide confident type, and one bright thing: the blue cut line.
 
 - Only colour, opacity and transform animate, using `--ease` with
   `--dur-fast` (feedback) or `--dur` (entrances). Never `transition: all`.
-- At most one entrance per page (on the landing page, the reel). Anything that
-  moves on its own for more than 5 seconds has a pause button. Everything has a `prefers-reduced-motion` fallback and is visible
-  without it.
+- Pages inside the app: at most one entrance per page. The landing page
+  (Jordan, 2027-01-01) may do more, to show the product working: sections
+  fade up once as they scroll in (`Reveal`), the model section is driven by
+  the visitor's scrolling (`ModelScan`), and the send example plays once
+  (`SendSequence`, under 5 seconds, with Replay). Anything that moves on its
+  own for more than 5 seconds has a pause button. Everything has a
+  `prefers-reduced-motion` fallback and is visible without it and without
+  JavaScript.
 
 ## Words
 

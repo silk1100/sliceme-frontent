@@ -2,6 +2,10 @@ import { Link } from 'react-router-dom';
 import MarketingHeader from '../components/MarketingHeader';
 import SiteFooter from '../components/SiteFooter';
 import SliceReel from '../components/SliceReel';
+import ModelScan from '../components/ModelScan';
+import SendSequence from '../components/SendSequence';
+import PlanPicker from '../components/PlanPicker';
+import Reveal from '../components/Reveal';
 import './Landing.css';
 
 const STEPS = [
@@ -10,20 +14,18 @@ const STEPS = [
   { title: 'Send', text: 'Create a drag-and-drop template in Klaviyo, or download every slice in one ZIP' },
 ];
 
-const FEATURES = [
-  { title: 'Alt text written for you', text: 'Each slice gets the words printed on it, like “Shop the sale”. Photos without words get the email’s name.' },
-  { title: 'Smaller files', text: 'Auto format picks JPG for photos and PNG for flat artwork, and shows how much it saved.' },
-  { title: 'One link per brand', text: 'Set a brand’s default link once. Every slice without its own link goes there.' },
-  { title: 'Kind to Klaviyo’s limits', text: 'Slices already in a brand’s Klaviyo library are reused, not uploaded again.' },
-  { title: 'Built for teams', text: 'One workspace for everyone. Projects and brands are shared; owners and admins manage the rest.' },
-  { title: 'Safe client connections', text: 'Brands connect through Klaviyo’s own sign-in. No API keys to pass around, and Disconnect ends access.' },
+const RULES = [
+  { title: 'Product rows become columns', text: 'It finds the gutters between products and splits the row, whether that’s two across or four.' },
+  { title: 'Grids stay whole', text: 'When a grid runs several rows deep, every row gets the same columns, including rows a simpler tool would miss.' },
+  { title: 'Paragraphs are left alone', text: 'Gaps between lines of text aren’t cuts. Copy stays in one piece.' },
+  { title: 'The logo gets its own slice', text: 'A brand bar sitting on top of the hero is cut away, so it can link home.' },
 ];
 
-const PLANS = [
-  { name: 'Free', price: '$0', emails: '10 emails a month', note: 'No card needed' },
-  { name: 'Pro', price: '$39', emails: '100 emails a month', note: 'For a brand sending a few campaigns a week' },
-  { name: 'Growth', price: '$99', emails: '400 emails a month', note: 'For busy brands and small agencies' },
-  { name: 'Agency', price: '$249', emails: '1,500 emails a month', note: 'For agencies running many brands' },
+const FEATURES = [
+  { title: 'Alt text written for you', text: 'Each slice gets the words printed on it. Photos without words get the email’s name.' },
+  { title: 'Smaller files', text: 'JPG for photos, PNG for flat artwork, picked per slice.' },
+  { title: 'One link per brand', text: 'Set a default link once. Every slice without its own goes there.' },
+  { title: 'Safe client connections', text: 'Brands connect through Klaviyo’s own sign-in. No API keys to pass around.' },
 ];
 
 const FAQ = [
@@ -52,44 +54,6 @@ const FAQ = [
     a: 'Each design you upload is one email. Editing the cuts, downloading and sending to Klaviyo again cost nothing extra. Every plan includes unlimited brands and teammates.',
   },
 ];
-
-// Small pictures of the product, drawn in CSS so they follow the brand tokens.
-function BaseTemplatePicture() {
-  return (
-    <div className="landing-pic landing-pic--base" aria-hidden="true">
-      <div className="pic-band">Your header</div>
-      <div className="pic-slice" />
-      <div className="pic-row"><div className="pic-slice" /><div className="pic-slice" /></div>
-      <div className="pic-slice pic-slice--short" />
-      <div className="pic-band">Your footer</div>
-    </div>
-  );
-}
-
-function PhonePicture() {
-  return (
-    <div className="landing-pic landing-pic--phone" aria-hidden="true">
-      <div className="pic-phone">
-        <div className="pic-slice" />
-        <div className="pic-row pic-row--cut"><div className="pic-slice" /><div className="pic-slice" /></div>
-        <div className="pic-row pic-row--cut"><div className="pic-slice" /><div className="pic-slice" /></div>
-        <div className="pic-slice pic-slice--short" />
-      </div>
-    </div>
-  );
-}
-
-function ModelPicture() {
-  return (
-    <div className="landing-pic landing-pic--model" aria-hidden="true">
-      {['Hero', 'Body', 'CTA', 'Product grid', 'Footer'].map(name => (
-        <div key={name} className="pic-labelled">
-          <span className="pic-chip">{name}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 export default function Landing() {
   return (
@@ -125,52 +89,51 @@ export default function Landing() {
           </section>
         </div>
 
-        <section className="landing-section brand-container" aria-labelledby="only-slice">
-          <h2 id="only-slice" className="display display--h2">The email you designed, not a rough copy</h2>
-          <div className="landing-cards">
-            <article className="panel landing-card">
-              <BaseTemplatePicture />
-              <h3 className="display display--h3">Your header and footer, every time</h3>
-              <p>Pick a base template for each brand. Slices go between its header and footer, so every send starts on brand.</p>
-            </article>
-            <article className="panel landing-card">
-              <PhonePicture />
-              <h3 className="display display--h3">Columns that hold on phones</h3>
-              <p>Side-by-side slices stay side by side on mobile, the way the design shows them, instead of stacking.</p>
-            </article>
-            <article className="panel landing-card">
-              <ModelPicture />
-              <h3 className="display display--h3">A model that reads email layouts</h3>
-              <p>Trained on email designs, SLICE tells heroes, body copy, buttons, product grids and footers apart, and splits product rows into columns.</p>
-            </article>
+        <section className="landing-section brand-container" aria-labelledby="model">
+          <ModelScan />
+        </section>
+
+        <section className="landing-section brand-container" aria-labelledby="rules">
+          <Reveal>
+            <h2 id="rules" className="display display--h2">It makes the calls a designer would</h2>
+          </Reveal>
+          <ul className="landing-rules">
+            {RULES.map((rule, i) => (
+              <Reveal as="li" key={rule.title} delay={i * 90}>
+                <span className="landing-rule-cut" aria-hidden="true" />
+                <h3 className="landing-feature-title">{rule.title}</h3>
+                <p>{rule.text}</p>
+              </Reveal>
+            ))}
+          </ul>
+        </section>
+
+        <section className="landing-section brand-container" aria-labelledby="send">
+          <div className="landing-send">
+            <div>
+              <Reveal>
+                <h2 id="send" className="display display--h2">Then it builds the email in Klaviyo</h2>
+                <p className="landing-section-lede">One click creates a drag-and-drop template: an image block per slice, columns where the design has them, ready to edit and send.</p>
+              </Reveal>
+              <ul className="landing-features">
+                {FEATURES.map((item, i) => (
+                  <Reveal as="li" key={item.title} delay={i * 90}>
+                    <h3 className="landing-feature-title">{item.title}</h3>
+                    <p>{item.text}</p>
+                  </Reveal>
+                ))}
+              </ul>
+            </div>
+            <SendSequence />
           </div>
         </section>
 
-        <section className="landing-section brand-container" aria-labelledby="in-every-send">
-          <h2 id="in-every-send" className="display display--h2">Handled in every send</h2>
-          <ul className="landing-features">
-            {FEATURES.map(item => (
-              <li key={item.title}>
-                <h3 className="landing-feature-title">{item.title}</h3>
-                <p>{item.text}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-
         <section className="landing-section brand-container" aria-labelledby="pricing">
-          <h2 id="pricing" className="display display--h2">Priced by emails, not seats</h2>
-          <p className="landing-section-lede">Every plan includes Send to Klaviyo, unlimited brands and unlimited teammates. Yearly billing gives two months free.</p>
-          <ul className="landing-plans">
-            {PLANS.map(plan => (
-              <li key={plan.name} className="panel landing-plan">
-                <h3 className="display display--h3">{plan.name}</h3>
-                <p className="landing-plan-price"><span>{plan.price}</span> a month</p>
-                <p className="landing-plan-emails">{plan.emails}</p>
-                <p className="landing-plan-note">{plan.note}</p>
-              </li>
-            ))}
-          </ul>
+          <Reveal>
+            <h2 id="pricing" className="display display--h2">Priced by emails, not seats</h2>
+            <p className="landing-section-lede">Every plan includes Send to Klaviyo, unlimited brands and unlimited teammates. Yearly billing gives two months free.</p>
+          </Reveal>
+          <PlanPicker />
           <p className="landing-section-foot">Need more, or a model trained on your own designs? <a className="text-link" href="mailto:jordan@sliceme.io">Talk to us about Enterprise</a></p>
         </section>
 
