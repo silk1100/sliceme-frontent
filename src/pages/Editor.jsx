@@ -13,13 +13,15 @@
 // The previous bounding-box editor is kept, unrouted, in src/legacy/BoxEditor.jsx.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import CheckIcon from '../components/CheckIcon';
 import ExportSettings from '../components/ExportSettings';
 import Sidebar from '../components/Sidebar';
 import SendToKlaviyo from '../components/SendToKlaviyo';
 import { useAuth } from '../hooks/useAuth';
-import { fetchDesignImage, getPredictionByTaskId, saveSlices } from '../lib/api';
+import { ApiError, fetchDesignImage, getPredictionByTaskId, saveSlices, undoDesignUpdate, updateDesign } from '../lib/api';
+import { fitForUpload } from '../lib/uploadImage';
+import { carryDetections, carrySlices } from '../features/slicer/designUpdate';
 import { getItem as sessionGet, setItem as sessionSet } from '../lib/sessionStore';
 import SliceCanvas from '../features/slicer/SliceCanvas';
 import { CLASSES, FOOTER_ID, MAX_COLUMNS, OUTLOOK_LIMIT, classOf, onlyLastFooter } from '../features/slicer/classes';
@@ -87,6 +89,22 @@ function withRememberedExcluded(taskId, savedSections, meta) {
   }
 }
 
+// Which slices the last design update changed, kept per project in this browser
+// so the marks survive a reload: { changed: [i], check: [i] }.
+const UPDATE_MARKS_KEY = taskId => `slice.updateMarks.${taskId}`;
+function readUpdateMarks(taskId) {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(UPDATE_MARKS_KEY(taskId)) || 'null');
+    return raw && Array.isArray(raw.changed) ? { changed: raw.changed, check: raw.check || [], count: raw.count } : null;
+  } catch { return null; }
+}
+function writeUpdateMarks(taskId, marks) {
+  try {
+    if (marks) window.localStorage.setItem(UPDATE_MARKS_KEY(taskId), JSON.stringify(marks));
+    else window.localStorage.removeItem(UPDATE_MARKS_KEY(taskId));
+  } catch { /* storage unavailable */ }
+}
+
 function readFile(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -150,6 +168,12 @@ export default function Editor() {
     try { window.localStorage.setItem(EXPORT_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
   };
   const [downloaded, setDownloaded] = useState(false); // brief confirmed state on the button
+  // Update design (a new version of the design behind the same slices)
+  const [updateInfo, setUpdateInfo] = useState(null); // { left, canUndo } from the backend
+  const [updateMarks, setUpdateMarks] = useState(() => readUpdateMarks(taskId));
+  const [updating, setUpdating] = useState(false);
+  const [updateError, setUpdateError] = useState(null); // { text, newProject }
+  const updateInputRef = useRef(null);
   const downloadedTimer = useRef(null);
   useEffect(() => () => clearTimeout(downloadedTimer.current), []);
 
@@ -185,6 +209,9 @@ export default function Editor() {
         try {
           const prediction = await getPredictionByTaskId(taskId);
           if (prediction?.results) result = { ...result, ...prediction.results };
+          if (prediction && active) {
+            setUpdateInfo({ left: prediction.updates_left ?? 3, canUndo: !!prediction.can_undo_update, stored: !!prediction.has_image });
+          }
         } catch (fetchError) {
           console.warn('Could not refresh prediction from the backend; using cached result.', fetchError);
         }
@@ -349,6 +376,102 @@ export default function Editor() {
     editMeta(next.meta);
     setProposalSource(next.source);
     setUndetected(next.filled);
+  };
+
+  // ---- Update design: an edited version of the design, same slices ----
+  // The cuts are found again in the new design (moving below an edit that
+  // changed the height); the new image and moved slices are stored together.
+  // Free (no model run), a few times per project; a mostly different design
+  // is refused as a new email.
+  const reopen = async (imageDataUrl, result) => {
+    if (userId) {
+      await sessionSet(userId, taskId, {
+        taskId, imageDataUrl, filename: result.filename, result: result.result,
+        createdAt: project?.createdAt || new Date().toISOString()
+      }).catch(() => {});
+    }
+    // The page may have been opened with the old image in its navigation state.
+    if (location.state) navigate(location.pathname, { replace: true, state: null });
+    setReloadKey(k => k + 1);
+  };
+
+  const handleUpdateDesign = async (file) => {
+    if (!file || !sourceCanvas || !image || updating) return;
+    setUpdateError(null);
+    setUpdating(true);
+    try {
+      if (latest.current.dirty) await saveNow({ manual: true });
+      const imageDataUrl = await readFile(file);
+      const el = await loadImage(imageDataUrl);
+      const next = document.createElement('canvas');
+      next.width = el.naturalWidth;
+      next.height = el.naturalHeight;
+      next.getContext('2d').drawImage(el, 0, 0);
+
+      const carried = carrySlices(sourceCanvas, next, cuts, meta);
+      const scale = next.width / sourceCanvas.width;
+      const detections = carryDetections(project?.result?.detections, carried.shiftAt, scale);
+      const { file: upload } = await fitForUpload(file, file.name, file.type);
+      const form = new FormData();
+      form.append('file', upload);
+      form.append('slices', JSON.stringify(toSavePayload(carried.cuts, carried.meta, next.width, next.height)));
+      form.append('detections', JSON.stringify(detections));
+      form.append('filename', file.name);
+      const response = await updateDesign(taskId, form);
+
+      rememberExcluded(taskId, carried.meta);
+      const marks = { changed: carried.changed, check: carried.check, count: carried.cuts.length + 1 };
+      writeUpdateMarks(taskId, marks);
+      setUpdateMarks(marks);
+      setUpdateInfo(info => ({ ...info, left: response.updates_left, canUndo: true }));
+      trackEvent('design_update');
+      await reopen(imageDataUrl, {
+        filename: file.name,
+        result: { ...(project?.result || {}), slices: response.slices, detections }
+      });
+    } catch (failure) {
+      const code = failure instanceof ApiError ? failure.code : null;
+      setUpdateError({
+        text: failure.message || "Couldn't update the design. Try again.",
+        newProject: code === 'looks_new' || code === 'update_limit'
+      });
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleUndoUpdate = async () => {
+    if (updating) return;
+    if (!window.confirm('Go back to the design and slices from before the update?')) return;
+    setUpdateError(null);
+    setUpdating(true);
+    try {
+      const response = await undoDesignUpdate(taskId);
+      const blob = await fetchDesignImage(taskId);
+      if (!blob) throw new Error("Couldn't load the earlier design.");
+      writeUpdateMarks(taskId, null);
+      setUpdateMarks(null);
+      setUpdateInfo(info => ({ ...info, left: response.updates_left, canUndo: false }));
+      await reopen(await blobToDataUrl(blob), {
+        filename: project?.filename,
+        result: { ...(project?.result || {}), slices: response.slices }
+      });
+    } catch (failure) {
+      setUpdateError({ text: failure.message || "Couldn't undo the update. Try again." });
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  // Only the slices the update changed go into the download or send.
+  const tickOnlyChanged = () => {
+    if (!updateMarks) return;
+    const changed = new Set(updateMarks.changed);
+    editMeta(meta.map((m, i) => {
+      const next = { ...m };
+      if (changed.has(i)) delete next.excluded; else next.excluded = true;
+      return next;
+    }));
   };
 
   // ---- save: automatic after each change, on the way out, or by the button ----
@@ -526,6 +649,10 @@ export default function Editor() {
   const sliceCount = boundaries.length - 1;
   const includedCount = meta.slice(0, sliceCount).filter(m => !m?.excluded).length;
   const someExcluded = includedCount < sliceCount;
+  // Marks from the last design update, while the slices still line up with them.
+  const marks = updateMarks && updateMarks.count === sliceCount
+    ? { changed: new Set(updateMarks.changed), check: new Set(updateMarks.check) }
+    : null;
   const sourceLabel = {
     saved: 'Your saved slices',
     model: "Model's proposal (not saved yet)",
@@ -545,6 +672,7 @@ export default function Editor() {
           meta={meta}
           onCutsChange={editCuts}
           onMetaChange={editMeta}
+          marks={marks}
         />
 
         <aside className="editor-sidebar" aria-label="Slices">
@@ -559,6 +687,54 @@ export default function Editor() {
             {proposalSource === 'model' && undetected > 0 && (
               <div className="slicer-source-state">
                 {undetected === 1 ? '1 area was' : `${undetected} areas were`} not recognised and set to Body. Please check the slice types.
+              </div>
+            )}
+            {updateInfo?.stored && (
+              <div className="design-update">
+                {marks && (
+                  <p className="design-update-result" role="status">
+                    Design updated: {marks.changed.size === 0
+                      ? 'no slices changed.'
+                      : `${marks.changed.size === 1 ? '1 slice' : `${marks.changed.size} slices`} changed.`}
+                    {marks.check.size > 0 && ` Check ${marks.check.size === 1 ? 'the slice' : `the ${marks.check.size} slices`} marked Check.`}
+                    {marks.changed.size > 0 && marks.changed.size < sliceCount && (
+                      <> <button type="button" className="text-link design-update-tick" onClick={tickOnlyChanged}>Tick only these</button></>
+                    )}
+                  </p>
+                )}
+                <div className="design-update-actions">
+                  <button
+                    type="button"
+                    className="reset-link"
+                    onClick={() => updateInputRef.current?.click()}
+                    disabled={updating || updateInfo.left <= 0}
+                    title="Edited the design? Upload the new version and your slices stay where they are."
+                    aria-describedby="design-update-left"
+                  >
+                    {updating ? 'Updating design…' : 'Update design'}
+                  </button>
+                  <span id="design-update-left" className="design-update-left">
+                    {updateInfo.left > 0 ? `${updateInfo.left} free ${updateInfo.left === 1 ? 'update' : 'updates'} left` : 'No free updates left'}
+                  </span>
+                  {updateInfo.canUndo && (
+                    <button type="button" className="reset-link" onClick={handleUndoUpdate} disabled={updating}>
+                      Undo update
+                    </button>
+                  )}
+                </div>
+                {updateError && (
+                  <div className="error-message" role="alert">
+                    {updateError.text}
+                    {updateError.newProject && <> <Link to="/projects" className="text-link">Go to Projects</Link></>}
+                  </div>
+                )}
+                <input
+                  ref={updateInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  hidden
+                  onChange={e => { handleUpdateDesign(e.target.files?.[0]); e.target.value = ''; }}
+                />
               </div>
             )}
           </div>
@@ -645,7 +821,11 @@ export default function Editor() {
                     );
                   })()}
                   <span className="slice-item-size" title={`${y1 - y0}px tall`}>
-                    {m.excluded ? 'Skipped' : perSlice ? null : `${y1 - y0}px`}
+                    {marks?.check.has(i)
+                      ? <span className="slice-item-mark is-check" title={`${y1 - y0}px tall. A cut here moved in the design update; check it`}>Check</span>
+                      : marks?.changed.has(i)
+                        ? <span className="slice-item-mark" title={`${y1 - y0}px tall. Changed in the design update`}>Changed</span>
+                        : m.excluded ? 'Skipped' : perSlice ? null : `${y1 - y0}px`}
                     {!m.excluded && sizes?.perSlice[i] > HEAVY_SLICE_BYTES && (
                       <span className="slice-item-warn" title={`About ${formatBytes(sizes.perSlice[i])}; large images load slowly on phones`}>
                         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">

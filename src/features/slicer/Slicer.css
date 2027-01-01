@@ -430,3 +430,21 @@
 
 .slicer-band.is-excluded::after { opacity: 1; }
 .slicer-band.is-excluded .slicer-band-tag { z-index: 3; }
+
+/* Update design: slices the last update changed, or whose cut moved (check). */
+.slicer-mark {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--ink-dark);
+  border-radius: var(--radius);
+  background: var(--overlay-chip);
+  color: var(--ink-dark);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.slicer-mark.is-check { border-style: dashed; }

@@ -26,7 +26,7 @@ const stepZoom = (z, dir) => (dir > 0
   : [...ZOOM_STEPS].reverse().find(s => s < z - 1e-3) ?? MIN_ZOOM);
 const isTypingTarget = (t) => !!t && (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable);
 
-export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsChange, onMetaChange }) {
+export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsChange, onMetaChange, marks = null }) {
   const viewportRef = useRef(null);
   const wrapRef = useRef(null);
   const loupeRef = useRef(null);
@@ -440,6 +440,9 @@ export default function SliceCanvas({ image, sourceCanvas, cuts, meta, onCutsCha
                   />
                   <span aria-hidden="true">{m.excluded ? 'Skipped' : 'Export'}</span>
                 </label>
+                {marks?.check.has(i)
+                  ? <span className="slicer-mark is-check" title="A cut here moved in the design update; check it">Check</span>
+                  : marks?.changed.has(i) && <span className="slicer-mark" title="Changed in the design update">Changed</span>}
                 <select
                   value={m.cls}
                   onChange={(e) => setClassOf(i, Number(e.target.value))}
