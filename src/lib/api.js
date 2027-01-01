@@ -307,3 +307,14 @@ export function prewarmEngine() {
   try { sessionStorage.setItem(PREWARM_KEY, String(now)); } catch { /* storage unavailable */ }
   request({ path: '/prewarm', method: 'POST' }).catch(() => {});
 }
+
+// ---- Getting-started checklist ----
+/** { show, steps: { sliced, klaviyo, team }, klaviyo_skipped, complete } */
+export async function getOnboarding({ signal } = {}) {
+  return request({ path: '/onboarding', signal });
+}
+
+/** { close?: true, skip_klaviyo?: boolean }; returns the new status. */
+export async function updateOnboarding(body) {
+  return request({ path: '/onboarding', method: 'POST', body });
+}

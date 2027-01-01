@@ -21,6 +21,7 @@ import { submitPrediction, getTaskStatus, getMe, isQuotaExceeded, fetchPredictio
 import './Projects.css';
 import { fitForUpload } from '../lib/uploadImage';
 import { trackEvent } from '../lib/analytics';
+import { UPLOAD_EVENT } from '../components/GettingStarted';
 
 const UPLOAD_STATE_KEY = '__upload_state';
 const TERMINAL = ['completed', 'failed'];
@@ -111,6 +112,12 @@ export default function Projects() {
   };
 
   useEffect(() => { uploadsRef.current = uploads; }, [uploads]);
+  // The getting-started checklist's "Upload an email" opens the file picker.
+  useEffect(() => {
+    const openPicker = () => fileInputRef.current?.click();
+    window.addEventListener(UPLOAD_EVENT, openPicker);
+    return () => window.removeEventListener(UPLOAD_EVENT, openPicker);
+  }, []);
   // Wake the slicing engine while the person picks a file (lib/api.js).
   useEffect(() => { if (userId) prewarmEngine(); }, [userId]);
 
