@@ -12,9 +12,8 @@ const MANAGED_STATUSES = ['active', 'trialing', 'past_due', 'unpaid', 'paused'];
 
 // Plans differ only by emails per month, so every paid tier lists the same things.
 // Brands and teammates are not limited on any plan.
-const PAID_FEATURES = ['Slice editor and ZIP export', 'Unlimited brands and teammates', 'Cancel or change plan any time'];
+const PAID_FEATURES = ['Slice editor and ZIP export', 'Send to Klaviyo as drag-and-drop templates', 'Unlimited brands and teammates', 'Cancel or change plan any time'];
 const PLAN_FEATURES = {
-  free: ['Slice editor and ZIP export', 'Unlimited brands and teammates', 'No card needed'],
   pro: PAID_FEATURES,
   growth: PAID_FEATURES,
   agency: PAID_FEATURES
@@ -33,7 +32,7 @@ const PLAN_PRICING = {
 
 // Shown on every tier past Free, until these ship.
 const COMING_SOON = [
-  'ESP connectors (Braze, Klaviyo and more), coming soon'
+  'More email platforms (Braze and others), coming soon'
 ];
 
 const usd = amount => `$${amount.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2 })}`;
@@ -44,8 +43,7 @@ const CONTACT_TIERS = [
   {
     key: 'enterprise',
     label: 'Enterprise',
-    price: 'Custom',
-    unit: '',
+    price: 'Custom pricing',
     summary: 'For larger brands and teams',
     features: ['A slicing model trained on your designs', 'Unlimited seats and workspaces', 'SSO, security review and a data processing agreement'],
     action: 'Contact us',
@@ -183,7 +181,6 @@ export default function Billing() {
     : null;
   const canChooseInterval = canManageBilling && !isManaged && plans.some(plan => plan.yearly_checkout_enabled);
   const yearlyMonthsFree = monthsFree(PLAN_PRICING.pro);
-  const freePlan = plans.find(plan => plan.key === 'free');
   const paidPlans = plans.filter(plan => plan.key !== 'free');
   // One renewal notice below the plans; clicking Upgrade agrees to it. Older
   // backends without it get each plan's own terms instead.
@@ -287,40 +284,29 @@ export default function Billing() {
             )}
           </section>
 
-          <p className="billing-intro">
-            Every plan includes the full slicer, unlimited brands and unlimited teammates, who share the plan’s emails.
-            Plans differ only in how many emails you slice each month.
-          </p>
-
           {canChooseInterval && (
-            <fieldset className="billing-interval">
-              <legend>Billing period</legend>
+            <div className="billing-toggle" role="radiogroup" aria-label="Billing period">
               {['monthly', 'yearly'].map(value => (
-                <label key={value}>
-                  <input
-                    type="radio"
-                    name="billing-interval"
-                    value={value}
-                    checked={interval === value}
-                    onChange={() => setPlanInterval(value)}
-                    disabled={busy !== null}
-                  />
-                  <span>{value === 'monthly' ? 'Monthly' : `Yearly, ${yearlyMonthsFree} months free`}</span>
-                </label>
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={interval === value}
+                  className={`billing-toggle-option ${interval === value ? 'is-on' : ''}`}
+                  onClick={() => setPlanInterval(value)}
+                  disabled={busy !== null}
+                >
+                  {value === 'monthly' ? 'Monthly' : <>Yearly <span className="billing-toggle-save">{yearlyMonthsFree} months free</span></>}
+                </button>
               ))}
-            </fieldset>
+            </div>
           )}
 
-          {freePlan && (
-            <section className={`billing-panel billing-bar ${activePlanKey === 'free' ? 'active' : ''}`}>
-              <div className="billing-bar-main">
-                <h2 className="billing-bar-label">Free</h2>
-                <span><strong>$0</strong> forever</span>
-                <span>{freePlan.monthly_quota.toLocaleString('en-US')} emails per month</span>
-                {PLAN_FEATURES.free.map(feature => <span key={feature} className="billing-bar-dim">{feature}</span>)}
-              </div>
-              {activePlanKey === 'free' && <span className="billing-current">Your plan</span>}
-            </section>
+          {/* Renewal terms sit above the buy buttons (California Automatic Renewal Law). */}
+          {showNotice && (
+            <p className="billing-terms billing-terms--page">
+              <span>{pageNotice} <Link to="/terms">Terms of Service</Link> · <Link to="/refunds">Refund Policy</Link></span>
+            </p>
           )}
 
           <div className="billing-plans">
@@ -388,17 +374,11 @@ export default function Billing() {
 
           </div>
 
-          {showNotice && (
-            <p className="billing-terms billing-terms--page">
-              <span>{pageNotice} <Link to="/terms">Terms of Service</Link> · <Link to="/refunds">Refund Policy</Link></span>
-            </p>
-          )}
-
           {CONTACT_TIERS.map(tier => (
             <section key={tier.key} className="billing-panel billing-bar">
               <div className="billing-bar-main">
-                <h2 className="billing-bar-label">{tier.label}</h2>
-                <span><strong>{tier.price}</strong> {tier.unit}</span>
+                <h2 className="display display--h3">{tier.label}</h2>
+                <span className="billing-bar-price">{tier.price}</span>
                 <span>{tier.summary}</span>
                 {tier.features.map(feature => <span key={feature} className="billing-bar-dim">{feature}</span>)}
               </div>
