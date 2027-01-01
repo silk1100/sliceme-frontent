@@ -12,7 +12,7 @@ import './Landing.css';
 const STEPS = [
   { title: 'Upload', text: 'Drag in a PNG or JPG of the email, or several at once' },
   { title: 'Review', text: 'Check the cuts SLICE placed and move any of them' },
-  { title: 'Send', text: 'Create a drag-and-drop template in Klaviyo, or download every slice in one ZIP' },
+  { title: 'Send', text: 'Build a Klaviyo template, add the slices to Braze or Mailchimp, or download one ZIP' },
 ];
 
 const RULES = [
@@ -26,7 +26,7 @@ const FEATURES = [
   { title: 'Alt text written for you', text: 'Each slice gets the words printed on it. Photos without words get the email’s name.' },
   { title: 'Smaller files', text: 'JPG for photos, PNG for flat artwork, picked per slice.' },
   { title: 'One link per brand', text: 'Set a default link once. Every slice without its own goes there.' },
-  { title: 'Safe client connections', text: 'Brands connect through Klaviyo’s own sign-in. No API keys to pass around.' },
+  { title: 'Safe client connections', text: 'Klaviyo connects through its own sign-in. Braze and Mailchimp keys are stored encrypted and never shown again.' },
 ];
 
 
@@ -46,7 +46,7 @@ export default function Landing() {
               <Link to="/register" className="btn btn--primary btn--lg">Slice your first design</Link>
               <Link to="/how-it-works" className="text-link">Try the editor</Link>
             </div>
-            <p className="landing-platforms">Sends to Klaviyo · ZIP for any other email platform · Free for 10 emails a month, no card</p>
+            <p className="landing-platforms">Klaviyo, Braze and Mailchimp · ZIP for anything else · 10 free emails a month, no card</p>
           </section>
 
           <div className="landing-demo"><SliceReel /></div>
@@ -98,7 +98,7 @@ export default function Landing() {
                   </Reveal>
                 ))}
               </ul>
-              <p className="landing-section-foot"><Link className="text-link" to="/guides/klaviyo">Read the Klaviyo setup guide</Link>. Not on Klaviyo? Download every slice in one ZIP and build the email in any platform.</p>
+              <p className="landing-section-foot"><Link className="text-link" to="/guides/klaviyo">Read the Klaviyo setup guide</Link>. On Braze or Mailchimp? SLICE adds the slices to its image library, in order. Anywhere else, download every slice in one ZIP.</p>
             </div>
             <SendSequence />
           </div>
@@ -107,7 +107,7 @@ export default function Landing() {
         <section className="landing-section brand-container" aria-labelledby="pricing">
           <Reveal>
             <h2 id="pricing" className="display display--h2">Priced by emails, not seats</h2>
-            <p className="landing-section-lede">Every plan includes Send to Klaviyo, unlimited brands and unlimited teammates. Yearly billing gives two months free.</p>
+            <p className="landing-section-lede">Every plan includes sending to Klaviyo, Braze and Mailchimp, unlimited brands and unlimited teammates. Yearly billing gives two months free.</p>
           </Reveal>
           <PlanPicker />
           <p className="landing-section-foot">Need more, or a model trained on your own designs? <a className="text-link" href="mailto:support@sliceme.io">Talk to us about Enterprise</a></p>

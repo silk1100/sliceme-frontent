@@ -18,8 +18,8 @@ export const LANDING_FAQ = [
     a: 'Yes. Export the email as one PNG or JPG and upload it. SLICE works from the image, whatever made it.',
   },
   {
-    q: 'We don’t use Klaviyo.',
-    a: 'Download the slices as one ZIP, with a file that lists each slice’s position, and upload them to any email platform. More platforms are coming.',
+    q: 'Does it work with Braze, Mailchimp or other platforms?',
+    a: 'Yes. Connect Braze or Mailchimp with an API key and SLICE adds the slices to its media library or File Manager, in order. For any other platform, download the slices as one ZIP, with a file that lists each slice’s position.',
   },
   {
     q: 'How are emails counted?',

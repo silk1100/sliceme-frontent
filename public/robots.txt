@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 
 Sitemap: https://sliceme.io/sitemap.xml
+
+# A plain-text guide to SLICE for AI assistants: https://sliceme.io/llms.txt

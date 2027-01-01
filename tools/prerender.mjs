@@ -5,6 +5,7 @@
 //   dist/app.html                                  empty shell for app pages
 //   dist/404.html                                  same shell, sent with status 404
 //   dist/sitemap.xml
+//   dist/llms.txt                                  plain-text guide for AI assistants
 //
 // Usage: npm run build && node tools/prerender.mjs
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -58,7 +59,7 @@ function appShell(template) {
 }
 
 // Facts for search engines. Keep to what the site itself says.
-const structuredData = ({ COMPANY, PRODUCT, SITE_URL, SUPPORT_EMAIL, LANDING_FAQ }, description) => ({
+const structuredData = ({ COMPANY, PRODUCT, SITE_URL, SUPPORT_EMAIL, LANDING_FAQ, PLANS }, description) => ({
   '@context': 'https://schema.org',
   '@graph': [
     {
@@ -83,15 +84,14 @@ const structuredData = ({ COMPANY, PRODUCT, SITE_URL, SUPPORT_EMAIL, LANDING_FAQ
         'Creates Klaviyo drag-and-drop templates',
         'Splits product rows into columns',
         'Writes alt text for each slice',
+        'Sends slices to Braze and Mailchimp image libraries',
         'ZIP export for any email platform'
       ],
       // Same prices as the homepage and the Plan page.
-      offers: [
-        { '@type': 'Offer', name: 'Free', price: '0', priceCurrency: 'USD', description: '10 emails a month' },
-        { '@type': 'Offer', name: 'Pro', price: '39', priceCurrency: 'USD', description: '100 emails a month' },
-        { '@type': 'Offer', name: 'Growth', price: '99', priceCurrency: 'USD', description: '400 emails a month' },
-        { '@type': 'Offer', name: 'Agency', price: '249', priceCurrency: 'USD', description: '1,500 emails a month' }
-      ],
+      offers: PLANS.map(plan => ({
+        '@type': 'Offer', name: plan.name, price: String(plan.price), priceCurrency: 'USD',
+        description: `${plan.emails.toLocaleString('en-US')} emails a month`
+      })),
       publisher: { '@id': `${SITE_URL}/#organization` }
     },
     {
@@ -143,6 +143,10 @@ async function main() {
     join(dist, 'sitemap.xml'),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
   );
+  // A plain-text guide for AI assistants (llmstxt.org), built from the same
+  // facts as the pages so it can't drift from them.
+  await writeFile(join(dist, 'llms.txt'), app.llmsTxt(app));
+  console.log('wrote dist/llms.txt');
   await rm(ssr, { recursive: true, force: true });
 }
 

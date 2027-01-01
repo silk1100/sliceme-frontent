@@ -1,14 +1,9 @@
 // Landing pricing: move the slider to the number of emails you send a month
 // and the plan that fits lights up. Prices and allowances match the Plan page.
 import { useState } from 'react';
+import { PLANS } from '../lib/plans';
 import './PlanPicker.css';
 
-const PLANS = [
-  { key: 'free', name: 'Free', price: 0, emails: 10, note: 'No card needed' },
-  { key: 'pro', name: 'Pro', price: 39, emails: 100, note: 'For a brand sending a few campaigns a week' },
-  { key: 'growth', name: 'Growth', price: 99, emails: 400, note: 'For busy brands and small agencies' },
-  { key: 'agency', name: 'Agency', price: 249, emails: 1500, note: 'For agencies running many brands' },
-];
 
 const STOPS = [10, 25, 50, 100, 150, 200, 300, 400, 600, 800, 1000, 1250, 1500, 2000];
 

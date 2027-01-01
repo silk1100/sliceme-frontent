@@ -8,7 +8,7 @@ export const PUBLIC_PAGES = {
   '/': {
     title: 'Email slicing tool for Klaviyo templates | SLICE',
     description:
-      'Upload an email design. SLICE cuts it into sections and builds a Klaviyo drag-and-drop template, or a ZIP for any platform. Free for 10 emails a month.',
+      'Upload an email design. SLICE cuts it into sections, builds a Klaviyo drag-and-drop template or sends the slices to Braze or Mailchimp. Free for 10 emails a month.',
     // Link previews keep the brand line instead of the search title.
     shareTitle: 'SLICE · Email designs, cut clean',
     shareDescription: 'Upload an email design. SLICE finds every section and builds the template in Klaviyo.',
