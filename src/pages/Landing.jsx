@@ -134,7 +134,7 @@ export default function Landing() {
             <p className="landing-section-lede">Every plan includes Send to Klaviyo, unlimited brands and unlimited teammates. Yearly billing gives two months free.</p>
           </Reveal>
           <PlanPicker />
-          <p className="landing-section-foot">Need more, or a model trained on your own designs? <a className="text-link" href="mailto:jordan@sliceme.io">Talk to us about Enterprise</a></p>
+          <p className="landing-section-foot">Need more, or a model trained on your own designs? <a className="text-link" href="mailto:support@sliceme.io">Talk to us about Enterprise</a></p>
         </section>
 
         <section className="landing-section brand-container landing-faq-wrap" aria-labelledby="faq">
