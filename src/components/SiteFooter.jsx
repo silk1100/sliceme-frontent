@@ -6,8 +6,10 @@ import './SiteFooter.css';
 
 export default function SiteFooter() {
   return (
-    <footer className="site-footer brand-container" aria-label="Legal and contact">
-      <nav className="site-footer-links" aria-label="Legal">
+    <footer className="site-footer brand-container" aria-label="Site links, legal and contact">
+      <nav className="site-footer-links" aria-label="Site and legal">
+        <Link to="/how-it-works">Try the editor</Link>
+        <Link to="/guides/klaviyo">Klaviyo guide</Link>
         <Link to="/terms">Terms</Link>
         <Link to="/privacy">Privacy</Link>
         <Link to="/cookies">Cookies</Link>
