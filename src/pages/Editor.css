@@ -347,7 +347,7 @@
 
 /* Send to Klaviyo (under the Download button) */
 .klaviyo-send { display: grid; gap: var(--space-2); }
-.klaviyo-send > .btn { width: 100%; }
+.klaviyo-send > .btn, .klaviyo-send-done .btn { width: 100%; }
 .klaviyo-send-panel { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-field); }
 .klaviyo-send-panel p { margin: 0; }
 .klaviyo-send-panel .btn { width: 100%; }
@@ -355,3 +355,49 @@
 .klaviyo-send-select { width: 100%; min-height: 40px; padding: 0 var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-field); background: var(--surface, transparent); color: inherit; font: inherit; }
 .klaviyo-send-done { display: grid; gap: var(--space-2); }
 
+
+/* Update design (under the file name) and the marks it leaves on slices. */
+.design-update {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.design-update-result {
+  margin: 0;
+  color: var(--info-text);
+}
+
+.design-update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.slice-item-mark {
+  flex: none;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--info-text);
+  font-size: var(--text-xs);
+  line-height: 20px;
+}
+
+.slice-item-mark.is-check {
+  border-style: dashed;
+  color: var(--error-text);
+}
+
+.design-update-tick {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}

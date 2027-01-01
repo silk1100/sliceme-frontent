@@ -257,6 +257,21 @@ export async function fetchDesignImage(taskId, { signal } = {}) {
   }
 }
 
+/**
+ * Update design: a new version of the design behind the same slices.
+ * form: FormData with file, slices (JSON), detections (JSON), filename.
+ * Returns { slices, image_width, image_height, changed, updates_left, can_undo_update }.
+ * Refusals: 409 with code 'looks_new' or 'update_limit'.
+ */
+export async function updateDesign(taskId, form) {
+  return request({ path: `/predictions/${encodeURIComponent(taskId)}/design`, method: 'POST', body: form });
+}
+
+/** Back to the design and slices from before the last update (gives the update back). */
+export async function undoDesignUpdate(taskId) {
+  return request({ path: `/predictions/${encodeURIComponent(taskId)}/design/undo`, method: 'POST' });
+}
+
 // ---- Brands (Klaviyo) ----
 
 /** { brands: [{ id, name, klaviyo_account_id, status }], can_manage, klaviyo_available } */

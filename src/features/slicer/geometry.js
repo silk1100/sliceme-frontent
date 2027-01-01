@@ -120,6 +120,20 @@ const GRID_GUTTER_TOL = 20;      // max colour spread in a gutter row
 const GRID_CLEAR_SHARE = 0.7;   // real grids measure 0.85-1.0; full-bleed photos about 0.35
 const GRID_INK_CLEAR_SHARE = 0.85; // recovered grid rows: share of content rows with clear gutters
 const GRID_ROW_MAX_RATIO = 1.25;  // a recovered row is at most 25% taller than the grid's row
+const GUTTER_BG_MATCH = 30;
+const FILL_DIFF = 20;           // a pixel this far from the page colour is filled (light photo backdrops count)
+const SPLIT_MIN_FILL = 0.35;    // a Body/Hero row splits only when every column is at least this filled (text is ~0.15)
+const GUTTER_LINE = 2;
+const MIXED_GAP = 12;          // px (at 600 wide) of plain rows between a photo, text and a button to cut there
+const EDGE_SLIVER = 12;        // px (at 600 wide): content this thin at a band's edge belongs to its neighbour
+const MIXED_MIN_PART = 48;
+const HEADER_BAR_MAX = 100;     // px (at 600 wide): a short non-photo strip above the hero (announcement bar, nav)
+const HERO_MIN_SPAN = 0.8;      // the opening photo must span most of the width to be the Hero
+const HERO_MIN_H = 240;         // ...and be this tall (px at 600 wide)     // px (at 600 wide): smallest part a mixed row is cut into; smaller ones join a neighbour
+const PHOTO_FILL = 0.75;       // a part this filled is a picture (or a button when short)
+const TEXT_FILL = 0.6;         // a part less filled than this is text (antialiased type is 0.3-0.5)
+const BUTTON_MAX_H = 110;      // px (at 600 wide): a filled part this short and wide is a button
+const BUTTON_MIN_SPAN = 0.3;   // ...spanning at least 30% of the width          // px each side of a divider that must be page background (narrow gutters are ~15px)     // a gutter found by pixels is the page background: colour within this of it
 const SPLIT_MIN_INK = 0.12;     // each column of a split product row holds content at least 12% of its width (a slim dress is ~20%)
 const TOP_LOGO_MIN = 40;        // undetected strip above the first box worth checking for a logo (px)
 const TOP_LOGO_GAP = 6;         // plain rows needed between that logo and what's below
@@ -218,11 +232,127 @@ function columnInkShares(canvas, y0, y1, n) {
 
 // Columns for a Product row the model boxed as one piece (two outfits in one
 // box): the most equal columns, 4 down to 2, whose dividers all fall in
-// gutters (plain background for most of the height) and whose columns all hold
-// real content. A single product crosses the centre, so it stays whole.
-function splitProductRow(canvas, r) {
+// gutters (the page background for most of the height) and whose columns all
+// hold real content. A single product crosses the centre, so it stays whole.
+// The email's page colour: the most common colour of its plain rows.
+const pageColours = new WeakMap();
+function pageColour(stats) {
+  if (pageColours.has(stats)) return pageColours.get(stats);
+  const counts = new Map();
+  let best = null, bestCount = 0;
+  for (let y = 0; y < stats.uniform.length; y++) {
+    if (!stats.uniform[y]) continue;
+    const m = stats.mean[y], key = m.map(v => Math.round(v / 8)).join(',');
+    const n = (counts.get(key) || 0) + 1;
+    counts.set(key, n);
+    if (n > bestCount) { bestCount = n; best = m; }
+  }
+  pageColours.set(stats, best);
+  return best;
+}
+
+// The row's background: the plain gap its top cut sits in (rows are cut in
+// the middle of gaps), so sections on their own colour keep it. A row with no
+// gap at its top (the first row, or a cut at a colour change inside a photo)
+// uses the email's page colour rather than a plain patch of the photo.
+function rowBackground(stats, y0) {
+  const top = Math.floor(y0);
+  if (top >= 2 && top + 2 < stats.uniform.length && stats.uniform[top - 2] && stats.uniform[top] && stats.uniform[top + 2]) {
+    return stats.mean[top];
+  }
+  return pageColour(stats);
+}
+
+// Share of the row's height where every divider strip is the page background
+// colour. A real gutter is background; a flat studio backdrop inside a photo,
+// or a solid button, is plain too but a different colour.
+function gutterBackgroundShare(canvas, y0, y1, columns, bg, stats = null) {
+  const W = canvas.width;
+  const top = Math.max(0, Math.floor(y0)), h = Math.max(1, Math.floor(y1) - top);
+  const ctx = canvas.getContext('2d');
+  const strips = evenColumnCuts(columns, W).map(x => {
+    const left = Math.max(0, x - GRID_GUTTER), w = Math.min(W - left, 2 * GRID_GUTTER + 1);
+    return { w, data: ctx.getImageData(left, top, w, h).data };
+  });
+  let match = 0, rows = 0;
+  for (let r = 0; r < h; r += stats ? 2 : 4) {
+    if (stats && stats.uniform[top + r]) continue; // with stats: only rows that hold content
+    rows++;
+    const ok = strips.every(({ w, data }) => {
+      const sum = [0, 0, 0];
+      for (let c = 0; c < w; c++) for (let k = 0; k < 3; k++) sum[k] += data[(r * w + c) * 4 + k];
+      return sum.reduce((d, v, k) => d + Math.abs(v / w - bg[k]), 0) <= GUTTER_BG_MATCH;
+    });
+    if (ok) match++;
+  }
+  return rows ? match / rows : 0;
+}
+
+// Share of the row's height where the divider line itself (± GUTTER_LINE px)
+// is page background at every divider. Narrow gutters pass; a flat photo
+// backdrop or a button (not the page colour) doesn't.
+function gutterLineShare(canvas, y0, y1, columns, bg, stats = null) {
+  const W = canvas.width;
+  const top = Math.max(0, Math.floor(y0)), h = Math.max(1, Math.floor(y1) - top);
+  const ctx = canvas.getContext('2d');
+  const strips = evenColumnCuts(columns, W).map(x => {
+    const left = Math.max(0, x - GUTTER_LINE), w = Math.min(W - left, 2 * GUTTER_LINE + 1);
+    return { w, data: ctx.getImageData(left, top, w, h).data };
+  });
+  let match = 0, rows = 0;
+  for (let r = 0; r < h; r += 2) {
+    // Blank rows (between lines of text) say nothing about columns.
+    if (stats && stats.uniform[top + r]) continue;
+    rows++;
+    const ok = strips.every(({ w, data }) => {
+      for (let c = 0; c < w; c++) {
+        const i = (r * w + c) * 4;
+        if (Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]) > GUTTER_BG_MATCH) return false;
+      }
+      return true;
+    });
+    if (ok) match++;
+  }
+  return rows ? match / rows : 0;
+}
+
+// Dividers at n equal columns fall in gutters: plain strips around them, or a
+// line of page background (narrow gutters). With `pageOnly`, only page
+// background counts (gutters found in the pixels, not the model's boxes).
+function guttersAt(canvas, r, n, bg, pageOnly, stats = null) {
+  if (bg && gutterLineShare(canvas, r.y0, r.y1, n, bg, stats) >= GRID_CLEAR_SHARE) return true;
+  if (gutterShare(canvas, r.y0, r.y1, n) < GRID_CLEAR_SHARE) return false;
+  return !pageOnly || !bg || gutterBackgroundShare(canvas, r.y0, r.y1, n, bg) >= GRID_CLEAR_SHARE;
+}
+
+// For each of n equal columns: the share of its pixels, on rows with content,
+// that differ from the page colour. Photos fill their column; text doesn't.
+function columnFill(canvas, stats, y0, y1, n, bg) {
+  const W = canvas.width, top = Math.max(0, Math.floor(y0)), h = Math.max(1, Math.floor(y1) - top);
+  const { data } = canvas.getContext('2d').getImageData(0, top, W, h);
+  const bounds = [0, ...evenColumnCuts(n, W), W];
+  const filled = new Array(n).fill(0), total = new Array(n).fill(0);
+  for (let r = 0; r < h; r += 3) {
+    if (stats.uniform[top + r]) continue;
+    for (let c = 0; c < n; c++) {
+      for (let x = bounds[c]; x < bounds[c + 1]; x += 3) {
+        const i = (r * W + x) * 4;
+        total[c]++;
+        if (Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]) > FILL_DIFF) filled[c]++;
+      }
+    }
+  }
+  return filled.map((f, c) => (total[c] ? f / total[c] : 0));
+}
+
+function splitProductRow(canvas, r, stats = null, { solid = false } = {}) {
+  const bg = stats ? rowBackground(stats, r.y0, r.y1) : null;
   for (let n = MAX_COLUMNS; n >= 2; n--) {
-    if (gutterShare(canvas, r.y0, r.y1, n) < GRID_CLEAR_SHARE) continue;
+    // Gutters found only in the pixels must be the page background (not a
+    // plain backdrop inside a photo). Rows with no plain background skip that.
+    if (!guttersAt(canvas, r, n, bg, true, stats)) continue;
+    // Rows the model didn't call Product split only into solid pictures.
+    if (solid && !(bg && columnFill(canvas, stats, r.y0, r.y1, n, bg).every(f => f >= SPLIT_MIN_FILL))) continue;
     if (columnInkShares(canvas, r.y0, r.y1, n).every(share => share >= SPLIT_MIN_INK)) return n;
   }
   return 1;
@@ -247,14 +377,19 @@ function splitProductRow(canvas, r) {
 export function applyGridRules(rows, canvas, stats) {
   const W = canvas.width;
   const out = rows.map(r => {
+    const bg = rowBackground(stats, r.y0, r.y1);
     let columns = Math.min(r.members.length > 1 ? r.xCuts.length + 1 : 1, MAX_COLUMNS);
-    if (columns >= 2 && gutterShare(canvas, r.y0, r.y1, columns) < GRID_CLEAR_SHARE) columns = 1;
+    if (columns >= 2 && !guttersAt(canvas, r, columns, bg, false, stats)) columns = 1;
     let cls = dominantClass(r.members);
     if (r.members.some(m => m.cls === CLS.LOGO)) cls = CLS.LOGO; // logo + nav links is a header
     else if (columns >= 2 && r.members.every(m => CONTENT.has(m.cls))) cls = CLS.PRODUCT;
-    // Gutters decide a Product row's columns when they show more than the
-    // model's boxes did (it often boxes two items as one, or misses some).
-    if (cls === CLS.PRODUCT) columns = Math.max(columns, splitProductRow(canvas, r));
+    // Gutters decide a content row's columns when they show more than the
+    // model's boxes did: it often boxes two items as one, or calls two
+    // side-by-side photos one Body. Split that way, the row is a Product row.
+    if (CONTENT.has(cls) && r.members.every(m => CONTENT.has(m.cls))) {
+      const split = splitProductRow(canvas, r, stats, { solid: cls !== CLS.PRODUCT });
+      if (split > columns) { columns = split; cls = CLS.PRODUCT; }
+    }
     // Columns are left to the gutter check above; members are kept for the caption rule.
     return { y0: r.y0, y1: r.y1, cls, columns, filled: r.filled, members: r.members };
   });
@@ -339,18 +474,22 @@ function inkRowGutterShare(canvas, stats, y0, y1, n) {
 }
 
 function looksLikeGridRow(canvas, stats, y0, y1, n) {
-  return inkRowGutterShare(canvas, stats, y0, y1, n) >= GRID_INK_CLEAR_SHARE
-    && columnInkShares(canvas, y0, y1, n).every(share => share >= SPLIT_MIN_INK);
+  if (inkRowGutterShare(canvas, stats, y0, y1, n) < GRID_INK_CLEAR_SHARE) return false;
+  if (!columnInkShares(canvas, y0, y1, n).every(share => share >= SPLIT_MIN_INK)) return false;
+  // The gutters must be page background: a solid button or a photo backdrop
+  // is plain across the dividers too, but isn't a row of products.
+  const bg = rowBackground(stats, y0, y1);
+  return !bg || gutterBackgroundShare(canvas, y0, y1, n, bg, stats) >= GRID_INK_CLEAR_SHARE;
 }
 
 // Cut positions inside [y0, y1): the middle of each plain run at least
 // TOP_LOGO_GAP rows long.
-function plainGapCuts({ uniform }, y0, y1) {
+function plainGapCuts({ uniform }, y0, y1, minRun = TOP_LOGO_GAP) {
   const cuts = [];
   let run = 0;
   for (let y = Math.ceil(y0); y <= Math.floor(y1); y++) {
     if (y < Math.floor(y1) && uniform[y]) { run++; continue; }
-    if (run >= TOP_LOGO_GAP) cuts.push(y - Math.ceil(run / 2));
+    if (run >= minRun) cuts.push(y - Math.ceil(run / 2));
     run = 0;
   }
   return cuts;
@@ -437,6 +576,127 @@ export function splitTopLogo(rows, boxes, canvas, stats) {
  * becomes Body. (Logos inside the footer are
  * absorbed by the footer rule.)
  */
+// What a horizontal band holds: 'photo', 'button', 'text', 'mixed' or 'blank'.
+function bandShape(canvas, stats, y0, y1, bg) {
+  const W = canvas.width, scale = W / 600;
+  // Runs of content rows; thin ones at the band's edges are the edge of a
+  // neighbouring picture (cuts aren't pixel-exact), not this band's content.
+  const runs = [];
+  for (let y = Math.ceil(y0); y < Math.floor(y1); y++) {
+    if (stats.uniform[y]) continue;
+    if (runs.length && runs.at(-1)[1] === y - 1) runs.at(-1)[1] = y;
+    else runs.push([y, y]);
+  }
+  const thin = run => run[1] - run[0] + 1 < EDGE_SLIVER * scale;
+  while (runs.length && thin(runs[0]) && runs[0][0] - Math.ceil(y0) < EDGE_SLIVER * scale) runs.shift();
+  while (runs.length && thin(runs.at(-1)) && Math.floor(y1) - runs.at(-1)[1] < EDGE_SLIVER * scale) runs.pop();
+  if (!runs.length) return { kind: 'blank', span: 0 };
+  const first = runs[0][0], last = runs.at(-1)[1];
+  const h = last - first + 1;
+  const { data } = canvas.getContext('2d').getImageData(0, first, W, h);
+  let filled = 0, total = 0, left = W, right = -1;
+  for (let r = 0; r < h; r += 2) {
+    for (let x = 0; x < W; x += 2) {
+      const i = (r * W + x) * 4;
+      total++;
+      if (Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]) > FILL_DIFF) {
+        filled++;
+        if (x < left) left = x;
+        if (x > right) right = x;
+      }
+    }
+  }
+  // Fill is measured over the content's own width, so a centred photo with
+  // margins still reads as a photo.
+  const span = right >= left ? (right - left + 2) / W : 0;
+  const fill = span ? filled / total / span : 0;
+  if (fill >= PHOTO_FILL) return { kind: h <= BUTTON_MAX_H * scale && span >= BUTTON_MIN_SPAN ? 'button' : 'photo', span, h };
+  return { kind: fill < TEXT_FILL ? 'text' : 'mixed', span, h };
+}
+
+/** What a band holds: photo, button, text, mixed or blank. */
+function bandKind(canvas, stats, y0, y1, bg) {
+  return bandShape(canvas, stats, y0, y1, bg).kind;
+}
+
+/**
+ * Hero rule: an email that opens on a big picture opens on its Hero. The first
+ * slice below any logo or short header bar becomes Hero when it is a tall,
+ * (nearly) full-width photo; the model often calls these Body. Only the top
+ * is looked at, so the rule adds at most one Hero; a row the model called
+ * Product stays Product, and an email that opens
+ * with text, a button or a product grid is left alone. Labels only: no cuts move.
+ */
+export function applyHeroRule(rows, canvas, stats) {
+  const scale = canvas.width / 600;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (r.cls === CLS.HERO) return rows;
+    if (r.cls === CLS.LOGO) continue;
+    const bg = rowBackground(stats, r.y0);
+    const shape = bandShape(canvas, stats, r.y0, r.y1, bg);
+    if (shape.kind === 'blank') continue;
+    const header = r.y1 - r.y0 <= HEADER_BAR_MAX * scale && shape.kind !== 'photo';
+    if (header) continue;
+    const hero = r.columns === 1 && r.cls === CLS.BODY && shape.kind === 'photo'
+      && shape.span >= HERO_MIN_SPAN && shape.h >= HERO_MIN_H * scale;
+    return hero ? rows.map((x, j) => (j === i ? { ...x, cls: CLS.HERO } : x)) : rows;
+  }
+  return rows;
+}
+
+/**
+ * Mixed rows: the model sometimes boxes a photo, the text under it and a
+ * button as one piece. A one-column content row is cut at a plain gap
+ * (MIXED_GAP rows of background) only where the kind of content changes,
+ * so paragraphs of text stay together and a photo isn't cut at a white band
+ * inside it. Text parts become Body, buttons CTA; pictures keep the row's class.
+ */
+export function splitMixedRows(rows, canvas, stats) {
+  const W = canvas.width, scale = W / 600;
+  const out = [];
+  for (const r of rows) {
+    const bg = r.columns === 1 && CONTENT.has(r.cls) ? rowBackground(stats, r.y0, r.y1) : null;
+    // Only gaps inside the row: a run at its top or bottom is its own margin.
+    const gaps = bg ? plainGapCuts(stats, r.y0, r.y1, MIXED_GAP * scale)
+      .filter(y => y - r.y0 >= MIXED_MIN_PART * scale && r.y1 - y >= MIXED_MIN_PART * scale) : [];
+    if (!gaps.length) { out.push(r); continue; }
+    const bounds = [r.y0, ...gaps, r.y1];
+    let parts = [];
+    for (let i = 0; i + 1 < bounds.length; i++) {
+      parts.push({ y0: bounds[i], y1: bounds[i + 1], kind: bandKind(canvas, stats, bounds[i], bounds[i + 1], bg) });
+    }
+    // Blank parts join the part before them; then neighbours of one kind merge.
+    parts = parts.reduce((list, p) => {
+      const prev = list.at(-1);
+      if (prev && (p.kind === 'blank' || p.kind === prev.kind || prev.kind === 'blank')) {
+        prev.y1 = p.y1;
+        if (prev.kind === 'blank') prev.kind = p.kind;
+      } else list.push({ ...p });
+      return list;
+    }, []);
+    // Slivers (the edge of a neighbouring picture, a stray line) join the part
+    // next to them rather than becoming slices.
+    for (let i = 0; i < parts.length && parts.length > 1;) {
+      if (parts[i].y1 - parts[i].y0 >= MIXED_MIN_PART * scale) { i++; continue; }
+      const into = i > 0 ? parts[i - 1] : parts[i + 1];
+      into.y0 = Math.min(into.y0, parts[i].y0);
+      into.y1 = Math.max(into.y1, parts[i].y1);
+      parts.splice(i, 1);
+    }
+    const kinds = new Set(parts.map(p => p.kind));
+    if (parts.length < 2 || kinds.has('mixed') || kinds.has('blank')) {
+      out.push(r);
+      continue;
+    }
+    for (const p of parts) {
+      const cls = p.kind === 'button' ? CLS.CTA : p.kind === 'text' ? CLS.BODY : r.cls;
+      out.push({ ...r, y0: p.y0, y1: p.y1, cls });
+    }
+  }
+  return out;
+}
+
 export function applyLogoRule(rows, H, canvas = null) {
   const limit = Math.max(LOGO_MAX_START_PX, LOGO_MAX_START_SHARE * H);
   const keep = rows.findIndex(r => r.cls === CLS.LOGO && r.y0 < limit && !(canvas && isTextBar(canvas, r)));
@@ -479,7 +739,9 @@ export function proposeSlices(canvas, detections, { tol = 12, minRun = 26 } = {}
     rows = applyGridRules(rows, canvas, stats);
     rows = extendGrids(rows, canvas, stats);
     rows = splitTopLogo(rows, boxes, canvas, stats);
+    rows = splitMixedRows(rows, canvas, stats);
     rows = applyLogoRule(rows, H, canvas);
+    rows = applyHeroRule(rows, canvas, stats);
     rows = applyFooterRule(rows, H);
     return {
       cuts: rows.slice(1).map(r => r.y0),
