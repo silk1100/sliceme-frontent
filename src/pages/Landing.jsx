@@ -123,6 +123,7 @@ export default function Landing() {
                   </Reveal>
                 ))}
               </ul>
+              <p className="landing-section-foot">Not on Klaviyo? Download every slice in one ZIP and build the email in any platform.</p>
             </div>
             <SendSequence />
           </div>
