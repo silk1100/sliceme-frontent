@@ -298,6 +298,15 @@ export async function sendToKlaviyo(brandId, form) {
   return request({ path: `/brands/${encodeURIComponent(brandId)}/klaviyo/send`, method: 'POST', body: form });
 }
 
+// ---- Figma plugin sign-in (the Connect Figma page) ----
+export async function checkFigmaSignIn(code) {
+  return request({ path: '/figma/auth/check', method: 'POST', body: { code } });
+}
+
+export async function approveFigmaSignIn(code) {
+  return request({ path: '/figma/auth/approve', method: 'POST', body: { code } });
+}
+
 // ---- Slicing engine warm-up ----
 // Opening Projects wakes the model host so the first upload skips a cold
 // start (~10 s). The server sends at most one wake-up every few minutes; the

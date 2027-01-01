@@ -21,6 +21,7 @@ import Team from './pages/Team';
 import Invite from './pages/Invite';
 import Brands from './pages/Brands';
 import KlaviyoInstall from './pages/KlaviyoInstall';
+import FigmaConnect from './pages/FigmaConnect';
 import KlaviyoGuide from './pages/KlaviyoGuide';
 
 function ProtectedRoute({ children }) {
@@ -116,6 +117,7 @@ export function AppRoutes() {
       />
       <Route path="/invite/:token" element={<Invite />} />
       <Route path="/integrations/klaviyo" element={<KlaviyoInstall />} />
+      <Route path="/figma/connect" element={<FigmaConnect />} />
       <Route path="/guides/klaviyo" element={<KlaviyoGuide />} />
       <Route path="/terms" element={<Terms />} />
       <Route path="/privacy" element={<Privacy />} />

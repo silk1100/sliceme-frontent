@@ -32,3 +32,7 @@ dist-ssr
 # submodule links without a .gitmodules file, which breaks Netlify's checkout.
 /runpods-service/
 /slice-me-training-demo/
+
+# Figma plugin build output (node figma-plugin/build.mjs)
+figma-plugin/dist
+figma-plugin/.build

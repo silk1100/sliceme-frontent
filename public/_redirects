@@ -16,3 +16,4 @@
 /brands           /app.html  200
 /invite/*         /app.html  200
 /integrations/klaviyo  /app.html  200
+/figma/connect  /app.html  200

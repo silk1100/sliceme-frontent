@@ -1,0 +1,13 @@
+{
+  "name": "SLICE: Figma to Klaviyo Templates",
+  "id": "slice-figma-to-klaviyo-dev",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "dist/ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["https://sliceme-api-we8z.onrender.com"],
+    "reasoning": "SLICE's API: slices the selected frame and creates the template in Klaviyo."
+  }
+}
