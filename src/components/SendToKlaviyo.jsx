@@ -68,6 +68,10 @@ export default function SendToKlaviyo({ exportArgs, disabled }) {
                 {brand?.base_template_name
                   ? `Starts from “${brand.base_template_name}”.`
                   : 'Slices only, no header or footer.'}
+                {' '}
+                {brand?.default_link
+                  ? `Slices link to ${brand.default_link.replace(/^https?:\/\//, '')}.`
+                  : 'No default link set for this brand.'}
               </p>
               <button type="button" className="btn btn--primary" onClick={send} disabled={sending || !brand}>
                 {sending ? state.text : 'Create template'}
@@ -77,6 +81,11 @@ export default function SendToKlaviyo({ exportArgs, disabled }) {
           {state.phase === 'done' && (
             <div role="status" className="klaviyo-send-done">
               <p>Sent to {state.brandName} as “{state.result.name}”.</p>
+              {state.result.uploaded != null && state.result.uploaded < state.result.images && (
+                <p className="autosave-note">
+                  {state.result.images - state.result.uploaded} of {state.result.images} images were already in this brand’s Klaviyo library and were reused.
+                </p>
+              )}
               {state.result.base_used && !state.result.marker_found && (
                 <p className="autosave-note">No SLICE block in the base template, so the slices went above the footer.</p>
               )}

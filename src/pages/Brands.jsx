@@ -1,11 +1,12 @@
 // Brands (/brands): the workspace's connected Klaviyo accounts. Everyone in the
-// workspace can send to them; owners and admins connect, rename and remove.
+// workspace can send to them; owners and admins connect, edit (name, default
+// link) and remove.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import BaseTemplatePicker from '../components/BaseTemplatePicker';
 import Sidebar from '../components/Sidebar';
-import { connectKlaviyo, getBrands, removeBrand, renameBrand } from '../lib/api';
+import { connectKlaviyo, getBrands, removeBrand, updateBrand } from '../lib/api';
 import './Team.css';
 
 const RETURN_TEXT = {
@@ -20,7 +21,7 @@ export default function Brands() {
   const [loadError, setLoadError] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(null);
-  const [editing, setEditing] = useState(null); // { id, name }
+  const [editing, setEditing] = useState(null); // { id, name, link }
   const [picking, setPicking] = useState(null); // brand id choosing a base template
   const [returned] = useState(() => RETURN_TEXT[searchParams.get('klaviyo')] ?? null);
   // Arrived from Klaviyo's app listing (/integrations/klaviyo): start connecting once.
@@ -62,10 +63,10 @@ export default function Brands() {
     window.location.assign(url);
   });
 
-  const saveName = event => {
+  const saveEdit = event => {
     event.preventDefault();
-    run(`rename:${editing.id}`, async () => {
-      await renameBrand(editing.id, editing.name);
+    run(`edit:${editing.id}`, async () => {
+      await updateBrand(editing.id, { name: editing.name, default_link: editing.link.trim() });
       setEditing(null);
       await reload();
     });
@@ -133,16 +134,31 @@ export default function Brands() {
                 {brands.map(brand => (
                   <li key={brand.id} className="team-row team-member">
                     {editing?.id === brand.id ? (
-                      <form className="team-inline-form" onSubmit={saveName}>
-                        <label className="visually-hidden" htmlFor={`brand-${brand.id}`}>Brand name</label>
-                        <input
-                          id={`brand-${brand.id}`}
-                          className="brand-field"
-                          value={editing.name}
-                          maxLength={120}
-                          autoFocus
-                          onChange={event => setEditing({ ...editing, name: event.target.value })}
-                        />
+                      <form className="team-inline-form" onSubmit={saveEdit}>
+                        <label className="team-field" htmlFor={`brand-${brand.id}`}>
+                          Name
+                          <input
+                            id={`brand-${brand.id}`}
+                            className="brand-field"
+                            value={editing.name}
+                            maxLength={120}
+                            autoFocus
+                            onChange={event => setEditing({ ...editing, name: event.target.value })}
+                          />
+                        </label>
+                        <label className="team-field" htmlFor={`brand-link-${brand.id}`}>
+                          Default link
+                          <input
+                            id={`brand-link-${brand.id}`}
+                            className="brand-field"
+                            type="text"
+                            inputMode="url"
+                            placeholder="https://brand.com"
+                            value={editing.link}
+                            maxLength={2000}
+                            onChange={event => setEditing({ ...editing, link: event.target.value })}
+                          />
+                        </label>
                         <button className="btn btn--primary btn--sm" disabled={busy !== null || !editing.name.trim()}>Save</button>
                         <button type="button" className="btn btn--quiet btn--sm" onClick={() => setEditing(null)}>Cancel</button>
                       </form>
@@ -153,6 +169,11 @@ export default function Brands() {
                           <div className="team-dim">
                             Klaviyo account {brand.klaviyo_account_id}
                             {brand.status === 'reconnect' && ' · needs reconnecting'}
+                          </div>
+                          <div className="team-dim">
+                            {brand.default_link
+                              ? <>Slices link to {brand.default_link.replace(/^https?:\/\//, '')}</>
+                              : 'No default link: slices without their own link aren’t clickable'}
                           </div>
                           <div className="team-dim">
                             {brand.base_template_name
@@ -170,8 +191,8 @@ export default function Brands() {
                                 {brand.base_template_id ? 'Change base template' : 'Choose base template'}
                               </button>
                             )}
-                            <button className="btn btn--quiet btn--sm" onClick={() => setEditing({ id: brand.id, name: brand.name })} disabled={busy !== null}>
-                              Rename
+                            <button className="btn btn--quiet btn--sm" onClick={() => setEditing({ id: brand.id, name: brand.name, link: brand.default_link || '' })} disabled={busy !== null}>
+                              Edit
                             </button>
                             <button
                               className="btn btn--quiet btn--sm"

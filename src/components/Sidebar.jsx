@@ -7,6 +7,7 @@
 
 import { Link, useLocation } from 'react-router-dom';
 import UserMenu from './UserMenu';
+import GettingStarted from './GettingStarted';
 import { useAuth } from '../hooks/useAuth';
 import { useSignOut } from '../hooks/useSignOut';
 import { SUPPORT_EMAIL, supportMailto } from '../lib/site';
@@ -58,6 +59,7 @@ export default function Sidebar({ confirmLeave }) {
   };
 
   return (
+    <>
     <aside className="sidebar" aria-label="App navigation">
       <Link to="/projects" className="sidebar-logo" onClick={guard} aria-label="SLICE: go to projects">
         <span className="sidebar-wordmark" aria-hidden="true">SLICE</span>
@@ -105,5 +107,7 @@ export default function Sidebar({ confirmLeave }) {
         />
       )}
     </aside>
+    {user && <GettingStarted />}
+    </>
   );
 }

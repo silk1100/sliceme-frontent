@@ -270,7 +270,12 @@ export async function connectKlaviyo() {
 }
 
 export async function renameBrand(brandId, name) {
-  return request({ path: `/brands/${encodeURIComponent(brandId)}`, method: 'PATCH', body: { name } });
+  return updateBrand(brandId, { name });
+}
+
+// Owners and admins: { name?, default_link? } (empty default_link clears it).
+export async function updateBrand(brandId, changes) {
+  return request({ path: `/brands/${encodeURIComponent(brandId)}`, method: 'PATCH', body: changes });
 }
 
 export async function removeBrand(brandId) {
@@ -306,4 +311,15 @@ export function prewarmEngine() {
   if (now - last < PREWARM_MS) return;
   try { sessionStorage.setItem(PREWARM_KEY, String(now)); } catch { /* storage unavailable */ }
   request({ path: '/prewarm', method: 'POST' }).catch(() => {});
+}
+
+// ---- Getting-started checklist ----
+/** { show, steps: { sliced, klaviyo, team }, klaviyo_skipped, complete } */
+export async function getOnboarding({ signal } = {}) {
+  return request({ path: '/onboarding', signal });
+}
+
+/** { close?: true, skip_klaviyo?: boolean }; returns the new status. */
+export async function updateOnboarding(body) {
+  return request({ path: '/onboarding', method: 'POST', body });
 }
