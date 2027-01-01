@@ -120,6 +120,7 @@ const GRID_GUTTER_TOL = 20;      // max colour spread in a gutter row
 const GRID_CLEAR_SHARE = 0.7;   // real grids measure 0.85-1.0; full-bleed photos about 0.35
 const GRID_INK_CLEAR_SHARE = 0.85; // recovered grid rows: share of content rows with clear gutters
 const GRID_ROW_MAX_RATIO = 1.25;  // a recovered row is at most 25% taller than the grid's row
+const GUTTER_BG_MATCH = 30;     // a gutter found by pixels is the page background: colour within this of it
 const SPLIT_MIN_INK = 0.12;     // each column of a split product row holds content at least 12% of its width (a slim dress is ~20%)
 const TOP_LOGO_MIN = 40;        // undetected strip above the first box worth checking for a logo (px)
 const TOP_LOGO_GAP = 6;         // plain rows needed between that logo and what's below
@@ -218,11 +219,53 @@ function columnInkShares(canvas, y0, y1, n) {
 
 // Columns for a Product row the model boxed as one piece (two outfits in one
 // box): the most equal columns, 4 down to 2, whose dividers all fall in
-// gutters (plain background for most of the height) and whose columns all hold
-// real content. A single product crosses the centre, so it stays whole.
-function splitProductRow(canvas, r) {
+// gutters (the page background for most of the height) and whose columns all
+// hold real content. A single product crosses the centre, so it stays whole.
+// The row's page background: the colour of the nearest plain pixel row at or
+// just above its top (rows start in the plain gap before their content).
+function rowBackground(stats, y0, y1) {
+  const start = Math.max(0, Math.floor(y0) - 40), end = Math.min(stats.uniform.length, Math.floor(y1));
+  let best = null;
+  for (let y = start; y < end; y++) {
+    if (!stats.uniform[y]) continue;
+    best = stats.mean[y];
+    if (y >= y0) break; // the first plain row inside the row wins
+  }
+  return best;
+}
+
+// Share of the row's height where every divider strip is the page background
+// colour. A real gutter is background; a flat studio backdrop inside a photo,
+// or a solid button, is plain too but a different colour.
+function gutterBackgroundShare(canvas, y0, y1, columns, bg, stats = null) {
+  const W = canvas.width;
+  const top = Math.max(0, Math.floor(y0)), h = Math.max(1, Math.floor(y1) - top);
+  const ctx = canvas.getContext('2d');
+  const strips = evenColumnCuts(columns, W).map(x => {
+    const left = Math.max(0, x - GRID_GUTTER), w = Math.min(W - left, 2 * GRID_GUTTER + 1);
+    return { w, data: ctx.getImageData(left, top, w, h).data };
+  });
+  let match = 0, rows = 0;
+  for (let r = 0; r < h; r += stats ? 2 : 4) {
+    if (stats && stats.uniform[top + r]) continue; // with stats: only rows that hold content
+    rows++;
+    const ok = strips.every(({ w, data }) => {
+      const sum = [0, 0, 0];
+      for (let c = 0; c < w; c++) for (let k = 0; k < 3; k++) sum[k] += data[(r * w + c) * 4 + k];
+      return sum.reduce((d, v, k) => d + Math.abs(v / w - bg[k]), 0) <= GUTTER_BG_MATCH;
+    });
+    if (ok) match++;
+  }
+  return rows ? match / rows : 0;
+}
+
+function splitProductRow(canvas, r, stats = null) {
+  const bg = stats ? rowBackground(stats, r.y0, r.y1) : null;
   for (let n = MAX_COLUMNS; n >= 2; n--) {
     if (gutterShare(canvas, r.y0, r.y1, n) < GRID_CLEAR_SHARE) continue;
+    // Gutters found only in the pixels must be the page background (not a
+    // plain backdrop inside a photo). Rows with no plain background skip this.
+    if (bg && gutterBackgroundShare(canvas, r.y0, r.y1, n, bg) < GRID_CLEAR_SHARE) continue;
     if (columnInkShares(canvas, r.y0, r.y1, n).every(share => share >= SPLIT_MIN_INK)) return n;
   }
   return 1;
@@ -254,7 +297,7 @@ export function applyGridRules(rows, canvas, stats) {
     else if (columns >= 2 && r.members.every(m => CONTENT.has(m.cls))) cls = CLS.PRODUCT;
     // Gutters decide a Product row's columns when they show more than the
     // model's boxes did (it often boxes two items as one, or misses some).
-    if (cls === CLS.PRODUCT) columns = Math.max(columns, splitProductRow(canvas, r));
+    if (cls === CLS.PRODUCT) columns = Math.max(columns, splitProductRow(canvas, r, stats));
     // Columns are left to the gutter check above; members are kept for the caption rule.
     return { y0: r.y0, y1: r.y1, cls, columns, filled: r.filled, members: r.members };
   });
@@ -339,8 +382,12 @@ function inkRowGutterShare(canvas, stats, y0, y1, n) {
 }
 
 function looksLikeGridRow(canvas, stats, y0, y1, n) {
-  return inkRowGutterShare(canvas, stats, y0, y1, n) >= GRID_INK_CLEAR_SHARE
-    && columnInkShares(canvas, y0, y1, n).every(share => share >= SPLIT_MIN_INK);
+  if (inkRowGutterShare(canvas, stats, y0, y1, n) < GRID_INK_CLEAR_SHARE) return false;
+  if (!columnInkShares(canvas, y0, y1, n).every(share => share >= SPLIT_MIN_INK)) return false;
+  // The gutters must be page background: a solid button or a photo backdrop
+  // is plain across the dividers too, but isn't a row of products.
+  const bg = rowBackground(stats, y0, y1);
+  return !bg || gutterBackgroundShare(canvas, y0, y1, n, bg, stats) >= GRID_INK_CLEAR_SHARE;
 }
 
 // Cut positions inside [y0, y1): the middle of each plain run at least
