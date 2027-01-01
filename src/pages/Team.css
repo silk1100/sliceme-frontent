@@ -191,3 +191,31 @@
 @media (max-width: 700px) {
   .add-brand-platforms { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Add a brand: step-by-step guide for the chosen platform. */
+.add-brand-guide {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
+  background-color: var(--surface);
+}
+.add-brand-guide summary {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+.add-brand-guide summary::-webkit-details-marker { display: none; }
+.add-brand-guide summary::after { content: '+'; margin-left: auto; color: var(--ink-dim); }
+.add-brand-guide[open] summary::after { content: '–'; }
+.add-brand-guide summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.add-brand-guide ol {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-3);
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
