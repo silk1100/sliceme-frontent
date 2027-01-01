@@ -347,7 +347,7 @@
 
 /* Send to Klaviyo (under the Download button) */
 .klaviyo-send { display: grid; gap: var(--space-2); }
-.klaviyo-send > .btn { width: 100%; }
+.klaviyo-send > .btn, .klaviyo-send-done .btn { width: 100%; }
 .klaviyo-send-panel { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-field); }
 .klaviyo-send-panel p { margin: 0; }
 .klaviyo-send-panel .btn { width: 100%; }
