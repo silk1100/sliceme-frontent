@@ -71,7 +71,7 @@ export default function Brands() {
   const saveEdit = event => {
     event.preventDefault();
     run(`edit:${editing.id}`, async () => {
-      await updateBrand(editing.id, { name: editing.name, default_link: editing.link.trim() });
+      await updateBrand(editing.id, editing.images ? { name: editing.name } : { name: editing.name, default_link: editing.link.trim() });
       setEditing(null);
       await reload();
     });
@@ -101,6 +101,8 @@ export default function Brands() {
   }
 
   const { brands, can_manage: canManage, klaviyo_available: available } = data;
+  // Older backends don't list platforms: they connect Klaviyo only.
+  const platforms = data.platforms ?? ['klaviyo'];
 
   return (
     <div className="team-page">
@@ -128,6 +130,7 @@ export default function Brands() {
             </div>
             {adding && (
               <AddBrand
+                platforms={platforms}
                 klaviyoAvailable={available}
                 connecting={busy === 'connect'}
                 onKlaviyo={connect}
@@ -139,7 +142,7 @@ export default function Brands() {
               <p className="team-dim">Ask your workspace owner or an admin to connect your brands.</p>
             )}
             {canManage && brands.length === 0 && !adding && (
-              <p className="team-dim">Add your first brand: Klaviyo, Braze or Mailchimp. On another platform? Download the slices as a ZIP from the editor.</p>
+              <p className="team-dim">Add your first brand{platforms.length > 1 ? ': Klaviyo, Braze or Mailchimp' : ''}. On another platform? Download the slices as a ZIP from the editor.</p>
             )}
 
             {brands.length > 0 && (
@@ -159,6 +162,7 @@ export default function Brands() {
                             onChange={event => setEditing({ ...editing, name: event.target.value })}
                           />
                         </label>
+                        {!sendsImages(brand) && (
                         <label className="team-field" htmlFor={`brand-link-${brand.id}`}>
                           Default link
                           <input
@@ -172,6 +176,7 @@ export default function Brands() {
                             onChange={event => setEditing({ ...editing, link: event.target.value })}
                           />
                         </label>
+                        )}
                         <button className="btn btn--primary btn--sm" disabled={busy !== null || !editing.name.trim()}>Save</button>
                         <button type="button" className="btn btn--quiet btn--sm" onClick={() => setEditing(null)}>Cancel</button>
                       </form>
@@ -192,11 +197,13 @@ export default function Brands() {
                           ) : (
                             <div className="team-dim">Klaviyo account {brand.klaviyo_account_id}</div>
                           )}
-                          <div className="team-dim">
-                            {brand.default_link
-                              ? <>Slices link to {brand.default_link.replace(/^https?:\/\//, '')}</>
-                              : 'No default link: slices without their own link aren’t clickable'}
-                          </div>
+                          {!sendsImages(brand) && (
+                            <div className="team-dim">
+                              {brand.default_link
+                                ? <>Slices link to {brand.default_link.replace(/^https?:\/\//, '')}</>
+                                : 'No default link: slices without their own link aren’t clickable'}
+                            </div>
+                          )}
                           {!sendsImages(brand) && (
                             <div className="team-dim">
                               {brand.base_template_name
@@ -220,14 +227,16 @@ export default function Brands() {
                                 {brand.base_template_id ? 'Change base template' : 'Choose base template'}
                               </button>
                             )}
-                            <button className="btn btn--quiet btn--sm" onClick={() => setEditing({ id: brand.id, name: brand.name, link: brand.default_link || '' })} disabled={busy !== null}>
+                            <button className="btn btn--quiet btn--sm" onClick={() => setEditing({ id: brand.id, name: brand.name, link: brand.default_link || '', images: sendsImages(brand) })} disabled={busy !== null}>
                               Edit
                             </button>
                             <button
                               className="btn btn--quiet btn--sm"
                               disabled={busy !== null}
                               onClick={() => {
-                                if (window.confirm(`Disconnect ${brand.name}? SLICE loses access to this ${platformOf(brand).label} account${sendsImages(brand) ? ' and deletes its key' : ''}. ${sendsImages(brand) ? 'Images' : 'Templates'} already sent stay in ${platformOf(brand).label}.`)) {
+                                if (window.confirm(sendsImages(brand)
+                                  ? `Disconnect ${brand.name}? SLICE deletes its copy of the key. To revoke the key itself, delete it in ${platformOf(brand).label} too. Images already sent stay there.`
+                                  : `Disconnect ${brand.name}? SLICE loses access to this Klaviyo account. Templates already sent stay in Klaviyo.`)) {
                                   run(`remove:${brand.id}`, async () => { await removeBrand(brand.id); await reload(); });
                                 }
                               }}

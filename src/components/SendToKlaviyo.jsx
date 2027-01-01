@@ -1,7 +1,7 @@
 // Editor: "Send to email platform". The action follows the chosen brand's
 // platform (src/lib/platforms.js): Klaviyo gets a drag-and-drop template (one
 // Image block per slice, columns kept side by side); Braze and Mailchimp get
-// the slices in their image library, with alt text and links to copy. Uses
+// the slices in their image library, named in order. Uses
 // the same images as the ZIP: excluded slices left out, the chosen formats.
 
 import { useState } from 'react';
@@ -9,7 +9,6 @@ import { Link } from 'react-router-dom';
 import { getBrands, sendImages, sendToKlaviyo } from '../lib/api';
 import { buildKlaviyoSend } from '../features/slicer/klaviyoExport';
 import { platformOf, sendsImages } from '../lib/platforms';
-import SentImages from './SentImages';
 
 export default function SendToKlaviyo({ exportArgs, disabled }) {
   const [open, setOpen] = useState(false);
@@ -77,10 +76,12 @@ export default function SendToKlaviyo({ exportArgs, disabled }) {
               </select>
               <p className="autosave-note">
                 {images
-                  ? `${platform.summary}. Alt text is written for each slice, ready to copy.`
-                  : brand?.base_template_name ? `Starts from “${brand.base_template_name}”.` : 'Slices only, no header or footer.'}
-                {' '}
-                {link ? `Slices link to ${link}.` : 'No default link set for this brand.'}
+                  ? `${platform.summary}.`
+                  : <>
+                    {brand?.base_template_name ? `Starts from “${brand.base_template_name}”.` : 'Slices only, no header or footer.'}
+                    {' '}
+                    {link ? `Slices link to ${link}.` : 'No default link set for this brand.'}
+                  </>}
               </p>
               <button type="button" className="btn btn--primary" onClick={send} disabled={sending || !brand}>
                 {sending ? state.text : platform.action}
@@ -94,8 +95,7 @@ export default function SendToKlaviyo({ exportArgs, disabled }) {
                 {done.result.folder ? `, in the folder “${done.result.folder}”` : ''}.
               </p>
               {reused > 0 && <p className="autosave-note">{reused === 1 ? '1 was' : `${reused} were`} already there and {reused === 1 ? 'was' : 'were'} reused.</p>}
-              <p className="autosave-note">Drop them into your email in order. Alt text and links for each:</p>
-              <SentImages assets={done.result.assets} />
+              <p className="autosave-note">They’re named in order, so you can drop them into your email top to bottom.</p>
               <button type="button" className="btn btn--quiet" onClick={() => setState({ phase: 'idle' })}>Send again</button>
             </div>
           )}

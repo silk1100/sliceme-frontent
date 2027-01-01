@@ -8,7 +8,6 @@ import { proposeSlices, toSavePayload } from '../../../src/features/slicer/geome
 import { buildKlaviyoSend } from '../../../src/features/slicer/klaviyoExport';
 import { fitForUpload } from '../../../src/lib/uploadImage';
 import { platformOf, sendsImages } from '../../../src/lib/platforms';
-import SentImages from '../../../src/components/SentImages';
 import * as api from './api';
 import { ask, onMessage, openExternal, post } from './figma';
 
@@ -251,7 +250,7 @@ export default function App() {
       const p = sendable[i];
       setStep(sendable.length > 1 ? `Sending ${i + 1} of ${sendable.length}` : 'Sending');
       try {
-        const meta = href ? p.meta.map(m => ({ ...m, href })) : p.meta;
+        const meta = href && !images ? p.meta.map(m => ({ ...m, href })) : p.meta;
         await save(p).catch(() => null);
         const { form } = await buildKlaviyoSend({ source: p.canvas, width: p.width, height: p.height, cuts: p.cuts, meta, filename: p.name, format: 'auto' });
         const answer = images ? await api.sendImages(brand.id, form) : await api.sendToKlaviyo(brand.id, form);
@@ -391,11 +390,16 @@ export default function App() {
                       {usable.map(b => <option key={b.id} value={b.id}>{b.name} · {platformOf(b).label}</option>)}
                     </select>
                   </label>
+                  {!images && (
+                    <>
                   <label className="app-field">
                     Link for every section
                     <input className="brand-field" type="text" inputMode="url" value={link} placeholder={brand?.default_link || 'https://brand.com'} onChange={event => setLink(event.target.value)} />
                   </label>
-                  <p className="app-fine">{images ? `${platform.summary}. You’ll get alt text and links to copy. ` : ''}{link.trim() ? `Link used for ${many ? 'these sends' : 'this send'} only.` : brand?.default_link ? 'Empty uses the brand’s default link.' : 'Empty leaves sections without a link.'}</p>
+                  <p className="app-fine">{link.trim() ? `Link used for ${many ? 'these sends' : 'this send'} only.` : brand?.default_link ? 'Empty uses the brand’s default link.' : 'Empty leaves sections without a link.'}</p>
+                    </>
+                  )}
+                  {images && <p className="app-fine">{platform.summary}, named in order.</p>}
                   <button type="button" className="btn btn--primary btn--block" onClick={send} disabled={phase === 'sending' || sendable.length === 0}>
                     {phase === 'sending' ? `${step}…` : sendable.length > 1 ? `${images ? 'Send images' : 'Create templates'} for ${sendable.length} emails` : images ? platform.action : 'Send to Klaviyo'}
                   </button>
@@ -425,8 +429,7 @@ export default function App() {
             {results.length === 1 && sentOk.length === 1 && sendsImages(results[0].brand) ? (
               <>
                 <h1 className="app-title">{results[0].project.name.replace(/\.png$/, '')}</h1>
-                <p className="app-note">Added {results[0].images} images to {results[0].brandName}’s {platformOf(results[0].brand).label} {platformOf(results[0].brand).library}{results[0].folder ? ` in “${results[0].folder}”` : ''}. Drop them in in order:</p>
-                <SentImages assets={results[0].assets} />
+                <p className="app-note">Added {results[0].images} images to {results[0].brandName}’s {platformOf(results[0].brand).label} {platformOf(results[0].brand).library}{results[0].folder ? ` in “${results[0].folder}”` : ''}. They’re named in order, so you can drop them in top to bottom.</p>
                 <button type="button" className="btn btn--quiet btn--block" onClick={() => openInSlice(results[0].project)}>Open in SLICE</button>
               </>
             ) : results.length === 1 && sentOk.length === 1 ? (

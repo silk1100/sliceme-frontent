@@ -65,15 +65,15 @@ export function KeyForm({ provider, brandId = null, restEndpoint = '', onSaved, 
   );
 }
 
-export default function AddBrand({ klaviyoAvailable, connecting, onKlaviyo, onAdded, onCancel }) {
+export default function AddBrand({ platforms = ['klaviyo'], klaviyoAvailable, connecting, onKlaviyo, onAdded, onCancel }) {
   const [provider, setProvider] = useState('klaviyo');
   const group = useId();
 
   return (
     <div className="add-brand">
-      <fieldset className="add-brand-platforms">
+      <fieldset className="add-brand-platforms" style={{ '--platform-cols': Math.min(3, platforms.length) }}>
         <legend className="team-field">Platform</legend>
-        {Object.entries(PLATFORMS).map(([key, platform]) => (
+        {Object.entries(PLATFORMS).filter(([key]) => platforms.includes(key)).map(([key, platform]) => (
           <label key={key} className={`add-brand-choice ${provider === key ? 'is-on' : ''}`}>
             <input type="radio" name={group} value={key} checked={provider === key} onChange={() => setProvider(key)} />
             <span className="add-brand-choice-name">{platform.label}</span>
