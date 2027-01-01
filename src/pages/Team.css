@@ -70,6 +70,7 @@
 }
 
 .team-inline-form input { flex: 1 1 240px; }
+.team-inline-form .team-field input { flex: none; }
 
 .team-field {
   display: flex;

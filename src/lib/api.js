@@ -270,7 +270,12 @@ export async function connectKlaviyo() {
 }
 
 export async function renameBrand(brandId, name) {
-  return request({ path: `/brands/${encodeURIComponent(brandId)}`, method: 'PATCH', body: { name } });
+  return updateBrand(brandId, { name });
+}
+
+// Owners and admins: { name?, default_link? } (empty default_link clears it).
+export async function updateBrand(brandId, changes) {
+  return request({ path: `/brands/${encodeURIComponent(brandId)}`, method: 'PATCH', body: changes });
 }
 
 export async function removeBrand(brandId) {
