@@ -63,28 +63,40 @@ function Preview({ project, onToggle }) {
 
 export default function App() {
   const [phase, setPhase] = useState('boot'); // boot | signedOut | signingIn | home | slicing | preview | sending | sent
-  const [selection, setSelection] = useState({ count: 0, frame: null });
+  const [selection, setSelection] = useState({ count: 0, frames: [] });
   const [account, setAccount] = useState(null); // { email, left, total }
   const [brands, setBrands] = useState({ list: [], canManage: false });
   const [brandId, setBrandId] = useState('');
   const [link, setLink] = useState('');
-  const [project, setProject] = useState(null);
+  const [projects, setProjects] = useState([]); // one per sliced frame
+  const [at, setAt] = useState(0); // which project the preview shows
   const [step, setStep] = useState('');
   const [error, setError] = useState('');
-  const [result, setResult] = useState(null);
+  const [results, setResults] = useState([]); // one per project after a send
   const run = useRef(0); // cancels polling loops when the person moves on
 
   const usable = brands.list.filter(brand => brand.status === 'connected');
   const brand = usable.find(b => String(b.id) === String(brandId)) || usable[0] || null;
+  const frames = selection.frames;
+  const project = projects[Math.min(at, projects.length - 1)] || null;
+  const many = projects.length > 1;
+  const includedOf = p => p.meta.filter(m => !m.excluded).length;
+  const sendable = projects.filter(p => includedOf(p) > 0);
+
+  const clearProjects = useCallback(() => {
+    setProjects(list => { list.forEach(p => URL.revokeObjectURL(p.url)); return []; });
+    setAt(0);
+    setResults([]);
+  }, []);
 
   const signedOut = useCallback(() => {
     run.current += 1;
     api.setToken(null);
     post({ type: 'set-token', token: null });
     setAccount(null);
-    setProject(null);
+    clearProjects();
     setPhase('signedOut');
-  }, []);
+  }, [clearProjects]);
 
   const fail = useCallback((err, back) => {
     if (err?.status === 401) { signedOut(); setError('Your sign-in ended. Sign in again.'); return; }
@@ -98,17 +110,19 @@ export default function App() {
     return data.brands || [];
   }, []);
 
-  const loadAccount = useCallback(async () => {
-    const [me] = await Promise.all([api.getMe(), loadBrands()]);
+  const refreshUsage = useCallback(async () => {
+    const me = await api.getMe();
     setAccount({ email: me.email, total: me.monthly_quota_total, left: Math.max(0, me.monthly_quota_total - me.monthly_quota_used) });
-  }, [loadBrands]);
+  }, []);
+
+  const loadAccount = useCallback(() => Promise.all([refreshUsage(), loadBrands()]), [refreshUsage, loadBrands]);
 
   // Boot: the document side sends the saved key and the current selection.
   useEffect(() => {
     const off = onMessage(async message => {
-      if (message.type === 'selection') setSelection({ count: message.count, frame: message.frame });
+      if (message.type === 'selection') setSelection({ count: message.count, frames: message.frames || [] });
       if (message.type === 'boot') {
-        setSelection({ count: message.count, frame: message.frame });
+        setSelection({ count: message.count, frames: message.frames || [] });
         if (!message.token) { setPhase('signedOut'); return; }
         api.setToken(message.token);
         try {
@@ -157,67 +171,96 @@ export default function App() {
     signedOut();
   };
 
-  const slice = async () => {
-    const frame = selection.frame;
-    if (!frame) return;
-    setError('');
-    setResult(null);
-    const mine = ++run.current;
-    setPhase('slicing');
-    try {
-      setStep('Exporting the frame');
-      const exported = await ask({ type: 'export', id: frame.id });
-      const name = `${exported.name || 'Figma frame'}.png`;
-      const fitted = await fitForUpload(new Blob([exported.bytes], { type: 'image/png' }), name, 'image/png');
-      setStep('Finding the sections');
-      const { task_id: taskId } = await api.submitDesign(fitted.file);
-      let detections = null;
-      while (run.current === mine) {
-        await wait(POLL_MS);
-        const task = await api.getTask(taskId);
-        if (task.status === 'SUCCESS' && task.result) { detections = task.result.detections; break; }
-        if (task.status === 'FAILURE') throw new Error(task.error || 'Slicing failed. Your email wasn’t used. Try again.');
-      }
-      if (run.current !== mine) return;
-      setStep('Placing the cuts');
-      const { canvas, url } = await loadCanvas(fitted.file);
-      const proposal = proposeSlices(canvas, detections, SLICING);
-      const next = { taskId, name, canvas, url, width: canvas.width, height: canvas.height, cuts: proposal.cuts, meta: proposal.meta };
-      await api.saveSlices(taskId, toSavePayload(next.cuts, next.meta, next.width, next.height)).catch(() => null);
-      setProject(next);
-      setPhase('preview');
-      api.getMe().then(me => setAccount(a => a && { ...a, left: Math.max(0, me.monthly_quota_total - me.monthly_quota_used) })).catch(() => null);
-    } catch (err) {
-      if (run.current !== mine) return;
-      if (err?.status === 402) fail(new Error('You’ve used all your emails for this month. Upgrade your plan in SLICE to slice more.'), 'home');
-      else fail(err, 'home');
+  // One frame: export, upload (one email), wait for the model, place the cuts.
+  const sliceFrame = async (frame, mine, prefix) => {
+    setStep(`${prefix}Exporting the frame`);
+    const exported = await ask({ type: 'export', id: frame.id });
+    const name = `${exported.name || 'Figma frame'}.png`;
+    const fitted = await fitForUpload(new Blob([exported.bytes], { type: 'image/png' }), name, 'image/png');
+    setStep(`${prefix}Finding the sections`);
+    const { task_id: taskId } = await api.submitDesign(fitted.file);
+    let detections = null;
+    while (run.current === mine) {
+      await wait(POLL_MS);
+      const task = await api.getTask(taskId);
+      if (task.status === 'SUCCESS' && task.result) { detections = task.result.detections; break; }
+      if (task.status === 'FAILURE') throw new Error(task.error || 'Slicing failed and no email was used. Try again.');
     }
+    if (run.current !== mine) return null;
+    setStep(`${prefix}Placing the cuts`);
+    const { canvas, url } = await loadCanvas(fitted.file);
+    const proposal = proposeSlices(canvas, detections, SLICING);
+    const next = { taskId, name, canvas, url, width: canvas.width, height: canvas.height, cuts: proposal.cuts, meta: proposal.meta };
+    await api.saveSlices(taskId, toSavePayload(next.cuts, next.meta, next.width, next.height)).catch(() => null);
+    return next;
   };
 
-  const toggle = index => setProject(p => ({ ...p, meta: p.meta.map((m, i) => (i === index ? { ...m, excluded: !m.excluded } : m)) }));
+  const slice = async () => {
+    const list = frames;
+    if (!list.length) return;
+    setError('');
+    clearProjects();
+    const mine = ++run.current;
+    setPhase('slicing');
+    const done = [];
+    let problem = null;
+    for (let i = 0; i < list.length && run.current === mine; i++) {
+      try {
+        const next = await sliceFrame(list[i], mine, list.length > 1 ? `Frame ${i + 1} of ${list.length}: ` : '');
+        if (next) done.push(next);
+      } catch (err) {
+        if (err?.status === 401) { fail(err); return; }
+        problem = err?.status === 402
+          ? 'You’ve used all your emails for this month. Upgrade your plan in SLICE to slice more.'
+          : `${list.length > 1 ? `“${list[i].name}”: ` : ''}${err?.message || 'Something went wrong.'}`;
+        break;
+      }
+    }
+    if (run.current !== mine) { done.forEach(p => URL.revokeObjectURL(p.url)); return; }
+    refreshUsage().catch(() => null);
+    if (problem) setError(done.length ? `${problem} The ${done.length === 1 ? 'frame' : `${done.length} frames`} before it ${done.length === 1 ? 'is' : 'are'} ready.` : problem);
+    if (!done.length) { setPhase('home'); return; }
+    setProjects(done);
+    setAt(0);
+    setPhase('preview');
+  };
 
-  const save = () => api.saveSlices(project.taskId, toSavePayload(project.cuts, project.meta, project.width, project.height));
+  const toggle = index => setProjects(list => list.map(p => (p === project ? { ...p, meta: p.meta.map((m, i) => (i === index ? { ...m, excluded: !m.excluded } : m)) } : p)));
 
-  const openInSlice = async () => {
+  const save = p => api.saveSlices(p.taskId, toSavePayload(p.cuts, p.meta, p.width, p.height));
+
+  const openInSlice = async p => {
     setError('');
     try {
-      await save();
-      openExternal(`${api.SITE_URL}/editor/${encodeURIComponent(project.taskId)}`);
+      await save(p);
+      openExternal(`${api.SITE_URL}/editor/${encodeURIComponent(p.taskId)}`);
     } catch (err) { fail(err); }
   };
 
   const send = async () => {
-    if (!brand) return;
+    if (!brand || !sendable.length) return;
     setError('');
     setPhase('sending');
-    try {
-      const href = link.trim();
-      const meta = href ? project.meta.map(m => ({ ...m, href })) : project.meta;
-      await save().catch(() => null);
-      const { form } = await buildKlaviyoSend({ source: project.canvas, width: project.width, height: project.height, cuts: project.cuts, meta, filename: project.name, format: 'auto' });
-      setResult({ ...(await api.sendToKlaviyo(brand.id, form)), brandName: brand.name });
-      setPhase('sent');
-    } catch (err) { fail(err, 'preview'); }
+    const href = link.trim();
+    const out = [];
+    for (let i = 0; i < sendable.length; i++) {
+      const p = sendable[i];
+      setStep(sendable.length > 1 ? `Sending ${i + 1} of ${sendable.length}` : 'Sending');
+      try {
+        const meta = href ? p.meta.map(m => ({ ...m, href })) : p.meta;
+        await save(p).catch(() => null);
+        const { form } = await buildKlaviyoSend({ source: p.canvas, width: p.width, height: p.height, cuts: p.cuts, meta, filename: p.name, format: 'auto' });
+        out.push({ project: p, ...(await api.sendToKlaviyo(brand.id, form)) });
+      } catch (err) {
+        if (err?.status === 401) { fail(err); return; }
+        if (!out.length && sendable.length === 1) { fail(err, 'preview'); return; }
+        out.push({ project: p, name: p.name.replace(/\.png$/, ''), failed: err?.message || 'Couldn’t send this one.' });
+        // Klaviyo's daily image limit or a lost connection stops the rest too.
+        if (err?.code === 'klaviyo_image_limit' || err?.code === 'network') break;
+      }
+    }
+    setResults(out.map(r => ({ ...r, brandName: brand.name })));
+    setPhase('sent');
   };
 
   const connectBrand = async () => {
@@ -237,14 +280,13 @@ export default function App() {
 
   const startOver = () => {
     run.current += 1;
-    if (project?.url) URL.revokeObjectURL(project.url);
-    setProject(null);
-    setResult(null);
+    clearProjects();
     setError('');
     setPhase('home');
   };
 
-  const included = project ? project.meta.filter(m => !m.excluded).length : 0;
+  const short = frames.length > (account?.left ?? Infinity);
+  const sentOk = results.filter(r => !r.failed);
 
   return (
     <div className="app">
@@ -276,18 +318,37 @@ export default function App() {
 
         {phase === 'home' && (
           <section className="app-block">
-            {selection.frame ? (
+            {frames.length === 1 && (
               <>
                 <p className="app-label">Selected frame</p>
-                <h1 className="app-title">{selection.frame.name}</h1>
-                <p className="app-note">{selection.frame.width} × {selection.frame.height} px</p>
-                <button type="button" className="btn btn--primary btn--block" onClick={slice} disabled={account?.left === 0}>Slice this frame</button>
-                <p className="app-fine">{account?.left === 0 ? 'You’ve used all your emails for this month. Upgrade your plan in SLICE.' : 'Uses 1 email from your plan. You’ll see the cuts before anything is sent.'}</p>
+                <h1 className="app-title">{frames[0].name}</h1>
+                <p className="app-note">{frames[0].width} × {frames[0].height} px</p>
+              </>
+            )}
+            {frames.length > 1 && (
+              <>
+                <p className="app-label">Selected frames</p>
+                <h1 className="app-title">{frames.length} emails</h1>
+                <ul className="app-frames">
+                  {frames.map(frame => <li key={frame.id}><span>{frame.name}</span><span>{frame.width} × {frame.height}</span></li>)}
+                </ul>
+              </>
+            )}
+            {frames.length > 0 ? (
+              <>
+                <button type="button" className="btn btn--primary btn--block" onClick={slice} disabled={short}>
+                  {frames.length === 1 ? 'Slice this frame' : `Slice ${frames.length} frames`}
+                </button>
+                <p className="app-fine">
+                  {short
+                    ? `You have ${account.left} ${account.left === 1 ? 'email' : 'emails'} left this month. ${frames.length > 1 && account.left > 0 ? 'Select fewer frames, or upgrade' : 'Upgrade'} your plan in SLICE.`
+                    : `Uses ${frames.length === 1 ? '1 email' : `${frames.length} emails`} from your plan. You’ll see the cuts before anything is sent.`}
+                </p>
               </>
             ) : (
               <>
                 <h1 className="app-title">Select an email frame</h1>
-                <p className="app-note">{selection.count > 1 ? 'Select one frame at a time.' : 'Click the frame that holds the whole email in Figma. It appears here.'}</p>
+                <p className="app-note">{selection.count > 0 ? 'That selection isn’t a frame. Click the frame that holds the whole email.' : 'Click the frame that holds the whole email in Figma. Shift-click to add more and send a whole campaign.'}</p>
               </>
             )}
           </section>
@@ -304,8 +365,15 @@ export default function App() {
         {(phase === 'preview' || phase === 'sending') && project && (
           <>
             <section className="app-block app-block--tight">
-              <p className="app-label">{project.meta.length} sections found · {included} included</p>
-              <div className="pv-scroll" tabIndex={0} role="group" aria-label="Preview of the cuts"><Preview project={project} onToggle={toggle} /></div>
+              {many && (
+                <div className="app-pager" role="group" aria-label="Sliced frames">
+                  <button type="button" className="btn btn--quiet btn--sm" onClick={() => setAt(i => Math.max(0, i - 1))} disabled={at === 0} aria-label="Previous frame">‹</button>
+                  <span><strong>{project.name.replace(/\.png$/, '')}</strong> · {at + 1} of {projects.length}</span>
+                  <button type="button" className="btn btn--quiet btn--sm" onClick={() => setAt(i => Math.min(projects.length - 1, i + 1))} disabled={at === projects.length - 1} aria-label="Next frame">›</button>
+                </div>
+              )}
+              <p className="app-label">{project.meta.length} sections found · {includedOf(project)} included</p>
+              <div className="pv-scroll" tabIndex={0} role="group" aria-label="Preview of the cuts"><Preview key={project.taskId} project={project} onToggle={toggle} /></div>
               <p className="app-fine">Click a section to leave it out. To move a cut, open it in SLICE.</p>
             </section>
 
@@ -322,9 +390,9 @@ export default function App() {
                     Link for every section
                     <input className="brand-field" type="text" inputMode="url" value={link} placeholder={brand?.default_link || 'https://brand.com'} onChange={event => setLink(event.target.value)} />
                   </label>
-                  <p className="app-fine">{link.trim() ? 'Used for this send only.' : brand?.default_link ? 'Empty uses the brand’s default link.' : 'Empty leaves sections without a link.'}</p>
-                  <button type="button" className="btn btn--primary btn--block" onClick={send} disabled={phase === 'sending' || included === 0}>
-                    {phase === 'sending' ? 'Sending…' : 'Send to Klaviyo'}
+                  <p className="app-fine">{link.trim() ? `Used for ${many ? 'these sends' : 'this send'} only.` : brand?.default_link ? 'Empty uses the brand’s default link.' : 'Empty leaves sections without a link.'}</p>
+                  <button type="button" className="btn btn--primary btn--block" onClick={send} disabled={phase === 'sending' || sendable.length === 0}>
+                    {phase === 'sending' ? `${step}…` : sendable.length > 1 ? `Send ${sendable.length} to Klaviyo` : 'Send to Klaviyo'}
                   </button>
                 </>
               ) : (
@@ -340,20 +408,38 @@ export default function App() {
                   )}
                 </>
               )}
-              <button type="button" className="btn btn--quiet btn--block" onClick={openInSlice} disabled={phase === 'sending'}>Open in SLICE</button>
-              <p className="app-fine">Opens this project in the SLICE editor to adjust cuts or download a ZIP. No extra email is used.</p>
+              <button type="button" className="btn btn--quiet btn--block" onClick={() => openInSlice(project)} disabled={phase === 'sending'}>Open in SLICE</button>
+              <p className="app-fine">Opens {many ? 'the frame shown' : 'this project'} in the SLICE editor to adjust cuts or download a ZIP. No extra email is used.</p>
             </section>
           </>
         )}
 
-        {phase === 'sent' && result && (
+        {phase === 'sent' && results.length > 0 && (
           <section className="app-block">
-            <p className="app-label app-ok">Template ready</p>
-            <h1 className="app-title">{result.name}</h1>
-            <p className="app-note">Created in {result.brandName}’s Klaviyo account with {result.images} images{result.uploaded != null && result.uploaded < result.images ? `, ${result.images - result.uploaded} reused from its library` : ''}.</p>
-            <button type="button" className="btn btn--primary btn--block" onClick={() => openExternal(result.url)}>Open in Klaviyo</button>
-            <button type="button" className="btn btn--quiet btn--block" onClick={openInSlice}>Open in SLICE</button>
-            <button type="button" className="btn btn--quiet btn--block" onClick={startOver}>Slice another frame</button>
+            <p className="app-label app-ok">{sentOk.length === results.length ? (results.length > 1 ? `${results.length} templates ready` : 'Template ready') : `${sentOk.length} of ${results.length} sent`}</p>
+            {results.length === 1 && sentOk.length === 1 ? (
+              <>
+                <h1 className="app-title">{results[0].name}</h1>
+                <p className="app-note">Created in {results[0].brandName}’s Klaviyo account with {results[0].images} images{results[0].uploaded != null && results[0].uploaded < results[0].images ? `, ${results[0].images - results[0].uploaded} reused from its library` : ''}.</p>
+                <button type="button" className="btn btn--primary btn--block" onClick={() => openExternal(results[0].url)}>Open in Klaviyo</button>
+                <button type="button" className="btn btn--quiet btn--block" onClick={() => openInSlice(results[0].project)}>Open in SLICE</button>
+              </>
+            ) : (
+              <>
+                <h1 className="app-title">{results[0].brandName}</h1>
+                <ul className="app-results">
+                  {results.map(r => (
+                    <li key={r.project.taskId}>
+                      <span className="app-results-name">{r.name}</span>
+                      {r.failed
+                        ? <span className="app-results-fail">{r.failed}</span>
+                        : <button type="button" className="app-link" onClick={() => openExternal(r.url)}>Open in Klaviyo</button>}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <button type="button" className="btn btn--quiet btn--block" onClick={startOver}>Slice more frames</button>
           </section>
         )}
       </main>

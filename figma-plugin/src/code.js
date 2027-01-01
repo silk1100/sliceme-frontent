@@ -10,12 +10,18 @@ const TOKEN_KEY = 'slice.pluginToken';
 const EXPORTABLE = ['FRAME', 'COMPONENT', 'INSTANCE', 'GROUP', 'SECTION'];
 const MAX_EXPORT_WIDTH = 1600; // px; email designs are 600 to 700 wide, exported at 2x
 
+const MAX_FRAMES = 10; // frames sliced in one go
+
 function selection() {
   const nodes = figma.currentPage.selection;
-  if (nodes.length !== 1) return { count: nodes.length, frame: null };
-  const node = nodes[0];
-  if (!EXPORTABLE.includes(node.type)) return { count: 1, frame: null };
-  return { count: 1, frame: { id: node.id, name: node.name, width: Math.round(node.width), height: Math.round(node.height) } };
+  const frames = [];
+  for (let i = 0; i < nodes.length && frames.length < MAX_FRAMES; i++) {
+    const node = nodes[i];
+    if (EXPORTABLE.includes(node.type)) {
+      frames.push({ id: node.id, name: node.name, width: Math.round(node.width), height: Math.round(node.height) });
+    }
+  }
+  return { count: nodes.length, frames: frames };
 }
 
 function exportSettings(node) {
