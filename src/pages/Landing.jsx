@@ -6,6 +6,7 @@ import ModelScan from '../components/ModelScan';
 import SendSequence from '../components/SendSequence';
 import PlanPicker from '../components/PlanPicker';
 import Reveal from '../components/Reveal';
+import { LANDING_FAQ as FAQ } from '../lib/landingFaq';
 import './Landing.css';
 
 const STEPS = [
@@ -28,32 +29,6 @@ const FEATURES = [
   { title: 'Safe client connections', text: 'Brands connect through Klaviyo’s own sign-in. No API keys to pass around.' },
 ];
 
-const FAQ = [
-  {
-    q: 'What do I get in Klaviyo?',
-    a: 'A new drag-and-drop template with one image block per slice, no padding, and side-by-side slices in Klaviyo columns. You can edit it in Klaviyo like any other template.',
-  },
-  {
-    q: 'Can it use our header and footer?',
-    a: 'Yes. Choose a base template for each brand. SLICE puts the slices between its header and footer, or wherever you place a text block that says SLICE.',
-  },
-  {
-    q: 'Is connecting a client’s Klaviyo account safe?',
-    a: 'You sign in through Klaviyo and approve access there. SLICE can read the account name and templates, and create templates and images. Tokens are stored encrypted, and Disconnect revokes access.',
-  },
-  {
-    q: 'We design in Canva or Photoshop. Does that work?',
-    a: 'Yes. Export the email as one PNG or JPG and upload it. SLICE works from the image, whatever made it.',
-  },
-  {
-    q: 'We don’t use Klaviyo.',
-    a: 'Download the slices as one ZIP, with a file that lists each slice’s position, and upload them to any email platform. More platforms are coming.',
-  },
-  {
-    q: 'How are emails counted?',
-    a: 'Each design you upload is one email. Editing the cuts, downloading and sending to Klaviyo again cost nothing extra. Every plan includes unlimited brands and teammates.',
-  },
-];
 
 export default function Landing() {
   return (
@@ -123,7 +98,7 @@ export default function Landing() {
                   </Reveal>
                 ))}
               </ul>
-              <p className="landing-section-foot">Not on Klaviyo? Download every slice in one ZIP and build the email in any platform.</p>
+              <p className="landing-section-foot"><Link className="text-link" to="/guides/klaviyo">Read the Klaviyo setup guide</Link>. Not on Klaviyo? Download every slice in one ZIP and build the email in any platform.</p>
             </div>
             <SendSequence />
           </div>

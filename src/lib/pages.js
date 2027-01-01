@@ -6,9 +6,12 @@ import { SITE_URL } from './site';
 
 export const PUBLIC_PAGES = {
   '/': {
-    title: 'Email design slicing tool | SLICE',
+    title: 'Email slicing tool for Klaviyo templates | SLICE',
     description:
-      'Upload an email design and SLICE cuts it into clean, export-ready image slices: hero, body, CTA, product grid and footer. Free for 10 designs a month.',
+      'Upload an email design. SLICE cuts it into sections and builds a Klaviyo drag-and-drop template, or a ZIP for any platform. Free for 10 emails a month.',
+    // Link previews keep the brand line instead of the search title.
+    shareTitle: 'SLICE · Email designs, cut clean',
+    shareDescription: 'Upload an email design. SLICE finds every section and builds the template in Klaviyo.',
     sitemap: true
   },
   '/how-it-works': {
@@ -18,7 +21,7 @@ export const PUBLIC_PAGES = {
     sitemap: true
   },
   '/guides/klaviyo': {
-    title: 'Get started with SLICE for Klaviyo | SLICE',
+    title: 'Send email designs to Klaviyo as templates: setup guide | SLICE',
     description:
       'Connect Klaviyo, choose a base template, upload an email design and send it to Klaviyo as a drag-and-drop template. Setup, permissions and troubleshooting.',
     sitemap: true

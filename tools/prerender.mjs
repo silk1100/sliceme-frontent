@@ -31,16 +31,18 @@ const CANONICAL = /<link rel="canonical"[^>]*>/;
 const metaTag = (kind, name) => new RegExp(`<meta ${kind}="${name}"[^>]*>`);
 const ROOT = /<div id="root"><\/div>/;
 
-function publicPage(template, { title, description, url, body, jsonLd }) {
+function publicPage(template, { title, description, shareTitle, shareDescription, url, body, jsonLd }) {
   const t = escapeHtml(title);
   const d = escapeHtml(description);
+  const st = escapeHtml(shareTitle || title);
+  const sd = escapeHtml(shareDescription || description);
   let html = swap(template, TITLE, `<title>${t}</title>`);
   html = swap(html, CANONICAL, `<link rel="canonical" href="${url}" />`);
   html = swap(html, metaTag('name', 'description'), `<meta name="description" content="${d}" />`);
   html = swap(html, metaTag('property', 'og:url'), `<meta property="og:url" content="${url}" />`);
   for (const [kind, prefix] of [['property', 'og'], ['name', 'twitter']]) {
-    html = swap(html, metaTag(kind, `${prefix}:title`), `<meta ${kind}="${prefix}:title" content="${t}" />`);
-    html = swap(html, metaTag(kind, `${prefix}:description`), `<meta ${kind}="${prefix}:description" content="${d}" />`);
+    html = swap(html, metaTag(kind, `${prefix}:title`), `<meta ${kind}="${prefix}:title" content="${st}" />`);
+    html = swap(html, metaTag(kind, `${prefix}:description`), `<meta ${kind}="${prefix}:description" content="${sd}" />`);
   }
   if (jsonLd) {
     const json = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
@@ -56,7 +58,7 @@ function appShell(template) {
 }
 
 // Facts for search engines. Keep to what the site itself says.
-const structuredData = ({ COMPANY, PRODUCT, SITE_URL, SUPPORT_EMAIL }, description) => ({
+const structuredData = ({ COMPANY, PRODUCT, SITE_URL, SUPPORT_EMAIL, LANDING_FAQ }, description) => ({
   '@context': 'https://schema.org',
   '@graph': [
     {
@@ -76,8 +78,30 @@ const structuredData = ({ COMPANY, PRODUCT, SITE_URL, SUPPORT_EMAIL }, descripti
       url: `${SITE_URL}/`,
       applicationCategory: 'DesignApplication',
       operatingSystem: 'Web browser',
-      offers: { '@type': 'Offer', name: 'Free', price: '0', priceCurrency: 'USD' },
+      featureList: [
+        'Cuts an email design into sections with a model trained on email layouts',
+        'Creates Klaviyo drag-and-drop templates',
+        'Splits product rows into columns',
+        'Writes alt text for each slice',
+        'ZIP export for any email platform'
+      ],
+      // Same prices as the homepage and the Plan page.
+      offers: [
+        { '@type': 'Offer', name: 'Free', price: '0', priceCurrency: 'USD', description: '10 emails a month' },
+        { '@type': 'Offer', name: 'Pro', price: '39', priceCurrency: 'USD', description: '100 emails a month' },
+        { '@type': 'Offer', name: 'Growth', price: '99', priceCurrency: 'USD', description: '400 emails a month' },
+        { '@type': 'Offer', name: 'Agency', price: '249', priceCurrency: 'USD', description: '1,500 emails a month' }
+      ],
       publisher: { '@id': `${SITE_URL}/#organization` }
+    },
+    {
+      '@type': 'FAQPage',
+      '@id': `${SITE_URL}/#faq`,
+      mainEntity: LANDING_FAQ.map(item => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: { '@type': 'Answer', text: item.a }
+      }))
     }
   ]
 });
@@ -110,9 +134,10 @@ async function main() {
     console.log(`prerendered ${path} -> dist/${file}`);
   }
 
+  const today = new Date().toISOString().slice(0, 10);
   const urls = Object.entries(app.PUBLIC_PAGES)
     .filter(([, page]) => page.sitemap)
-    .map(([path]) => `  <url><loc>${app.canonicalUrl(path)}</loc></url>`)
+    .map(([path]) => `  <url><loc>${app.canonicalUrl(path)}</loc><lastmod>${today}</lastmod></url>`)
     .join('\n');
   await writeFile(
     join(dist, 'sitemap.xml'),
